@@ -1,0 +1,75 @@
+# NObj 一致性测试套件（conformance）
+
+**目的**：证明 NObj 的解析语义是**可实现的规范**，而不是某个代码文件的偶然行为。做法：语料 + 档位（profile）+ **两个互不参考的实现** + 分歧报告。这是 `wiki/license-arch.cn.md` §0.4 的落地：**一致性测试开源，只保护标志名**（不建 TCK 式门禁）。
+本套件现属 `@isdk/nobj`（Apache-2.0）。
+
+论文 `wiki/papers-a-pool.cn.md` 的 **A2**（规范 + 工具 + 一致性测试）就建立在这个目录上。
+
+## 目录
+
+| 路径 | 角色 |
+|---|---|
+| `examples/nobj/*.md` | **规范级示例**（人读 + 机器读），格式见 `examples/nobj/README.md` |
+| `conformance/extract-examples.ts` | 示例文件 → 语料；`--check` 供 CI 检查语料是否过期 |
+| `conformance/cases/20-doc-examples.json` | **生成物**：来自规范文档的 11 条示例（勿手改） |
+| `conformance/cases/10-core-profile.json` | 手写语料 17 条：钉死 `core-0.1` 边界与开放问题（含 4 条探针） |
+| `conformance/conformance.test.ts` | **参考实现的主跑法**：语料作为 vitest 用例跑 → `results-nobj-ref.json`（B1 已解：重依赖链在 vite 解析器下可加载） |
+| `conformance/run-ts.ts` | CLI 跑法，用于无重依赖的实现副本（`--impl <path> --label <name>`） |
+| `conformance/py/nobj_core.py` | **第二实现（Python，仅 `core-0.1`）**，独立编写，未阅读参考实现源码 |
+| `conformance/report.ts` | 合并各实现结果 → `REPORT.md` / `REPORT.json` |
+
+## 档位（profile）
+
+- **`core-0.1`**：最小互操作子集。必须有：`Key: value` 行、按缩进的嵌套对象、`- ` 数组、`- -` 嵌套数组、`string/integer/number/boolean/null` 转换、引号剥离、按缩进的多行字符串续行、CJK 键与值。
+- **`full`**：`core-0.1` + Markdown 噪音、伪 JSON 噪音、行内逗号数组、隐式对象数组（重复键）、`additionalProperties`/`patternProperties`、严格推断（全有或全无）、`oneOf/anyOf`、`x-sep`、**`skipDirectives`（默认 `$source`）**——契约字段属 `full`，**core 不含任何 ISDK 契约语义**（已裁决 2026-11）。
+
+实现**必须声明支持的档位**；未覆盖档位的用例记为 `skipped`，**不算 fail，也不算分歧**。
+
+## 跑一遍
+
+```bash
+pnpm run nobj:conformance           # examples:check → 跑 JS 实现 → 跑 Python 实现 → 报告
+pnpm run nobj:examples:check        # CI：语料是否与 examples/nobj/ 同步
+```
+
+## 当前结果（`conformance/REPORT.md`，生成物）
+
+| 实现 | pass | fail | ungraded | skipped |
+|---|---|---|---|---|
+| `engine`（JS，`programable-prompt-engine/nobj-parse.next.ts`） | 24 | 0 | 4 | 0 |
+| `nobj-py`（Python，`core-0.1`） | 15 | 0 | 13 | 9 |
+
+**规范文档的 11 条示例，JS 实现全部通过**——文档没有撒谎。
+**独立编写的 Python 实现在 `core-0.1` 的 15 条可判用例上全部通过**——档位是可实现的。
+
+### 三条真实分歧（都要人来裁决，不许改语料迁就实现）
+
+| 用例 | JS 实现 | Python 实现 | 需要裁决的问题 |
+|---|---|---|---|
+| `core-arr-003` `Tags: coding, typescript` | `["coding","typescript"]` | `"coding, typescript"` | **`core` 档位是否定义行内逗号切分**（建议：`full` 才有，`core` 明确不切） |
+| `core-obj-003` `Zzz: noise` 未知键 | 保留 | 忽略 | **未知键是保留还是丢弃**（关系到 `additionalProperties` 是否是 core 语义） |
+| `core-obj-004` `A:` 空值 | 键被省略 | `null` | **空值是省略、`null` 还是 `""`**（文档另一处示例写的是空字符串 → 文档与实现也不一致） |
+
+另有 4 条探针（`DIVERGENCE_PROBE`）记录观测、不作判定；其中 `Flag: no` 两个实现都给 `false`，可考虑写进 core。
+
+## 已知的第二份 JS 副本与阻塞项 B1
+
+解析器目前存在**两份 JS 副本**：
+
+- `programable-prompt-engine/nobj-parse.next.ts`（884 行，可独立加载）
+- `packages/ai-tool-agent/src/libs/ai-script/nobj-parse.next.ts`（892 行，**多了 YAML 代码块支持**，是引擎里实际在用的一份）
+
+⚠️ **B1**：引擎那份**无法在包外单独加载**——`import { parseYaml } from './yaml-types'`（目录导入）在 ESM 下不可解析，且 `@isdk/ai-tool` 会拖进带顶层 await 的依赖（`eld`）。所以本套件暂时只能跑独立副本。
+这本身就是结论之一：**核心解析器目前不能被独立构建、独立测试、独立发布**——要把它做成 `core` 包，必须先修这两处导入。
+
+## 第二实现的纪律（否则论文与生态都不成立）
+
+1. **不得阅读参考实现源码**后再写；只能读规范文档与语料。（`py/nobj_core.py` 按此规则编写。）
+2. 不得复制参考实现的正则或切片算法。
+3. **分歧时不得改语料迁就实现**：分歧进 `REPORT.md`，由人裁决后回改 `nobj-parse.next.cn.md` 与 `examples/nobj/`。
+4. 语料是生成物：改 `examples/nobj/`，不改 `cases/20-doc-examples.json`。
+
+## 许可
+
+本包 `@isdk/json-schema-text` 是 **MIT**（`LICENSE-MIT`，`publishConfig.access: public`），故本目录文件头为 `SPDX-License-Identifier: MIT`。
+若按 `wiki/license-arch.cn.md` 把内核改为 **Apache-2.0 永久开源**，需要一次性改包 `license` 字段与所有文件头——**两者必须一致**，不要出现"包写 MIT、文件头写 Apache-2.0"。

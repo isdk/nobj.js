@@ -1,0 +1,90 @@
+{
+  "name": "@isdk/nobj",
+  "version": "0.1.0",
+  "description": "NObj — parse natural-language / loosely structured text into a schema-guided object. The inverse direction of @isdk/json-schema-text.",
+  "license": "Apache-2.0",
+  "author": "Riceball LEE <snowyu.lee@gmail.com>",
+  "homepage": "https://github.com/isdk/nobj.js",
+  "repository": {
+    "type": "git",
+    "url": "git://github.com/isdk/nobj.js.git"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "require": "./dist/index.js",
+      "import": "./dist/index.mjs"
+    }
+  },
+  "scripts": {
+    "build-fast": "tsup",
+    "build": "pnpm run build-fast --dts-resolve --dts && pnpm run doc:md",
+    "clean": "rm -fr web docs dist",
+    "doc": "typedoc --plugin none --out web",
+    "doc:md": "typedoc --plugin typedoc-plugin-markdown --out docs",
+    "style": "prettier \"src/**/*.{ts,tsx,js,jsx,md}\" -c && eslint .",
+    "style:fix": "prettier \"src/**/*.{ts,tsx,js,jsx,md}\" --write && eslint . --fix",
+    "test": "vitest run",
+    "examples:check": "tsx conformance/extract-examples.ts --check",
+    "examples": "tsx conformance/extract-examples.ts",
+    "conformance:ref": "vitest run conformance/conformance.test.ts",
+    "conformance:py": "python3 conformance/py/nobj_core.py",
+    "conformance:report": "tsx conformance/report.ts",
+    "conformance": "pnpm run examples:check && pnpm run conformance:ref && pnpm run conformance:py && pnpm run conformance:report",
+    "release": "pnpm run clean && pnpm run build && git add -f docs && git ci -m 'docs: update API docs' && pnpm dlx commit-and-tag-version -s",
+    "conformance:cli": "tsx conformance/run-ts.ts --label nobj-standalone --impl ../../../programable-prompt-engine/nobj-parse.next.ts"
+  },
+  "dependencies": {
+    "@isdk/ai-tool": "workspace:^"
+  },
+  "devDependencies": {
+    "@antfu/eslint-config": "^7.0.1",
+    "@eslint/eslintrc": "^3.3.5",
+    "@eslint/js": "^9.39.4",
+    "@types/node": "^22.10.2",
+    "eslint": "^9.39.2",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-tsdoc": "^0.5.0",
+    "prettier": "^3.8.0",
+    "terser": "^5.46.0",
+    "tsup": "^8.5.1",
+    "tsx": "^4.21.0",
+    "typescript": "~5.7.3",
+    "vite": "^7.3.1",
+    "vite-tsconfig-paths": "^6.0.4",
+    "vitest": "^4.0.17"
+  },
+  "files": [
+    "docs",
+    "dist",
+    "LICENSE",
+    "conformance/README.md"
+  ],
+  "keywords": [
+    "nobj",
+    "natural-language-object",
+    "parser",
+    "json-schema",
+    "llm",
+    "structured-output",
+    "conformance"
+  ],
+  "engines": {
+    "node": ">=20.11.1"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "conformance": {
+    "suite": "nobj-conformance",
+    "version": "0.1.0",
+    "profiles_supported": [
+      "core-0.1",
+      "full"
+    ],
+    "spec": "examples/nobj/ (normative example files) + nobj-parse.next.cn.md (until the spec doc moves here)"
+  }
+}

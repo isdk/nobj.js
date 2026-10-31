@@ -1,0 +1,478 @@
+{
+  "impl": "nobj-ref",
+  "version": "0.1.0",
+  "suite": "nobj-conformance/0.1.0",
+  "via": "vitest",
+  "results": [
+    {
+      "id": "core-obj-001",
+      "profile": "core-0.1",
+      "title": "plain key: value object, string + integer",
+      "probe": null,
+      "expected": {
+        "Name": "Alice",
+        "Age": 30
+      },
+      "actual": {
+        "Name": "Alice",
+        "Age": 30
+      },
+      "match": true
+    },
+    {
+      "id": "core-obj-002",
+      "profile": "core-0.1",
+      "title": "missing key stays absent (no null padding)",
+      "probe": null,
+      "expected": {
+        "A": "one"
+      },
+      "actual": {
+        "A": "one"
+      },
+      "match": true
+    },
+    {
+      "id": "core-obj-005",
+      "profile": "core-0.1",
+      "title": "nested object by indentation",
+      "probe": null,
+      "expected": {
+        "Outer": {
+          "Inner": "deep",
+          "N": 7
+        }
+      },
+      "actual": {
+        "Outer": {
+          "Inner": "deep",
+          "N": 7
+        }
+      },
+      "match": true
+    },
+    {
+      "id": "core-obj-006",
+      "profile": "core-0.1",
+      "title": "three-level nesting",
+      "probe": null,
+      "expected": {
+        "L1": {
+          "L2": {
+            "L3": "leaf"
+          }
+        }
+      },
+      "actual": {
+        "L1": {
+          "L2": {
+            "L3": "leaf"
+          }
+        }
+      },
+      "match": true
+    },
+    {
+      "id": "core-arr-001",
+      "profile": "core-0.1",
+      "title": "array of strings via '- ' bullets",
+      "probe": null,
+      "expected": {
+        "Items": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      "actual": {
+        "Items": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      "match": true
+    },
+    {
+      "id": "core-arr-002",
+      "profile": "core-0.1",
+      "title": "array of objects via '- ' bullets",
+      "probe": null,
+      "expected": {
+        "Rows": [
+          {
+            "ID": 1,
+            "Name": "Alpha"
+          },
+          {
+            "ID": 2,
+            "Name": "Beta"
+          }
+        ]
+      },
+      "actual": {
+        "Rows": [
+          {
+            "ID": 1,
+            "Name": "Alpha"
+          },
+          {
+            "ID": 2,
+            "Name": "Beta"
+          }
+        ]
+      },
+      "match": true
+    },
+    {
+      "id": "core-arr-005",
+      "profile": "core-0.1",
+      "title": "top-level array (schema type array, no key)",
+      "probe": null,
+      "expected": [
+        "x",
+        "y"
+      ],
+      "actual": [
+        "x",
+        "y"
+      ],
+      "match": true
+    },
+    {
+      "id": "core-scalar-001",
+      "profile": "core-0.1",
+      "title": "integer coercion",
+      "probe": null,
+      "expected": {
+        "N": 42
+      },
+      "actual": {
+        "N": 42
+      },
+      "match": true
+    },
+    {
+      "id": "core-scalar-002",
+      "profile": "core-0.1",
+      "title": "number coercion (float)",
+      "probe": null,
+      "expected": {
+        "X": 3.14
+      },
+      "actual": {
+        "X": 3.14
+      },
+      "match": true
+    },
+    {
+      "id": "core-scalar-003",
+      "profile": "core-0.1",
+      "title": "boolean coercion, true",
+      "probe": null,
+      "expected": {
+        "Flag": true
+      },
+      "actual": {
+        "Flag": true
+      },
+      "match": true
+    },
+    {
+      "id": "core-scalar-005",
+      "profile": "core-0.1",
+      "title": "null literal",
+      "probe": null,
+      "expected": {
+        "V": null
+      },
+      "actual": {
+        "V": null
+      },
+      "match": true
+    },
+    {
+      "id": "core-scalar-006",
+      "profile": "core-0.1",
+      "title": "surrounding double quotes stripped from string",
+      "probe": null,
+      "expected": {
+        "S": "quoted"
+      },
+      "actual": {
+        "S": "quoted"
+      },
+      "match": true
+    },
+    {
+      "id": "core-enc-001",
+      "profile": "core-0.1",
+      "title": "CJK keys and CJK values",
+      "probe": null,
+      "expected": {
+        "姓名": "张三",
+        "年龄": 28
+      },
+      "actual": {
+        "姓名": "张三",
+        "年龄": 28
+      },
+      "match": true
+    },
+    {
+      "id": "doc-01-object-basic",
+      "profile": "full",
+      "title": "Key-value object with markdown emphasis",
+      "probe": null,
+      "expected": {
+        "Name": "Alice",
+        "Age": 30
+      },
+      "actual": {
+        "Name": "Alice",
+        "Age": 30
+      },
+      "match": true
+    },
+    {
+      "id": "doc-02-infer-object",
+      "profile": "full",
+      "title": "additionalProperties:true infers an object",
+      "probe": null,
+      "expected": {
+        "key1": "v1",
+        "key2": "v2"
+      },
+      "actual": {
+        "key1": "v1",
+        "key2": "v2"
+      },
+      "match": true
+    },
+    {
+      "id": "doc-03-infer-fallback",
+      "profile": "full",
+      "title": "Inference is all-or-nothing and falls back to a string",
+      "probe": null,
+      "expected": "key1: v1\nNot a key\nkey2: v2",
+      "actual": "key1: v1\nNot a key\nkey2: v2",
+      "match": true
+    },
+    {
+      "id": "doc-04-inline-array",
+      "profile": "full",
+      "title": "Inline comma-separated array",
+      "probe": null,
+      "expected": {
+        "Tags": [
+          "coding",
+          "typescript",
+          "ai"
+        ]
+      },
+      "actual": {
+        "Tags": [
+          "coding",
+          "typescript",
+          "ai"
+        ]
+      },
+      "match": true
+    },
+    {
+      "id": "doc-05-implicit-array",
+      "profile": "full",
+      "title": "Implicit object array from a repeated key",
+      "probe": null,
+      "expected": [
+        {
+          "ID": 1,
+          "Value": "Alpha"
+        },
+        {
+          "ID": 2,
+          "Value": "Beta"
+        }
+      ],
+      "actual": [
+        {
+          "ID": 1,
+          "Value": "Alpha"
+        },
+        {
+          "ID": 2,
+          "Value": "Beta"
+        }
+      ],
+      "match": true
+    },
+    {
+      "id": "doc-06-nested-array",
+      "profile": "core-0.1",
+      "title": "Nested array via \"- -\" markers",
+      "probe": null,
+      "expected": {
+        "Matrix": [
+          [
+            "a1",
+            "a2"
+          ],
+          [
+            "b1",
+            "b2"
+          ]
+        ]
+      },
+      "actual": {
+        "Matrix": [
+          [
+            "a1",
+            "a2"
+          ],
+          [
+            "b1",
+            "b2"
+          ]
+        ]
+      },
+      "match": true
+    },
+    {
+      "id": "doc-07-oneof",
+      "profile": "full",
+      "title": "oneOf picks the object branch by structure",
+      "probe": null,
+      "expected": {
+        "Result": {
+          "Error": "FileNotFound",
+          "Code": 404
+        }
+      },
+      "actual": {
+        "Result": {
+          "Error": "FileNotFound",
+          "Code": 404
+        }
+      },
+      "match": true
+    },
+    {
+      "id": "doc-08-multiline",
+      "profile": "core-0.1",
+      "title": "Multi-line string continuation by indentation",
+      "probe": null,
+      "expected": {
+        "Description": "This is a\nmulti-line string\nthat belongs to Description.",
+        "Status": "Active"
+      },
+      "actual": {
+        "Description": "This is a\nmulti-line string\nthat belongs to Description.",
+        "Status": "Active"
+      },
+      "match": true
+    },
+    {
+      "id": "doc-09-pseudo-json",
+      "profile": "full",
+      "title": "Pseudo-JSON with markdown bullets, quotes and trailing commas",
+      "probe": null,
+      "expected": {
+        "scores": [
+          {
+            "name": "提供法国2023年GDP数据",
+            "score": 0,
+            "evidence": "未提供具体数字。"
+          }
+        ],
+        "answer": "未找到相关数据。"
+      },
+      "actual": {
+        "scores": [
+          {
+            "name": "提供法国2023年GDP数据",
+            "score": 0,
+            "evidence": "未提供具体数字。"
+          }
+        ],
+        "answer": "未找到相关数据。"
+      },
+      "match": true
+    },
+    {
+      "id": "doc-10-xsep-regex",
+      "profile": "full",
+      "title": "x-sep with a regular-expression separator",
+      "probe": null,
+      "expected": [
+        "item1",
+        "item2",
+        "item3"
+      ],
+      "actual": [
+        "item1",
+        "item2",
+        "item3"
+      ],
+      "match": true
+    },
+    {
+      "id": "doc-11-xsep-escape",
+      "profile": "full",
+      "title": "x-sep with escaping and bracket protection",
+      "probe": null,
+      "expected": [
+        "item1;stillItem1",
+        "(item2-a; item2-b)",
+        "item3-a; item3-b"
+      ],
+      "actual": [
+        "item1;stillItem1",
+        "(item2-a; item2-b)",
+        "item3-a; item3-b"
+      ],
+      "match": true
+    },
+    {
+      "id": "core-obj-003",
+      "profile": "core-0.1",
+      "title": "unknown keys are ignored in core profile",
+      "probe": "core profile: must unknown keys be dropped? observed: reference impl keeps them (implicit additionalProperties)",
+      "expected": "DIVERGENCE_PROBE",
+      "actual": {
+        "A": "one",
+        "Zzz": "noise"
+      }
+    },
+    {
+      "id": "core-obj-004",
+      "profile": "core-0.1",
+      "title": "key with empty value yields empty string",
+      "probe": "core profile: `A:` with empty value -> observed: reference impl omits the key entirely; spec says empty string",
+      "expected": "DIVERGENCE_PROBE",
+      "actual": {}
+    },
+    {
+      "id": "core-arr-003",
+      "profile": "core-0.1",
+      "title": "array value on the same line as the key is NOT split in core (no inline comma)",
+      "probe": "core profile leaves 'coding, typescript' as a single element; full profile splits on commas",
+      "expected": "DIVERGENCE_PROBE",
+      "actual": {
+        "Tags": [
+          "coding",
+          "typescript"
+        ]
+      }
+    },
+    {
+      "id": "core-scalar-004",
+      "profile": "core-0.1",
+      "title": "boolean coercion, false spelled as no",
+      "probe": "core profile defines only true/false/yes/no for booleans; whether 'no' is accepted must be pinned",
+      "expected": "DIVERGENCE_PROBE",
+      "actual": {
+        "Flag": false
+      }
+    }
+  ]
+}

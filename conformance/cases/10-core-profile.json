@@ -1,0 +1,394 @@
+{
+  "suite": "nobj-conformance",
+  "version": "0.1.0",
+  "note": "Authored to pin down the Core profile boundary. Cases whose expected value is DIVERGENCE_PROBE have no expected value on purpose: they are open questions the spec has not decided; both implementations' answers are recorded instead of graded.",
+  "cases": [
+    {
+      "id": "core-obj-001",
+      "profile": "core-0.1",
+      "title": "plain key: value object, string + integer",
+      "source": "nobj-parse.next.cn.md §1",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Name": {
+            "type": "string"
+          },
+          "Age": {
+            "type": "integer"
+          }
+        }
+      },
+      "input": "Name: Alice\nAge: 30",
+      "expected": {
+        "Name": "Alice",
+        "Age": 30
+      },
+      "kind": "object"
+    },
+    {
+      "id": "core-obj-002",
+      "profile": "core-0.1",
+      "title": "missing key stays absent (no null padding)",
+      "source": "conformance",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "A": {
+            "type": "string"
+          },
+          "B": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "A: one",
+      "expected": {
+        "A": "one"
+      },
+      "kind": "object"
+    },
+    {
+      "id": "core-obj-003",
+      "profile": "core-0.1",
+      "title": "unknown keys are ignored in core profile",
+      "source": "conformance",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "A": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "A: one\nZzz: noise",
+      "expected": "DIVERGENCE_PROBE",
+      "kind": "object",
+      "probe": "core profile: must unknown keys be dropped? observed: reference impl keeps them (implicit additionalProperties)"
+    },
+    {
+      "id": "core-obj-004",
+      "profile": "core-0.1",
+      "title": "key with empty value yields empty string",
+      "source": "conformance",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "A": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "A:",
+      "expected": "DIVERGENCE_PROBE",
+      "kind": "object",
+      "probe": "core profile: `A:` with empty value -> observed: reference impl omits the key entirely; spec says empty string"
+    },
+    {
+      "id": "core-obj-005",
+      "profile": "core-0.1",
+      "title": "nested object by indentation",
+      "source": "conformance",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Outer": {
+            "type": "object",
+            "properties": {
+              "Inner": {
+                "type": "string"
+              },
+              "N": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "input": "Outer:\n  Inner: deep\n  N: 7",
+      "expected": {
+        "Outer": {
+          "Inner": "deep",
+          "N": 7
+        }
+      },
+      "kind": "object"
+    },
+    {
+      "id": "core-obj-006",
+      "profile": "core-0.1",
+      "title": "three-level nesting",
+      "source": "conformance",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "L1": {
+            "type": "object",
+            "properties": {
+              "L2": {
+                "type": "object",
+                "properties": {
+                  "L3": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "input": "L1:\n  L2:\n    L3: leaf",
+      "expected": {
+        "L1": {
+          "L2": {
+            "L3": "leaf"
+          }
+        }
+      },
+      "kind": "object"
+    },
+    {
+      "id": "core-arr-001",
+      "profile": "core-0.1",
+      "title": "array of strings via '- ' bullets",
+      "source": "conformance",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "input": "Items:\n  - a\n  - b\n  - c",
+      "expected": {
+        "Items": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      "kind": "object"
+    },
+    {
+      "id": "core-arr-002",
+      "profile": "core-0.1",
+      "title": "array of objects via '- ' bullets",
+      "source": "conformance",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ID": {
+                  "type": "integer"
+                },
+                "Name": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "input": "Rows:\n  - ID: 1\n    Name: Alpha\n  - ID: 2\n    Name: Beta",
+      "expected": {
+        "Rows": [
+          {
+            "ID": 1,
+            "Name": "Alpha"
+          },
+          {
+            "ID": 2,
+            "Name": "Beta"
+          }
+        ]
+      },
+      "kind": "object"
+    },
+    {
+      "id": "core-arr-003",
+      "profile": "core-0.1",
+      "title": "array value on the same line as the key is NOT split in core (no inline comma)",
+      "source": "conformance",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "input": "Tags: coding, typescript",
+      "expected": "DIVERGENCE_PROBE",
+      "probe": "core profile leaves 'coding, typescript' as a single element; full profile splits on commas",
+      "kind": "object"
+    },
+    {
+      "id": "core-arr-005",
+      "profile": "core-0.1",
+      "title": "top-level array (schema type array, no key)",
+      "source": "conformance",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "input": "- x\n- y",
+      "expected": [
+        "x",
+        "y"
+      ],
+      "kind": "object"
+    },
+    {
+      "id": "core-scalar-001",
+      "profile": "core-0.1",
+      "title": "integer coercion",
+      "source": "conformance",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "N": {
+            "type": "integer"
+          }
+        }
+      },
+      "input": "N: 42",
+      "expected": {
+        "N": 42
+      },
+      "kind": "object"
+    },
+    {
+      "id": "core-scalar-002",
+      "profile": "core-0.1",
+      "title": "number coercion (float)",
+      "source": "conformance",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "X": {
+            "type": "number"
+          }
+        }
+      },
+      "input": "X: 3.14",
+      "expected": {
+        "X": 3.14
+      },
+      "kind": "object"
+    },
+    {
+      "id": "core-scalar-003",
+      "profile": "core-0.1",
+      "title": "boolean coercion, true",
+      "source": "conformance",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Flag": {
+            "type": "boolean"
+          }
+        }
+      },
+      "input": "Flag: true",
+      "expected": {
+        "Flag": true
+      },
+      "kind": "object"
+    },
+    {
+      "id": "core-scalar-004",
+      "profile": "core-0.1",
+      "title": "boolean coercion, false spelled as no",
+      "source": "conformance",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Flag": {
+            "type": "boolean"
+          }
+        }
+      },
+      "input": "Flag: no",
+      "expected": "DIVERGENCE_PROBE",
+      "probe": "core profile defines only true/false/yes/no for booleans; whether 'no' is accepted must be pinned",
+      "kind": "object"
+    },
+    {
+      "id": "core-scalar-005",
+      "profile": "core-0.1",
+      "title": "null literal",
+      "source": "conformance",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "V": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "input": "V: null",
+      "expected": {
+        "V": null
+      },
+      "kind": "object"
+    },
+    {
+      "id": "core-scalar-006",
+      "profile": "core-0.1",
+      "title": "surrounding double quotes stripped from string",
+      "source": "conformance",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "S": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "S: \"quoted\"",
+      "expected": {
+        "S": "quoted"
+      },
+      "kind": "object"
+    },
+    {
+      "id": "core-enc-001",
+      "profile": "core-0.1",
+      "title": "CJK keys and CJK values",
+      "source": "conformance",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "姓名": {
+            "type": "string"
+          },
+          "年龄": {
+            "type": "integer"
+          }
+        }
+      },
+      "input": "姓名: 张三\n年龄: 28",
+      "expected": {
+        "姓名": "张三",
+        "年龄": 28
+      },
+      "kind": "object"
+    }
+  ]
+}

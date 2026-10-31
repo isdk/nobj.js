@@ -1,0 +1,245 @@
+# SPDX-License-Identifier: Apache-2.0
+"""NObj second implementation — Core profile 0.1 only.
+
+Written independently against the specification text and the conformance corpus,
+without reading the reference implementation's source. It implements exactly the
+`core-0.1` profile declared in conformance/README.md and reports every `full`
+profile case as skipped rather than guessing.
+
+Supported (core-0.1):
+  * `Key: value` lines, keys matched literally against schema.properties
+  * nested objects by indentation
+  * arrays via "- " bullets, nested arrays via "- -"
+  * scalars: string / integer / number / boolean (true|false|yes|no) / null
+  * surrounding double quotes stripped from strings
+  * multi-line string continuation by indentation
+  * CJK keys and values
+Not supported (deliberately): markdown noise, pseudo-JSON noise, inline comma
+arrays, implicit object arrays, additionalProperties/patternProperties,
+strict inference, oneOf/anyOf, x-sep.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+PROFILE = "core-0.1"
+
+KEY_RE = re.compile(r"^([^:\n]{1,64}):\s*(.*)$")
+BULLET_RE = re.compile(r"^[-*]\s?(.*)$")
+
+
+class Line:
+    __slots__ = ("indent", "text", "bullet", "content")
+
+    def __init__(self, raw):
+        stripped = raw.rstrip()
+        self.indent = len(stripped) - len(stripped.lstrip(" "))
+        body = stripped.strip()
+        m = BULLET_RE.match(body)
+        self.bullet = bool(m)
+        self.content = m.group(1) if m else body
+        self.text = body
+
+
+def lines_of(text):
+    return [Line(l) for l in text.split("\n") if l.strip()]
+
+
+def types_of(schema):
+    t = schema.get("type")
+    if t is None:
+        return []
+    return t if isinstance(t, list) else [t]
+
+
+def coerce(value_text, schema):
+    ts = types_of(schema)
+    if ts == ["string"] or not ts:
+        s = value_text.strip()
+        if len(s) >= 2 and s[0] == s[-1] and s[0] in "\"'":
+            s = s[1:-1]
+        return s
+    if "null" in ts and value_text.strip() in ("null", "~", ""):
+        return None
+    if "boolean" in ts:
+        v = value_text.strip().lower()
+        if v in ("true", "yes"):
+            return True
+        if v in ("false", "no"):
+            return False
+        raise ValueError(f"not a boolean: {value_text!r}")
+    if "integer" in ts:
+        return int(value_text.strip())
+    if "number" in ts:
+        return float(value_text.strip())
+    # mixed type list: try the scalar types in declaration order
+    for t in ts:
+        if t in ("object", "array"):
+            continue
+        try:
+            return coerce(value_text, {"type": t})
+        except ValueError:
+            continue
+    s = value_text.strip()
+    if len(s) >= 2 and s[0] == s[-1] and s[0] in "\"'":
+        s = s[1:-1]
+    return s
+
+
+def parse(lines, schema):
+    if not lines:
+        return None
+    ts = types_of(schema)
+    if "array" in ts:
+        return parse_array(lines, schema)
+    if "object" in ts or schema.get("additionalProperties") is True:
+        return parse_object(lines, schema)
+    return parse_scalar_block(lines, schema)
+
+
+def parse_scalar_block(lines, schema):
+    body = lines[0].content
+    rest = [l.content for l in lines[1:]]
+    if rest:
+        body = "\n".join([body] + rest)
+    return coerce(body, schema)
+
+
+def parse_object(lines, schema):
+    props = schema.get("properties") or {}
+    base = min(l.indent for l in lines)
+    anchors = []
+    for i, l in enumerate(lines):
+        if l.indent < base or l.bullet:
+            continue
+        m = KEY_RE.match(l.content)
+        if not m:
+            continue
+        key = m.group(1).strip()
+        if props and key not in props:
+            continue  # core profile: unknown keys are ignored
+        anchors.append((i, key, m.group(2)))
+    out = {}
+    for n, (idx, key, inline) in enumerate(anchors):
+        nxt = anchors[n + 1][0] if n + 1 < len(anchors) else len(lines)
+        block = lines[idx + 1:nxt]
+        sub = schema_key(props, key)
+        if inline.strip():
+            own = [Line((" " * lines[idx].indent) + inline.strip())]
+            deeper = [l for l in block if l.indent > lines[idx].indent]
+            out[key] = parse_value(own + deeper, sub, own[0].indent)
+        else:
+            out[key] = parse_value(block, sub, base)
+    return out
+
+
+def schema_key(props, key):
+    return props.get(key) if props else {}
+
+
+def parse_value(block, sub, parent_indent):
+    if not block:
+        return None
+    ts = types_of(sub)
+    if not ts:
+        # no type declared: only build a structure when every line looks like an entry
+        if all(KEY_RE.match(l.content) for l in block):
+            return parse_object(block, sub or {})
+        return None
+    if "array" in ts and any(l.bullet for l in block):
+        return parse_array(block, sub)
+    if "object" in ts:
+        deeper = [l for l in block if l.indent > parent_indent]
+        return parse_object(deeper or block, sub)
+    return parse_scalar_block(block, sub)
+
+
+def parse_array(lines, schema):
+    items_schema = schema.get("items") or {}
+    bullets = [l for l in lines if l.bullet]
+    if not bullets:
+        return None
+    base = min(l.indent for l in bullets)
+    entries = []          # (inline_content, following lines owned by this entry)
+    scalar_items = [t for t in types_of(items_schema) if t not in ("array", "object")] == types_of(items_schema)
+    i = 0
+    while i < len(lines):
+        l = lines[i]
+        # scalar items: any deeper bullet is a sibling item, so accept indent > base
+        if l.bullet and (l.indent >= base if scalar_items else l.indent == base):
+            inline = l.content
+            j = i + 1
+            followers = []
+            # an entry owns everything until the next bullet at its own level or above
+            # deeper bullets are siblings when items are scalars; they belong to the
+            # entry when items are objects or nested arrays
+            while j < len(lines) and not (lines[j].bullet and (lines[j].indent <= base or scalar_items)):
+                followers.append(lines[j])
+                j += 1
+            if inline.startswith("- ") or inline == "-":
+                # "- - a1": the nested bullet is the first element of a sub-array
+                followers = [Line("  " + inline)] + followers
+                inline = ""
+            entries.append((inline, followers))
+            i = j
+        else:
+            i += 1
+    out = []
+    its = types_of(items_schema)
+    for inline, followers in entries:
+        if "array" in its:
+            out.append(parse_array(followers, items_schema))
+        elif "object" in its:
+            out.append(parse_object([Line(inline)] + followers, items_schema))
+        else:
+            body = [inline] + [f.content for f in followers]
+            out.append(coerce("\n".join(body), items_schema))
+    return out
+
+
+def nobj_parse(text, schema, options=None):
+    return parse(lines_of(text), schema)
+
+
+def main(argv):
+    here = Path(__file__).resolve().parent.parent
+    cases = []
+    for f in sorted((here / "cases").glob("*.json")):
+        cases.extend(json.loads(f.read_text(encoding="utf-8"))["cases"])
+
+    results = []
+    for c in cases:
+        entry = {"id": c["id"], "profile": c["profile"], "title": c.get("title", ""), "probe": c.get("probe")}
+        if c["profile"] != PROFILE:
+            entry["skipped"] = f"requires profile '{c['profile']}'"
+            results.append(entry)
+            continue
+        if "schema" not in c:
+            entry["skipped"] = "no schema section in the example file"
+            results.append(entry)
+            continue
+        try:
+            actual = nobj_parse(c["input"], c["schema"], c.get("options"))
+            entry["actual"] = actual
+            if c.get("expected") not in (None, "DIVERGENCE_PROBE") and not c.get("descriptive"):
+                entry["match"] = json.dumps(actual, sort_keys=True, ensure_ascii=False) == json.dumps(
+                    c["expected"], sort_keys=True, ensure_ascii=False)
+        except Exception as exc:  # noqa: BLE001 - failures are data, not crashes
+            entry["error"] = f"{type(exc).__name__}: {exc}"
+            if c.get("expected") not in (None, "DIVERGENCE_PROBE") and not c.get("descriptive"):
+                entry["match"] = False
+        results.append(entry)
+
+    out = {"impl": "nobj-py", "version": "0.1.0", "profiles": [PROFILE], "suite": "nobj-conformance/0.1.0", "results": results}
+    (here / "results-nobj-py.json").write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    graded = [r for r in results if "match" in r]
+    print(f"nobj-py: {sum(1 for r in graded if r['match'])}/{len(graded)} graded; "
+          f"{len([r for r in results if 'skipped' in r])} skipped (profile)")
+    for r in results:
+        if r.get("match") is False:
+            print(f"  FAIL {r['id']}: {r.get('error') or json.dumps(r.get('actual'), ensure_ascii=False)}")
+
+
+if __name__ == "__main__":
+    main(sys.argv)

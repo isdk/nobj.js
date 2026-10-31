@@ -1,0 +1,292 @@
+{
+  "impl": "nobj-py",
+  "version": "0.1.0",
+  "profiles": [
+    "core-0.1"
+  ],
+  "suite": "nobj-conformance/0.1.0",
+  "results": [
+    {
+      "id": "core-obj-001",
+      "profile": "core-0.1",
+      "title": "plain key: value object, string + integer",
+      "probe": null,
+      "actual": {
+        "Name": "Alice",
+        "Age": 30
+      },
+      "match": true
+    },
+    {
+      "id": "core-obj-002",
+      "profile": "core-0.1",
+      "title": "missing key stays absent (no null padding)",
+      "probe": null,
+      "actual": {
+        "A": "one"
+      },
+      "match": true
+    },
+    {
+      "id": "core-obj-003",
+      "profile": "core-0.1",
+      "title": "unknown keys are ignored in core profile",
+      "probe": "core profile: must unknown keys be dropped? observed: reference impl keeps them (implicit additionalProperties)",
+      "actual": {
+        "A": "one"
+      }
+    },
+    {
+      "id": "core-obj-004",
+      "profile": "core-0.1",
+      "title": "key with empty value yields empty string",
+      "probe": "core profile: `A:` with empty value -> observed: reference impl omits the key entirely; spec says empty string",
+      "actual": {
+        "A": null
+      }
+    },
+    {
+      "id": "core-obj-005",
+      "profile": "core-0.1",
+      "title": "nested object by indentation",
+      "probe": null,
+      "actual": {
+        "Outer": {
+          "Inner": "deep",
+          "N": 7
+        }
+      },
+      "match": true
+    },
+    {
+      "id": "core-obj-006",
+      "profile": "core-0.1",
+      "title": "three-level nesting",
+      "probe": null,
+      "actual": {
+        "L1": {
+          "L2": {
+            "L3": "leaf"
+          }
+        }
+      },
+      "match": true
+    },
+    {
+      "id": "core-arr-001",
+      "profile": "core-0.1",
+      "title": "array of strings via '- ' bullets",
+      "probe": null,
+      "actual": {
+        "Items": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      "match": true
+    },
+    {
+      "id": "core-arr-002",
+      "profile": "core-0.1",
+      "title": "array of objects via '- ' bullets",
+      "probe": null,
+      "actual": {
+        "Rows": [
+          {
+            "ID": 1,
+            "Name": "Alpha"
+          },
+          {
+            "ID": 2,
+            "Name": "Beta"
+          }
+        ]
+      },
+      "match": true
+    },
+    {
+      "id": "core-arr-003",
+      "profile": "core-0.1",
+      "title": "array value on the same line as the key is NOT split in core (no inline comma)",
+      "probe": "core profile leaves 'coding, typescript' as a single element; full profile splits on commas",
+      "actual": {
+        "Tags": "coding, typescript"
+      }
+    },
+    {
+      "id": "core-arr-005",
+      "profile": "core-0.1",
+      "title": "top-level array (schema type array, no key)",
+      "probe": null,
+      "actual": [
+        "x",
+        "y"
+      ],
+      "match": true
+    },
+    {
+      "id": "core-scalar-001",
+      "profile": "core-0.1",
+      "title": "integer coercion",
+      "probe": null,
+      "actual": {
+        "N": 42
+      },
+      "match": true
+    },
+    {
+      "id": "core-scalar-002",
+      "profile": "core-0.1",
+      "title": "number coercion (float)",
+      "probe": null,
+      "actual": {
+        "X": 3.14
+      },
+      "match": true
+    },
+    {
+      "id": "core-scalar-003",
+      "profile": "core-0.1",
+      "title": "boolean coercion, true",
+      "probe": null,
+      "actual": {
+        "Flag": true
+      },
+      "match": true
+    },
+    {
+      "id": "core-scalar-004",
+      "profile": "core-0.1",
+      "title": "boolean coercion, false spelled as no",
+      "probe": "core profile defines only true/false/yes/no for booleans; whether 'no' is accepted must be pinned",
+      "actual": {
+        "Flag": false
+      }
+    },
+    {
+      "id": "core-scalar-005",
+      "profile": "core-0.1",
+      "title": "null literal",
+      "probe": null,
+      "actual": {
+        "V": null
+      },
+      "match": true
+    },
+    {
+      "id": "core-scalar-006",
+      "profile": "core-0.1",
+      "title": "surrounding double quotes stripped from string",
+      "probe": null,
+      "actual": {
+        "S": "quoted"
+      },
+      "match": true
+    },
+    {
+      "id": "core-enc-001",
+      "profile": "core-0.1",
+      "title": "CJK keys and CJK values",
+      "probe": null,
+      "actual": {
+        "姓名": "张三",
+        "年龄": 28
+      },
+      "match": true
+    },
+    {
+      "id": "doc-01-object-basic",
+      "profile": "full",
+      "title": "Key-value object with markdown emphasis",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "doc-02-infer-object",
+      "profile": "full",
+      "title": "additionalProperties:true infers an object",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "doc-03-infer-fallback",
+      "profile": "full",
+      "title": "Inference is all-or-nothing and falls back to a string",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "doc-04-inline-array",
+      "profile": "full",
+      "title": "Inline comma-separated array",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "doc-05-implicit-array",
+      "profile": "full",
+      "title": "Implicit object array from a repeated key",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "doc-06-nested-array",
+      "profile": "core-0.1",
+      "title": "Nested array via \"- -\" markers",
+      "probe": null,
+      "actual": {
+        "Matrix": [
+          [
+            "a1",
+            "a2"
+          ],
+          [
+            "b1",
+            "b2"
+          ]
+        ]
+      },
+      "match": true
+    },
+    {
+      "id": "doc-07-oneof",
+      "profile": "full",
+      "title": "oneOf picks the object branch by structure",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "doc-08-multiline",
+      "profile": "core-0.1",
+      "title": "Multi-line string continuation by indentation",
+      "probe": null,
+      "actual": {
+        "Description": "This is a\nmulti-line string\nthat belongs to Description.",
+        "Status": "Active"
+      },
+      "match": true
+    },
+    {
+      "id": "doc-09-pseudo-json",
+      "profile": "full",
+      "title": "Pseudo-JSON with markdown bullets, quotes and trailing commas",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "doc-10-xsep-regex",
+      "profile": "full",
+      "title": "x-sep with a regular-expression separator",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "doc-11-xsep-escape",
+      "profile": "full",
+      "title": "x-sep with escaping and bracket protection",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    }
+  ]
+}

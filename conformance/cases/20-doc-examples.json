@@ -1,0 +1,293 @@
+{
+  "suite": "nobj-conformance",
+  "generated_from": "examples/nobj/*.md",
+  "generated_by": "conformance/extract-examples.ts",
+  "note": "GENERATED — edit the example files, not this file.",
+  "cases": [
+    {
+      "id": "doc-01-object-basic",
+      "profile": "full",
+      "kind": "object",
+      "title": "Key-value object with markdown emphasis",
+      "source": "nobj-parse.next.cn.md §1",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Name": {
+            "type": "string"
+          },
+          "Age": {
+            "type": "integer"
+          }
+        }
+      },
+      "input": "**Name**: Alice\n**Age**: 30",
+      "expected": {
+        "Name": "Alice",
+        "Age": 30
+      }
+    },
+    {
+      "id": "doc-02-infer-object",
+      "profile": "full",
+      "kind": "object",
+      "title": "additionalProperties:true infers an object",
+      "source": "nobj-parse.next.cn.md §2 A",
+      "schema": {
+        "additionalProperties": true
+      },
+      "input": "key1: v1\nkey2: v2",
+      "expected": {
+        "key1": "v1",
+        "key2": "v2"
+      }
+    },
+    {
+      "id": "doc-03-infer-fallback",
+      "profile": "full",
+      "kind": "object",
+      "title": "Inference is all-or-nothing and falls back to a string",
+      "source": "nobj-parse.next.cn.md §2 B",
+      "schema": {
+        "additionalProperties": true
+      },
+      "input": "key1: v1\nNot a key\nkey2: v2",
+      "expected": "key1: v1\nNot a key\nkey2: v2"
+    },
+    {
+      "id": "doc-04-inline-array",
+      "profile": "full",
+      "kind": "object",
+      "title": "Inline comma-separated array",
+      "source": "nobj-parse.next.cn.md §3",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "input": "Tags: coding, typescript, ai",
+      "expected": {
+        "Tags": [
+          "coding",
+          "typescript",
+          "ai"
+        ]
+      }
+    },
+    {
+      "id": "doc-05-implicit-array",
+      "profile": "full",
+      "kind": "object",
+      "title": "Implicit object array from a repeated key",
+      "source": "nobj-parse.next.cn.md §4",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "ID": {
+              "type": "integer"
+            },
+            "Value": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "input": "ID: 1\nValue: Alpha\n\nID: 2\nValue: Beta",
+      "expected": [
+        {
+          "ID": 1,
+          "Value": "Alpha"
+        },
+        {
+          "ID": 2,
+          "Value": "Beta"
+        }
+      ]
+    },
+    {
+      "id": "doc-06-nested-array",
+      "profile": "core-0.1",
+      "kind": "object",
+      "title": "Nested array via \"- -\" markers",
+      "source": "nobj-parse.next.cn.md §5",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Matrix": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "input": "Matrix:\n  - - a1\n    - a2\n  - - b1\n    - b2",
+      "expected": {
+        "Matrix": [
+          [
+            "a1",
+            "a2"
+          ],
+          [
+            "b1",
+            "b2"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "doc-07-oneof",
+      "profile": "full",
+      "kind": "object",
+      "title": "oneOf picks the object branch by structure",
+      "source": "nobj-parse.next.cn.md §6",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Result": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "Error": {
+                    "type": "string"
+                  },
+                  "Code": {
+                    "type": "integer"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "input": "Result:\n  Error: FileNotFound\n  Code: 404",
+      "expected": {
+        "Result": {
+          "Error": "FileNotFound",
+          "Code": 404
+        }
+      }
+    },
+    {
+      "id": "doc-08-multiline",
+      "profile": "core-0.1",
+      "kind": "object",
+      "title": "Multi-line string continuation by indentation",
+      "source": "nobj-parse.next.cn.md §7",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Description": {
+            "type": "string"
+          },
+          "Status": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "Description: This is a\n  multi-line string\n  that belongs to Description.\nStatus: Active",
+      "expected": {
+        "Description": "This is a\nmulti-line string\nthat belongs to Description.",
+        "Status": "Active"
+      }
+    },
+    {
+      "id": "doc-09-pseudo-json",
+      "profile": "full",
+      "kind": "object",
+      "title": "Pseudo-JSON with markdown bullets, quotes and trailing commas",
+      "source": "nobj-parse.next.cn.md §8",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "scores": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "integer"
+                },
+                "evidence": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "answer": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "  * \"scores\": [\n    * {\n      \"name\": \"提供法国2023年GDP数据\",\n      \"score\": 0,\n      \"evidence\": \"未提供具体数字。\"\n    }\n  ],\n  * \"answer\": \"未找到相关数据。\",",
+      "expected": {
+        "scores": [
+          {
+            "name": "提供法国2023年GDP数据",
+            "score": 0,
+            "evidence": "未提供具体数字。"
+          }
+        ],
+        "answer": "未找到相关数据。"
+      }
+    },
+    {
+      "id": "doc-10-xsep-regex",
+      "profile": "full",
+      "kind": "object",
+      "title": "x-sep with a regular-expression separator",
+      "source": "nobj-parse.next.cn.md 特性详解 A",
+      "schema": {
+        "type": "array",
+        "x-sep": "/[;|]/",
+        "items": {
+          "type": "string"
+        }
+      },
+      "input": "item1; item2 | item3",
+      "expected": [
+        "item1",
+        "item2",
+        "item3"
+      ]
+    },
+    {
+      "id": "doc-11-xsep-escape",
+      "profile": "full",
+      "kind": "object",
+      "title": "x-sep with escaping and bracket protection",
+      "source": "nobj-parse.next.cn.md 特性详解 C",
+      "schema": {
+        "type": "array",
+        "x-sep": ";",
+        "items": {
+          "type": "string"
+        }
+      },
+      "input": "item1\\;stillItem1; (item2-a; item2-b); [item3-a; item3-b]",
+      "expected": [
+        "item1;stillItem1",
+        "(item2-a; item2-b)",
+        "item3-a; item3-b"
+      ]
+    }
+  ]
+}
