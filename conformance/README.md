@@ -75,10 +75,10 @@ pnpm run nobj:examples:check        # CI：语料是否与 examples/nobj/ 同步
 
 1. **不得阅读参考实现源码**后再写；只能读规范文档与语料。（`py/nobj_core.py` 按此规则编写。）
 2. 不得复制参考实现的正则或切片算法。
-3. **分歧时不得改语料迁就实现**：分歧进 `REPORT.md`，由人裁决后回改 `nobj-parse.next.cn.md` 与 `examples/nobj/`。
+3. **分歧时不得改语料迁就实现**：分歧进 `REPORT.md`，由人裁决后回改 `conformance/OPEN-QUESTIONS.md`、`guides/nobj-parse.cn.md` 与 `examples/nobj/`。
 4. 语料是生成物：改 `examples/nobj/`，不改 `cases/20-doc-examples.json`。
 
 ## 许可
 
-本包 `@isdk/json-schema-text` 是 **MIT**（`LICENSE-MIT`，`publishConfig.access: public`），故本目录文件头为 `SPDX-License-Identifier: MIT`。
-若按 `wiki/license-arch.cn.md` 把内核改为 **Apache-2.0 永久开源**，需要一次性改包 `license` 字段与所有文件头——**两者必须一致**，不要出现"包写 MIT、文件头写 Apache-2.0"。
+本包 `@isdk/nobj` 是 **Apache-2.0**（`LICENSE`），本目录与 `examples/nobj/` 的文件头一律 `SPDX-License-Identifier: Apache-2.0`。
+本套件最初住在 `@isdk/json-schema-text`（MIT）里，搬过来时**文件头已全部改成 Apache-2.0**（过程记录见 `nobj-extract-plan.cn.md`）。规则只有一条：**包 `license` 字段与文件头必须一致**，不要出现「包写 A、文件头写 B」。

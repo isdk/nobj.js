@@ -1,6 +1,22 @@
 # @isdk/nobj
 
-**用 Schema 引导，把自然语言 / 松散结构的文本解析成对象**。方向与 `@isdk/json-schema-text`（结构 → 文本）相反。
+**NObj：把 JSON 值写成文本的表示法，以及读它、微调它、写它的引擎。**
+
+**处理的对象**：本包读写的内容是 **JSON 值**。文本长这样：
+
+```
+Name: Alice
+Age: 30
+Tags:
+  - coding
+  - typescript
+```
+
+值可以是标量、数组、嵌套对象；多行字符串按缩进续行，数组用 `- `，嵌套数组用 `- -`。
+
+**JSON Schema 是参数，不是内容**：它引导字段名与显示名（`name`）、类型转换、嵌套结构、容错范围、档位行为。schema 里声明过、文本里没出现的键，读侧不会凭空造出来。
+
+本包**不做**：把 JSON Schema 文本化（schema 不是内容）；契约校验（`required` 缺失、类型违规都不报错——读侧只尽力解析，判定属于上层）。
 
 许可：**Apache-2.0**（`LICENSE`）。每个源文件带 `SPDX-License-Identifier: Apache-2.0`。
 
@@ -44,6 +60,8 @@ pruneEmptyValues(value, { maxDepth: 3 })                  // 数据裁剪 helper
 `options` 另有 `fillMissing`（默认 `false`；`stringifyNObj` 里默认 `true`：非 `drop` 模式下，值里缺失的**已声明**属性按其空值写出。读侧永不填充；空容器也不会被填充）。写侧默认形状是 core 的：嵌套数组写 `- - a1`，声明了 `x-sep` 的数组写成一行分隔符文本（值内的分隔符按读侧约定转义）。
 
 **往返性质**：`parse(stringify(parse(text))) === parse(text)`，对一致性语料里每条可判的读用例成立，无例外清单（`test/nobj-roundtrip.test.ts`）。写侧基于 `textify`（`@isdk/ai-tool`），用到它的 `nestedArrayStyle` 与 `TextifyRawText`（两者默认行为不变）。
+
+把 `schema` 传成 `undefined` 或 `{}` 就是「按文本自己猜」的宽松模式（`full` 档的推断是全有或全无，见 `conformance/OPEN-QUESTIONS.md`）。
 
 语义裁决全文：`conformance/OPEN-QUESTIONS.md`。
 

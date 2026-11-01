@@ -1,6 +1,22 @@
 # @isdk/nobj
 
-**Parse natural-language / loosely structured text into schema-guided objects.** The inverse direction of `@isdk/json-schema-text` (structure → text).
+**NObj: a way to write JSON *values* as text — plus the engine that reads, adjusts and writes it.**
+
+**What this package operates on**: JSON **values**. The text looks like this:
+
+```
+Name: Alice
+Age: 30
+Tags:
+  - coding
+  - typescript
+```
+
+Values may be scalars, arrays, nested objects; multi-line strings continue by indentation, arrays use `- `, nested arrays `- -`.
+
+A **JSON Schema is a parameter, never the content**: it drives key names and display names (`name`), type coercion, nesting, how much sloppiness to tolerate, and profile behaviour. Keys declared in the schema but absent from the text are not invented by the reader.
+
+This package deliberately does **not** textualize a JSON Schema (schemas are not the content), and does **not** enforce a contract (missing `required`, type violations — the reader only does its best; judging belongs to the layer above).
 
 License: **Apache-2.0** (`LICENSE`); every source file carries `SPDX-License-Identifier: Apache-2.0`.
 
@@ -44,6 +60,8 @@ Key `options`: `profile` (`'core-0.1' | 'full'`, default `full`), `emptyValue` (
 There is also `fillMissing` (default `false`, but `true` inside `stringifyNObj`: in a non-`drop` mode a declared property the value lacks is written in its empty form). Reading never fills, and an empty container is never filled. The default writer shape is the core one: nested arrays as `- - a1`, and an `x-sep` array as one separator-separated line with separators inside values escaped.
 
 **Round-trip property**: `parse(stringify(parse(text))) === parse(text)` holds for every graded read case in the conformance corpus, with no exception list (`test/nobj-roundtrip.test.ts`). The writer builds on `textify` (`@isdk/ai-tool`), using its `nestedArrayStyle` and `TextifyRawText` (both default-compatible).
+
+Passing `undefined` or `{}` as `schema` is the "infer it from the text" loose mode (on `full`, inference is all-or-nothing — see `conformance/OPEN-QUESTIONS.md`).
 
 Adjudicated semantics: `conformance/OPEN-QUESTIONS.md`.
 

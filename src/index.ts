@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @isdk/nobj — schema-guided parsing of natural-language text into objects,
- * and the matching writer. The inverse direction of `@isdk/json-schema-text`
- * (which renders *schemas*; this package reads and writes *values*).
+ * @isdk/nobj — read, adjust and write JSON *values* written as text (NObj).
+ * A JSON Schema is a *parameter* here: it guides keys, types, nesting and how much
+ * sloppiness to tolerate. It is not the content — this package neither textualizes
+ * schemas nor enforces a contract (no `required` / type errors).
  *
  * Three layers, one option surface (`NObjOptions`):
  *   - `NObjParseNext`    text  -> value
