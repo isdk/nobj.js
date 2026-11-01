@@ -1,9 +1,9 @@
 {
   "compilerOptions": {
     "types": ["jest", "node"],
-    "target": "es2020",
+    "target": "es2022",
     "module": "esnext",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "strict": true,
     "typeRoots": ["./node_modules/@types", "./types"],
     "esModuleInterop": true,

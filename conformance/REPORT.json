@@ -2,67 +2,18 @@
   "graded": [
     {
       "impl": "nobj-py",
-      "pass": 15,
+      "pass": 23,
       "fail": 0,
-      "ungraded": 13,
-      "skipped": 9
+      "ungraded": 17,
+      "skipped": 16
     },
     {
       "impl": "nobj-ref",
-      "pass": 24,
+      "pass": 39,
       "fail": 0,
-      "ungraded": 4,
+      "ungraded": 1,
       "skipped": 0
     }
   ],
-  "divergences": [
-    {
-      "id": "core-arr-003",
-      "profile": "core-0.1",
-      "title": "array value on the same line as the key is NOT split in core (no inline comma)",
-      "kind": "impl-vs-impl",
-      "impls": [
-        {
-          "impl": "nobj-py",
-          "actual": "{\"Tags\":\"coding, typescript\"}"
-        },
-        {
-          "impl": "nobj-ref",
-          "actual": "{\"Tags\":[\"coding\",\"typescript\"]}"
-        }
-      ]
-    },
-    {
-      "id": "core-obj-003",
-      "profile": "core-0.1",
-      "title": "unknown keys are ignored in core profile",
-      "kind": "impl-vs-impl",
-      "impls": [
-        {
-          "impl": "nobj-py",
-          "actual": "{\"A\":\"one\"}"
-        },
-        {
-          "impl": "nobj-ref",
-          "actual": "{\"A\":\"one\",\"Zzz\":\"noise\"}"
-        }
-      ]
-    },
-    {
-      "id": "core-obj-004",
-      "profile": "core-0.1",
-      "title": "key with empty value yields empty string",
-      "kind": "impl-vs-impl",
-      "impls": [
-        {
-          "impl": "nobj-py",
-          "actual": "{\"A\":null}"
-        },
-        {
-          "impl": "nobj-ref",
-          "actual": "{}"
-        }
-      ]
-    }
-  ]
+  "divergences": []
 }

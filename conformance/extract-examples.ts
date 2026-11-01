@@ -18,8 +18,10 @@
  *   ```
  *   ## Schema
  *   ```json {...} ```
- *   ## Expected        (json, or `result` for descriptive/no expectation)
+ *   ## Expected        (json, `text` for a render example, or `result` for no expectation)
  *   ## Options         (optional)
+ *   ## Value           (optional, json; with it the example is a WRITE example: kind: render)
+ *   ## Diagnostics     (optional, json; compared against onDiagnostic payloads)
  */
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, basename } from 'node:path';
@@ -96,22 +98,37 @@ function main() {
     const schemaSec = get('Schema');
     const expSec = get('Expected');
     const optSec = get('Options');
-    if (!textSec || !schemaSec) {
-      console.error(`skip (missing Text or Schema section): ${f}`);
+    if (!schemaSec) {
+      console.error(`skip (missing Schema section): ${f}`);
+      continue;
+    }
+    const valueSec = get('Value');
+    const diagSec = get('Diagnostics');
+    if (!textSec && !valueSec) {
+      console.error(`skip (needs a Text section, or a Value section for a render example): ${f}`);
       continue;
     }
     const c: any = {
       id: `doc-${basename(f, '.md')}`,
       profile: meta.profile ?? 'full',
-      kind: meta.kind ?? 'object',
+      kind: meta.kind ?? (valueSec ? 'render' : 'object'),
       title,
       source: meta.source ?? `examples/nobj/${f}`,
-      schema: JSON.parse(schemaSec.body),
-      input: normalizeText(textSec.body)
+      schema: JSON.parse(schemaSec.body)
     };
+    if (valueSec) {
+      c.value = JSON.parse(valueSec.body);
+      // the second implementation is a reader only; the writer is graded against
+      // the reference implementation until it grows one
+      c.skip_implementations = ['nobj-py'];
+    } else {
+      c.input = normalizeText(textSec!.body);
+    }
     if (optSec) c.options = JSON.parse(optSec.body);
     if (expSec && expSec.lang === 'json') c.expected = JSON.parse(expSec.body);
+    else if (expSec && expSec.lang === 'text') c.expected = normalizeText(expSec.body);
     else c.descriptive = true;
+    if (diagSec) c.expectedDiagnostics = JSON.parse(diagSec.body);
     cases.push(c);
   }
 

@@ -8,6 +8,9 @@ profile case as skipped rather than guessing.
 
 Supported (core-0.1):
   * `Key: value` lines, keys matched literally against schema.properties
+  * undeclared keys are kept when they follow the declared ones (D2; before or between
+    declared keys they are dropped / absorbed — pinned by examples 12/13/14)
+  * a key carrying no value yields an *absent* key, not null and not "" (D3)
   * nested objects by indentation
   * arrays via "- " bullets, nested arrays via "- -"
   * scalars: string / integer / number / boolean (true|false|yes|no) / null
@@ -24,6 +27,9 @@ import sys
 from pathlib import Path
 
 PROFILE = "core-0.1"
+
+# A key that carries no value is absent — distinct from an explicit `null`.
+ABSENT = object()
 
 KEY_RE = re.compile(r"^([^:\n]{1,64}):\s*(.*)$")
 BULLET_RE = re.compile(r"^[-*]\s?(.*)$")
@@ -47,7 +53,7 @@ def lines_of(text):
 
 
 def types_of(schema):
-    t = schema.get("type")
+    t = (schema or {}).get("type")
     if t is None:
         return []
     return t if isinstance(t, list) else [t]
@@ -117,36 +123,55 @@ def parse_object(lines, schema):
         if not m:
             continue
         key = m.group(1).strip()
-        if props and key not in props:
-            continue  # core profile: unknown keys are ignored
-        anchors.append((i, key, m.group(2)))
+        if props and key in props:
+            anchors.append((i, key, m.group(2)))
+    # D2 (core-0.1): undeclared keys are kept, but only once every declared key has
+    # been seen — an undeclared key above or between declared keys stays part of the
+    # surrounding text (examples 12/13/14 pin exactly this).
+    last_declared = anchors[-1][0] if anchors else -1
+    for i, l in enumerate(lines):
+        if i <= last_declared or l.indent != base or l.bullet:
+            continue
+        m = KEY_RE.match(l.content)
+        if m:
+            anchors.append((i, m.group(1).strip(), m.group(2)))
+    anchors.sort(key=lambda a: a[0])
     out = {}
     for n, (idx, key, inline) in enumerate(anchors):
         nxt = anchors[n + 1][0] if n + 1 < len(anchors) else len(lines)
         block = lines[idx + 1:nxt]
         sub = schema_key(props, key)
-        if inline.strip():
+        ts = types_of(sub)
+        scalar = bool(ts) and not any(t in ("object", "array") for t in ts)
+        if inline.strip() and scalar:
+            # a scalar value continues on the following non-key lines, whatever their indent
+            out[key] = coerce("\n".join([inline.strip()] + [l.content for l in block]), sub)
+        elif inline.strip():
             own = [Line((" " * lines[idx].indent) + inline.strip())]
             deeper = [l for l in block if l.indent > lines[idx].indent]
             out[key] = parse_value(own + deeper, sub, own[0].indent)
         else:
-            out[key] = parse_value(block, sub, base)
+            value = parse_value(block, sub, base)
+            if value is not ABSENT:
+                out[key] = value
     return out
 
 
 def schema_key(props, key):
-    return props.get(key) if props else {}
+    # an undeclared key has no schema: "no information", not None
+    return (props or {}).get(key) or {}
 
 
 def parse_value(block, sub, parent_indent):
     if not block:
-        return None
+        return ABSENT
     ts = types_of(sub)
     if not ts:
-        # no type declared: only build a structure when every line looks like an entry
+        # no type declared: build a structure when every line looks like an entry,
+        # otherwise keep the text as written
         if all(KEY_RE.match(l.content) for l in block):
             return parse_object(block, sub or {})
-        return None
+        return parse_scalar_block(block, sub or {})
     if "array" in ts and any(l.bullet for l in block):
         return parse_array(block, sub)
     if "object" in ts:
@@ -217,6 +242,14 @@ def main(argv):
             continue
         if "schema" not in c:
             entry["skipped"] = "no schema section in the example file"
+            results.append(entry)
+            continue
+        if "nobj-py" in (c.get("skip_implementations") or []):
+            entry["skipped"] = f"{c.get('kind', 'case')} examples are not covered by this implementation"
+            results.append(entry)
+            continue
+        if "input" not in c:
+            entry["skipped"] = "no input text (render example)"
             results.append(entry)
             continue
         try:

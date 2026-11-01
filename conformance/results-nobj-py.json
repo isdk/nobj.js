@@ -30,20 +30,21 @@
     {
       "id": "core-obj-003",
       "profile": "core-0.1",
-      "title": "unknown keys are ignored in core profile",
-      "probe": "core profile: must unknown keys be dropped? observed: reference impl keeps them (implicit additionalProperties)",
+      "title": "undeclared keys are kept (additionalProperties defaults to true)",
+      "probe": null,
       "actual": {
-        "A": "one"
-      }
+        "A": "one",
+        "Zzz": "noise"
+      },
+      "match": true
     },
     {
       "id": "core-obj-004",
       "profile": "core-0.1",
-      "title": "key with empty value yields empty string",
-      "probe": "core profile: `A:` with empty value -> observed: reference impl omits the key entirely; spec says empty string",
-      "actual": {
-        "A": null
-      }
+      "title": "a key with no value yields an absent key",
+      "probe": null,
+      "actual": {},
+      "match": true
     },
     {
       "id": "core-obj-005",
@@ -108,11 +109,12 @@
     {
       "id": "core-arr-003",
       "profile": "core-0.1",
-      "title": "array value on the same line as the key is NOT split in core (no inline comma)",
-      "probe": "core profile leaves 'coding, typescript' as a single element; full profile splits on commas",
+      "title": "inline commas are not split in core: the value stays one value",
+      "probe": null,
       "actual": {
         "Tags": "coding, typescript"
-      }
+      },
+      "match": true
     },
     {
       "id": "core-arr-005",
@@ -285,6 +287,108 @@
       "id": "doc-11-xsep-escape",
       "profile": "full",
       "title": "x-sep with escaping and bracket protection",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "doc-12-unknown-keys",
+      "profile": "core-0.1",
+      "title": "Undeclared keys are kept (12) — after the declared ones",
+      "probe": null,
+      "actual": {
+        "A": "one",
+        "Zzz": "noise"
+      },
+      "match": true
+    },
+    {
+      "id": "doc-13-unknown-key-before-declared",
+      "profile": "core-0.1",
+      "title": "Undeclared keys are kept (13) — before the declared ones: line dropped",
+      "probe": null,
+      "actual": {
+        "A": "one"
+      },
+      "match": true
+    },
+    {
+      "id": "doc-14-unknown-key-between-declared",
+      "profile": "core-0.1",
+      "title": "Undeclared keys are kept (14) — between the declared ones: absorbed",
+      "probe": null,
+      "actual": {
+        "A": "one\nZzz: noise",
+        "B": "two"
+      },
+      "match": true
+    },
+    {
+      "id": "doc-15-empty-value-absent",
+      "profile": "core-0.1",
+      "title": "A key with no value yields an absent key (15)",
+      "probe": null,
+      "actual": {
+        "B": "two"
+      },
+      "match": true
+    },
+    {
+      "id": "doc-16-explicit-empty-values",
+      "profile": "core-0.1",
+      "title": "Explicit empty values survive reading (16)",
+      "probe": null,
+      "actual": {
+        "A": "",
+        "B": null
+      },
+      "match": true
+    },
+    {
+      "id": "doc-17-strict-additional-properties",
+      "profile": "full",
+      "title": "additionalProperties:false drops undeclared keys and reports them (17)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "doc-18-empty-value-null-mode",
+      "profile": "full",
+      "title": "emptyValue: null writes null where the schema allows it (18)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "doc-19-empty-value-raw-mode",
+      "profile": "full",
+      "title": "emptyValue: raw keeps the source text (19)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "doc-20-empty-value-by-type-mode",
+      "profile": "full",
+      "title": "emptyValue: byType fills the type-specific empty (20)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "doc-21-render-core-shape",
+      "profile": "core-0.1",
+      "title": "Writing the core-0.1 shape (21)",
+      "probe": null,
+      "skipped": "render examples are not covered by this implementation"
+    },
+    {
+      "id": "doc-22-render-empty-by-type",
+      "profile": "full",
+      "title": "Writing the empty values of byType (22)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "doc-23-render-null-mode",
+      "profile": "full",
+      "title": "Writing null only where the schema allows it (23)",
       "probe": null,
       "skipped": "requires profile 'full'"
     }

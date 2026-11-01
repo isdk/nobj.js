@@ -51,7 +51,7 @@
     {
       "id": "core-obj-003",
       "profile": "core-0.1",
-      "title": "unknown keys are ignored in core profile",
+      "title": "undeclared keys are kept (additionalProperties defaults to true)",
       "source": "conformance",
       "schema": {
         "type": "object",
@@ -62,14 +62,16 @@
         }
       },
       "input": "A: one\nZzz: noise",
-      "expected": "DIVERGENCE_PROBE",
-      "kind": "object",
-      "probe": "core profile: must unknown keys be dropped? observed: reference impl keeps them (implicit additionalProperties)"
+      "expected": {
+        "A": "one",
+        "Zzz": "noise"
+      },
+      "kind": "object"
     },
     {
       "id": "core-obj-004",
       "profile": "core-0.1",
-      "title": "key with empty value yields empty string",
+      "title": "a key with no value yields an absent key",
       "source": "conformance",
       "schema": {
         "type": "object",
@@ -80,9 +82,8 @@
         }
       },
       "input": "A:",
-      "expected": "DIVERGENCE_PROBE",
-      "kind": "object",
-      "probe": "core profile: `A:` with empty value -> observed: reference impl omits the key entirely; spec says empty string"
+      "expected": {},
+      "kind": "object"
     },
     {
       "id": "core-obj-005",
@@ -215,7 +216,7 @@
     {
       "id": "core-arr-003",
       "profile": "core-0.1",
-      "title": "array value on the same line as the key is NOT split in core (no inline comma)",
+      "title": "inline commas are not split in core: the value stays one value",
       "source": "conformance",
       "schema": {
         "type": "object",
@@ -229,8 +230,9 @@
         }
       },
       "input": "Tags: coding, typescript",
-      "expected": "DIVERGENCE_PROBE",
-      "probe": "core profile leaves 'coding, typescript' as a single element; full profile splits on commas",
+      "expected": {
+        "Tags": "coding, typescript"
+      },
       "kind": "object"
     },
     {

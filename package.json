@@ -38,7 +38,8 @@
     "conformance:cli": "tsx conformance/run-ts.ts --label nobj-standalone --impl ../../../programable-prompt-engine/nobj-parse.next.ts"
   },
   "dependencies": {
-    "@isdk/ai-tool": "workspace:^"
+    "@isdk/ai-tool": "workspace:^",
+    "@isdk/json-repair": "workspace:^"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^7.0.1",
@@ -52,6 +53,8 @@
     "terser": "^5.46.0",
     "tsup": "^8.5.1",
     "tsx": "^4.21.0",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.13.1",
     "typescript": "~5.7.3",
     "vite": "^7.3.1",
     "vite-tsconfig-paths": "^6.0.4",
@@ -59,6 +62,7 @@
   },
   "files": [
     "docs",
+    "guides",
     "dist",
     "LICENSE",
     "conformance/README.md"

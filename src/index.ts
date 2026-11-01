@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @isdk/nobj — schema-guided parsing of natural-language text into objects.
+ * @isdk/nobj — schema-guided parsing of natural-language text into objects,
+ * and the matching writer. The inverse direction of `@isdk/json-schema-text`
+ * (which renders *schemas*; this package reads and writes *values*).
  *
- * PLACEHOLDER (step S1 of `packages/ai-tool-agent/nobj-extract-plan.cn.md`).
- * Step S2 moves the current implementation in:
- *   packages/ai-tool-agent/src/libs/ai-script/nobj-parse.next.ts  (892 lines, newest copy)
- * and its tests, then this package becomes the only implementation;
- * ai-tool-agent re-exports from here.
+ * Three layers, one option surface (`NObjOptions`):
+ *   - `NObjParseNext`    text  -> value
+ *   - `adjustNObjValue`  value -> value   (the shared low-level adjustment)
+ *   - `stringifyNObj`    value -> text    (thin wrapper over `textify` in `@isdk/ai-tool`)
+ *
+ * Conformance profiles: see `conformance/README.md` (`core-0.1` is the
+ * guaranteed floor, `full` is what this package implements).
  */
-
-export const PROFILE_CORE = 'core-0.1'
-export const PROFILE_FULL = 'full'
-
-export async function NObjParseNext(_text: string, _schema: any, _options?: any): Promise<any> {
-  throw new Error('@isdk/nobj: implementation not extracted yet — see nobj-extract-plan.cn.md step S2')
-}
+export * from './options'
+export * from './nobj-parse'
+export * from './nobj-stringify'
+export * from './nobj-value'
+export type * from './types'

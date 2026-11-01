@@ -8,6 +8,7 @@
       "id": "core-obj-001",
       "profile": "core-0.1",
       "title": "plain key: value object, string + integer",
+      "kind": "object",
       "probe": null,
       "expected": {
         "Name": "Alice",
@@ -17,12 +18,14 @@
         "Name": "Alice",
         "Age": 30
       },
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "core-obj-002",
       "profile": "core-0.1",
       "title": "missing key stays absent (no null padding)",
+      "kind": "object",
       "probe": null,
       "expected": {
         "A": "one"
@@ -30,12 +33,42 @@
       "actual": {
         "A": "one"
       },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "core-obj-003",
+      "profile": "core-0.1",
+      "title": "undeclared keys are kept (additionalProperties defaults to true)",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "A": "one",
+        "Zzz": "noise"
+      },
+      "actual": {
+        "A": "one",
+        "Zzz": "noise"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "core-obj-004",
+      "profile": "core-0.1",
+      "title": "a key with no value yields an absent key",
+      "kind": "object",
+      "probe": null,
+      "expected": {},
+      "actual": {},
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "core-obj-005",
       "profile": "core-0.1",
       "title": "nested object by indentation",
+      "kind": "object",
       "probe": null,
       "expected": {
         "Outer": {
@@ -49,12 +82,14 @@
           "N": 7
         }
       },
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "core-obj-006",
       "profile": "core-0.1",
       "title": "three-level nesting",
+      "kind": "object",
       "probe": null,
       "expected": {
         "L1": {
@@ -70,12 +105,14 @@
           }
         }
       },
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "core-arr-001",
       "profile": "core-0.1",
       "title": "array of strings via '- ' bullets",
+      "kind": "object",
       "probe": null,
       "expected": {
         "Items": [
@@ -91,12 +128,14 @@
           "c"
         ]
       },
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "core-arr-002",
       "profile": "core-0.1",
       "title": "array of objects via '- ' bullets",
+      "kind": "object",
       "probe": null,
       "expected": {
         "Rows": [
@@ -122,12 +161,29 @@
           }
         ]
       },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "core-arr-003",
+      "profile": "core-0.1",
+      "title": "inline commas are not split in core: the value stays one value",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "Tags": "coding, typescript"
+      },
+      "actual": {
+        "Tags": "coding, typescript"
+      },
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "core-arr-005",
       "profile": "core-0.1",
       "title": "top-level array (schema type array, no key)",
+      "kind": "object",
       "probe": null,
       "expected": [
         "x",
@@ -137,12 +193,14 @@
         "x",
         "y"
       ],
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "core-scalar-001",
       "profile": "core-0.1",
       "title": "integer coercion",
+      "kind": "object",
       "probe": null,
       "expected": {
         "N": 42
@@ -150,12 +208,14 @@
       "actual": {
         "N": 42
       },
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "core-scalar-002",
       "profile": "core-0.1",
       "title": "number coercion (float)",
+      "kind": "object",
       "probe": null,
       "expected": {
         "X": 3.14
@@ -163,12 +223,14 @@
       "actual": {
         "X": 3.14
       },
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "core-scalar-003",
       "profile": "core-0.1",
       "title": "boolean coercion, true",
+      "kind": "object",
       "probe": null,
       "expected": {
         "Flag": true
@@ -176,12 +238,14 @@
       "actual": {
         "Flag": true
       },
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "core-scalar-005",
       "profile": "core-0.1",
       "title": "null literal",
+      "kind": "object",
       "probe": null,
       "expected": {
         "V": null
@@ -189,12 +253,14 @@
       "actual": {
         "V": null
       },
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "core-scalar-006",
       "profile": "core-0.1",
       "title": "surrounding double quotes stripped from string",
+      "kind": "object",
       "probe": null,
       "expected": {
         "S": "quoted"
@@ -202,12 +268,14 @@
       "actual": {
         "S": "quoted"
       },
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "core-enc-001",
       "profile": "core-0.1",
       "title": "CJK keys and CJK values",
+      "kind": "object",
       "probe": null,
       "expected": {
         "姓名": "张三",
@@ -217,12 +285,14 @@
         "姓名": "张三",
         "年龄": 28
       },
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "doc-01-object-basic",
       "profile": "full",
       "title": "Key-value object with markdown emphasis",
+      "kind": "object",
       "probe": null,
       "expected": {
         "Name": "Alice",
@@ -232,12 +302,14 @@
         "Name": "Alice",
         "Age": 30
       },
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "doc-02-infer-object",
       "profile": "full",
       "title": "additionalProperties:true infers an object",
+      "kind": "object",
       "probe": null,
       "expected": {
         "key1": "v1",
@@ -247,21 +319,25 @@
         "key1": "v1",
         "key2": "v2"
       },
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "doc-03-infer-fallback",
       "profile": "full",
       "title": "Inference is all-or-nothing and falls back to a string",
+      "kind": "object",
       "probe": null,
       "expected": "key1: v1\nNot a key\nkey2: v2",
       "actual": "key1: v1\nNot a key\nkey2: v2",
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "doc-04-inline-array",
       "profile": "full",
       "title": "Inline comma-separated array",
+      "kind": "object",
       "probe": null,
       "expected": {
         "Tags": [
@@ -277,12 +353,14 @@
           "ai"
         ]
       },
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "doc-05-implicit-array",
       "profile": "full",
       "title": "Implicit object array from a repeated key",
+      "kind": "object",
       "probe": null,
       "expected": [
         {
@@ -304,12 +382,14 @@
           "Value": "Beta"
         }
       ],
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "doc-06-nested-array",
       "profile": "core-0.1",
       "title": "Nested array via \"- -\" markers",
+      "kind": "object",
       "probe": null,
       "expected": {
         "Matrix": [
@@ -335,12 +415,14 @@
           ]
         ]
       },
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "doc-07-oneof",
       "profile": "full",
       "title": "oneOf picks the object branch by structure",
+      "kind": "object",
       "probe": null,
       "expected": {
         "Result": {
@@ -354,12 +436,14 @@
           "Code": 404
         }
       },
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "doc-08-multiline",
       "profile": "core-0.1",
       "title": "Multi-line string continuation by indentation",
+      "kind": "object",
       "probe": null,
       "expected": {
         "Description": "This is a\nmulti-line string\nthat belongs to Description.",
@@ -369,12 +453,14 @@
         "Description": "This is a\nmulti-line string\nthat belongs to Description.",
         "Status": "Active"
       },
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "doc-09-pseudo-json",
       "profile": "full",
       "title": "Pseudo-JSON with markdown bullets, quotes and trailing commas",
+      "kind": "object",
       "probe": null,
       "expected": {
         "scores": [
@@ -396,12 +482,14 @@
         ],
         "answer": "未找到相关数据。"
       },
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "doc-10-xsep-regex",
       "profile": "full",
       "title": "x-sep with a regular-expression separator",
+      "kind": "object",
       "probe": null,
       "expected": [
         "item1",
@@ -413,12 +501,14 @@
         "item2",
         "item3"
       ],
+      "diagnostics": [],
       "match": true
     },
     {
       "id": "doc-11-xsep-escape",
       "profile": "full",
       "title": "x-sep with escaping and bracket protection",
+      "kind": "object",
       "probe": null,
       "expected": [
         "item1;stillItem1",
@@ -430,49 +520,210 @@
         "(item2-a; item2-b)",
         "item3-a; item3-b"
       ],
+      "diagnostics": [],
       "match": true
     },
     {
-      "id": "core-obj-003",
+      "id": "doc-12-unknown-keys",
       "profile": "core-0.1",
-      "title": "unknown keys are ignored in core profile",
-      "probe": "core profile: must unknown keys be dropped? observed: reference impl keeps them (implicit additionalProperties)",
-      "expected": "DIVERGENCE_PROBE",
+      "title": "Undeclared keys are kept (12) — after the declared ones",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "A": "one",
+        "Zzz": "noise"
+      },
       "actual": {
         "A": "one",
         "Zzz": "noise"
-      }
+      },
+      "diagnostics": [],
+      "match": true
     },
     {
-      "id": "core-obj-004",
+      "id": "doc-13-unknown-key-before-declared",
       "profile": "core-0.1",
-      "title": "key with empty value yields empty string",
-      "probe": "core profile: `A:` with empty value -> observed: reference impl omits the key entirely; spec says empty string",
-      "expected": "DIVERGENCE_PROBE",
-      "actual": {}
-    },
-    {
-      "id": "core-arr-003",
-      "profile": "core-0.1",
-      "title": "array value on the same line as the key is NOT split in core (no inline comma)",
-      "probe": "core profile leaves 'coding, typescript' as a single element; full profile splits on commas",
-      "expected": "DIVERGENCE_PROBE",
+      "title": "Undeclared keys are kept (13) — before the declared ones: line dropped",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "A": "one"
+      },
       "actual": {
-        "Tags": [
-          "coding",
-          "typescript"
-        ]
-      }
+        "A": "one"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "doc-14-unknown-key-between-declared",
+      "profile": "core-0.1",
+      "title": "Undeclared keys are kept (14) — between the declared ones: absorbed",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "A": "one\nZzz: noise",
+        "B": "two"
+      },
+      "actual": {
+        "A": "one\nZzz: noise",
+        "B": "two"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "doc-15-empty-value-absent",
+      "profile": "core-0.1",
+      "title": "A key with no value yields an absent key (15)",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "B": "two"
+      },
+      "actual": {
+        "B": "two"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "doc-16-explicit-empty-values",
+      "profile": "core-0.1",
+      "title": "Explicit empty values survive reading (16)",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "A": "",
+        "B": null
+      },
+      "actual": {
+        "A": "",
+        "B": null
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "doc-17-strict-additional-properties",
+      "profile": "full",
+      "title": "additionalProperties:false drops undeclared keys and reports them (17)",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "A": "one"
+      },
+      "actual": {
+        "A": "one"
+      },
+      "diagnostics": [
+        {
+          "code": "dropped_key",
+          "key": "Zzz",
+          "line": 2
+        }
+      ],
+      "match": true
+    },
+    {
+      "id": "doc-18-empty-value-null-mode",
+      "profile": "full",
+      "title": "emptyValue: null writes null where the schema allows it (18)",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "A": null,
+        "B": "two"
+      },
+      "actual": {
+        "A": null,
+        "B": "two"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "doc-19-empty-value-raw-mode",
+      "profile": "full",
+      "title": "emptyValue: raw keeps the source text (19)",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "A": "",
+        "B": "two"
+      },
+      "actual": {
+        "A": "",
+        "B": "two"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "doc-20-empty-value-by-type-mode",
+      "profile": "full",
+      "title": "emptyValue: byType fills the type-specific empty (20)",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "S": "",
+        "L": [],
+        "O": {},
+        "B": "two"
+      },
+      "actual": {
+        "S": "",
+        "L": [],
+        "O": {},
+        "B": "two"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "doc-21-render-core-shape",
+      "profile": "core-0.1",
+      "title": "Writing the core-0.1 shape (21)",
+      "kind": "render",
+      "probe": null,
+      "expected": "Name: Alice\nAge: 30\nActive: true\nTags:\n  - coding\n  - typescript\nAddr: \"五道口, 北京\"",
+      "actual": "Name: Alice\nAge: 30\nActive: true\nTags:\n  - coding\n  - typescript\nAddr: \"五道口, 北京\"",
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "doc-22-render-empty-by-type",
+      "profile": "full",
+      "title": "Writing the empty values of byType (22)",
+      "kind": "render",
+      "probe": null,
+      "expected": "S: \"\"\nL: []\nO: {}\nB: two",
+      "actual": "S: \"\"\nL: []\nO: {}\nB: two",
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "doc-23-render-null-mode",
+      "profile": "full",
+      "title": "Writing null only where the schema allows it (23)",
+      "kind": "render",
+      "probe": null,
+      "expected": "A: null\nB: two",
+      "actual": "A: null\nB: two",
+      "diagnostics": [],
+      "match": true
     },
     {
       "id": "core-scalar-004",
       "profile": "core-0.1",
       "title": "boolean coercion, false spelled as no",
+      "kind": "object",
       "probe": "core profile defines only true/false/yes/no for booleans; whether 'no' is accepted must be pinned",
       "expected": "DIVERGENCE_PROBE",
       "actual": {
         "Flag": false
-      }
+      },
+      "diagnostics": []
     }
   ]
 }

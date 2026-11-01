@@ -20,8 +20,9 @@
 
 ## 档位（profile）
 
-- **`core-0.1`**：最小互操作子集。必须有：`Key: value` 行、按缩进的嵌套对象、`- ` 数组、`- -` 嵌套数组、`string/integer/number/boolean/null` 转换、引号剥离、按缩进的多行字符串续行、CJK 键与值。
-- **`full`**：`core-0.1` + Markdown 噪音、伪 JSON 噪音、行内逗号数组、隐式对象数组（重复键）、`additionalProperties`/`patternProperties`、严格推断（全有或全无）、`oneOf/anyOf`、`x-sep`、**`skipDirectives`（默认 `$source`）**——契约字段属 `full`，**core 不含任何 ISDK 契约语义**（已裁决 2026-11）。
+- **`core-0.1`**：最小互操作子集。必须有：`Key: value` 行、按缩进的嵌套对象、`- ` 数组（列表项标记后必须有内容）、`- -` 嵌套数组、`string/integer/number/boolean/null` 转换、引号剥离、按缩进的多行字符串续行、CJK 键与值。**已裁决的三条**（见 `OPEN-QUESTIONS.md`）：未声明键**进入结果**（`additionalProperties` 缺省视为 `true`）；`Key:` 空值 = **不写入该键**（不是 `null`，不是 `""`，也不是 JS 的 `undefined`）；行内逗号**不切分**（`Tags: a, b` 得到字符串）。
+- **`full`**：`core-0.1` + Markdown 噪音、伪 JSON 噪音、**行内逗号数组**（`options.profile: 'full'` 才开）、隐式对象数组（重复键）、`additionalProperties` **显式声明**与 `patternProperties`、`additionalProperties: false` 的丢键诊断（`options.onDiagnostic`）、空值表达开关（`options.emptyValue`）、严格推断（全有或全无）、`oneOf/anyOf`、`x-sep`、**`skipDirectives`（默认 `$source`）**——契约字段属 `full`，**core 不含任何 ISDK 契约语义**（已裁决 2026-11）。
+- `options.profile` 取值与档位 ID 同名：`'core-0.1' | 'full'`，**默认 `'full'`**（引擎行为不变）；runner 把语料的 `profile` 字段直接传进 `options`。
 
 实现**必须声明支持的档位**；未覆盖档位的用例记为 `skipped`，**不算 fail，也不算分歧**。
 
@@ -36,25 +37,33 @@ pnpm run nobj:examples:check        # CI：语料是否与 examples/nobj/ 同步
 
 | 实现 | pass | fail | ungraded | skipped |
 |---|---|---|---|---|
-| `engine`（JS，`programable-prompt-engine/nobj-parse.next.ts`） | 24 | 0 | 4 | 0 |
-| `nobj-py`（Python，`core-0.1`） | 15 | 0 | 13 | 9 |
+| `nobj-ref`（JS，`src/`，本包） | 39 | 0 | 1 | 0 |
+| `nobj-py`（Python，`core-0.1`，只读侧） | 23 | 0 | 16 | 17 |
 
-**规范文档的 11 条示例，JS 实现全部通过**——文档没有撒谎。
-**独立编写的 Python 实现在 `core-0.1` 的 15 条可判用例上全部通过**——档位是可实现的。
+语料 40 条：手写 `core-0.1` 用例（`cases/10-core-profile.json`）+ 规范示例提取（`cases/20-doc-examples.json`）。
 
-### 三条真实分歧（都要人来裁决，不许改语料迁就实现）
+**独立编写的 Python 实现在 `core-0.1` 的 23 条可判用例上全部通过，两个实现零分歧**——档位是可实现的。
+写侧用例（`kind: render`，共 3 条）目前只对参考实现计分，`nobj-py` 标 `skipped`（它还没写侧），机制是用例里的 `skip_implementations`。
 
-| 用例 | JS 实现 | Python 实现 | 需要裁决的问题 |
-|---|---|---|---|
-| `core-arr-003` `Tags: coding, typescript` | `["coding","typescript"]` | `"coding, typescript"` | **`core` 档位是否定义行内逗号切分**（建议：`full` 才有，`core` 明确不切） |
-| `core-obj-003` `Zzz: noise` 未知键 | 保留 | 忽略 | **未知键是保留还是丢弃**（关系到 `additionalProperties` 是否是 core 语义） |
-| `core-obj-004` `A:` 空值 | 键被省略 | `null` | **空值是省略、`null` 还是 `""`**（文档另一处示例写的是空字符串 → 文档与实现也不一致） |
+往返性质另有单测：`pnpm -C packages/nobj test`（`test/nobj-roundtrip.test.ts`）对**语料里每条可判的读用例**断言 `parse(stringify(parse(text))) === parse(text)`，**无例外清单**。
 
-另有 4 条探针（`DIVERGENCE_PROBE`）记录观测、不作判定；其中 `Flag: no` 两个实现都给 `false`，可考虑写进 core。
+### 三条分歧：已裁决并已落地（2026-11）
 
-## 已知的第二份 JS 副本与阻塞项 B1
+| 用例 | 裁决 | 状态 |
+|---|---|---|
+| `core-arr-003` `Tags: coding, typescript` | `core` **不切**，`full` 才切（`options.profile` 门控）→ 期望 `{"Tags":"coding, typescript"}` | ✅ 两侧一致，已计分 |
+| `core-obj-003` `Zzz: noise` 未知键 | 未声明键**进结果**；仅显式 `additionalProperties: false` 才丢，并在 `full` 走 `onDiagnostic` | ✅ 两侧一致，已计分（`nobj-py` 已改） |
+| `core-obj-004` `A:` 空值 | **不写入该键**；`""`/`null` 只在文本里显式写出时出现；`full` 可用 `options.emptyValue` 换表达 | ✅ 两侧一致，已计分（JS 不再产出值为 `undefined` 的键） |
 
-解析器目前存在**两份 JS 副本**：
+新增计分用例（`examples/nobj/12`–`23`）：D2 三种位置各一条、空值缺键与显式空值各一条、`additionalProperties: false` + `Diagnostics` 一条、`emptyValue` 三态各一条、写侧 `kind: render` 三条。
+
+裁决的理由、`emptyValue` 四态语义、以及 **D2 的位置限制**（未声明键只在已声明键之后才成独立字段，之前/之间会被丢弃或并入前值——为避免把散文冒号误判成字段而保留的权衡，留待以后）都在 `OPEN-QUESTIONS.md`。
+
+探针（`DIVERGENCE_PROBE`）记录观测、不作判定；三条裁决相关的探针已转计分，**目前只剩 1 条**：`core-scalar-004` `Flag: no` 两个实现都给 `false`，**尚未裁决**是否写进 core。
+
+## 已知的第二份 JS 副本与阻塞项 B1（已解）
+
+解析器目前存在**两份 JS 副本**（S2 之后只剩一处）：
 
 - `programable-prompt-engine/nobj-parse.next.ts`（884 行，可独立加载）
 - `packages/ai-tool-agent/src/libs/ai-script/nobj-parse.next.ts`（892 行，**多了 YAML 代码块支持**，是引擎里实际在用的一份）

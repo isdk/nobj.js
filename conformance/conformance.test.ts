@@ -3,26 +3,29 @@
  * The conformance corpus, executed as ordinary unit tests so that the same
  * command verifies unit tests and spec conformance.
  *
- * Right now the reference implementation still lives in ai-tool-agent (step S2
- * moves it into ../src). Override with NOBJ_REF if you want to test another copy.
+ * The reference implementation lives in ../src/nobj-parse.ts. Override the
+ * implementation under test with conformance/run-ts.ts --impl <path> --label <name>.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 
-// step S2: import { NObjParseNext } from '../src/index'
-// @ts-expect-error moved by step S2; path is intentional until then
-import { NObjParseNext } from '../../ai-tool-agent/src/libs/ai-script/nobj-parse.next'
+// the implementation now lives in this package (step S2 done)
+import { NObjParseNext, stringifyNObj } from '../src'
 
 type Case = {
   id: string;
   profile: string;
   title: string;
   schema: any;
-  input: string;
+  /** parse examples carry input text; render examples carry a value */
+  input?: string;
+  value?: any;
+  kind?: string;
   options?: any;
   expected?: any;
+  expectedDiagnostics?: any[];
   descriptive?: boolean;
 };
 
@@ -49,8 +52,22 @@ function revive(v: any): any {
 
 const IMPL_LABEL = process.env.NOBJ_LABEL ?? 'nobj-ref'
 const observed: any[] = [];
-function record(c: Case, actual: any, error?: string) {
-  observed.push({ id: c.id, profile: c.profile, title: c.title, probe: (c as any).probe ?? null, expected: c.expected, actual, error });
+function record(c: Case, actual: any, error?: string, diagnostics?: any[]) {
+  observed.push({ id: c.id, profile: c.profile, title: c.title, kind: c.kind ?? 'object', probe: (c as any).probe ?? null, expected: c.expected, actual, diagnostics, error });
+}
+
+/** One execution path per example kind; both share the profile-gated options. */
+async function runCase(c: Case): Promise<{ actual: any; diagnostics: any[] }> {
+  const diagnostics: any[] = [];
+  const options = { ...caseOptions(c), onDiagnostic: (d: any) => diagnostics.push(d) };
+  if (c.kind === 'render')
+    return { actual: stringifyNObj(c.value, revive(c.schema), options), diagnostics };
+  return { actual: await NObjParseNext(c.input!, revive(c.schema), options), diagnostics };
+}
+
+/** Text comparison ignores trailing whitespace only — indentation is normative. */
+function sameText(actual: any, expected: any) {
+  return typeof actual === 'string' && actual.replace(/\s+$/, '') === String(expected).replace(/\s+$/, '');
 }
 
 afterAll(() => {
@@ -68,28 +85,40 @@ afterAll(() => {
   );
 });
 
+/** Profile-gated options: the corpus declares the profile, the parser honours it. */
+function caseOptions(c: Case): any {
+  return { profile: c.profile, ...(c.options ?? {}) }
+}
+
 const graded = cases.filter(c => c.expected !== undefined && c.expected !== 'DIVERGENCE_PROBE' && !c.descriptive);
 const probes = cases.filter(c => !graded.includes(c));
 
 describe('conformance: graded cases', () => {
   it.each(graded)('$id — $title', async c => {
     let actual: any;
+    let diagnostics: any[] = [];
     try {
-      actual = await NObjParseNext(c.input, revive(c.schema), c.options ?? {});
+      ({ actual, diagnostics } = await runCase(c));
     } catch (e: any) {
       record(c, undefined, String(e?.message ?? e));
       throw e;
     }
-    record(c, actual);
-    expect(actual).toEqual(c.expected);
+    record(c, actual, undefined, diagnostics);
+    if (c.kind === 'render') {
+      expect(sameText(actual, c.expected)).toBe(true);
+    } else {
+      expect(actual).toEqual(c.expected);
+    }
+    if (c.expectedDiagnostics !== undefined)
+      expect(diagnostics).toEqual(c.expectedDiagnostics);
   });
 });
 
 describe('conformance: open questions (recorded, not judged)', () => {
   it.each(probes)('$id — $title', async c => {
     // a probe only has to not throw; its value goes into the report
-    const probeActual = await NObjParseNext(c.input, revive(c.schema), c.options ?? {});
-    record(c, probeActual);
+    const { actual: probeActual, diagnostics } = await runCase(c);
+    record(c, probeActual, undefined, diagnostics);
     expect(probeActual).toBeDefined();
   });
 });
