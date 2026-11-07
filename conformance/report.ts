@@ -10,7 +10,7 @@ import { join } from 'node:path';
 
 const HERE = typeof __dirname !== 'undefined' ? __dirname : import.meta.dirname;
 
-type Result = { id: string; profile: string; title: string; match?: boolean; expected?: any; actual?: any; error?: string; probe?: string | null };
+type Result = { id: string; profile: string; title: string; match?: boolean; expected?: any; actual?: any; error?: string; probe?: string | null; skipped?: string };
 type Run = { impl: string; version: string; results: Result[] };
 
 function loadRuns(): Run[] {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, it, expect } from 'vitest';
-import { removeMarkdown, isKeyMatch, removeKey, getObjectKeyRegex } from '../src/nobj-parse';
+import { removeMarkdown, isKeyMatch, removeKey } from '../src/nobj-parse';
 
 describe('NObjParseNext Helpers', () => {
 
@@ -26,8 +26,6 @@ describe('NObjParseNext Helpers', () => {
   });
 
   describe('isKeyMatch and removeKey', () => {
-    const keys = ["Theme", "Detailed Description", "Original Source", "Keywords"];
-
     it('should match **Theme:** style', async () => {
       const line = "**Theme:**  Multiverse Project";
       expect(isKeyMatch(line, "Theme")).toBe(true);

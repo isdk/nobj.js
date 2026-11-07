@@ -7,7 +7,6 @@
 
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { createRequire } from 'node:module';
 
 // tsx may load this as CJS or ESM depending on the caller; support both.
 const HERE = typeof __dirname !== 'undefined' ? __dirname : import.meta.dirname;
