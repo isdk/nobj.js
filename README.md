@@ -21,13 +21,13 @@ This package deliberately does **not** textualize a JSON Schema (schemas are not
 License: **Apache-2.0** (`LICENSE`); every source file carries `SPDX-License-Identifier: Apache-2.0`.
 
 > **Status: this package holds the only implementation.** The reader (`NObjParseNext`), the adjustment layer (`adjustNObjValue`) and the writer (`stringifyNObj`) all live here; `@isdk/ai-tool-agent` now depends on this package (`structured-text-format.ts` imports `NObjParseNext` from `@isdk/nobj`) and its 892-line copy has been deleted, leaving a one-line re-export at the old path.
-> Conformance: the JS reference and the independently written `nobj-py` agree on the whole corpus — **0 divergences** (`conformance/REPORT.md`).
+> Conformance: **88 cases** (54 on `core-0.1`, 34 on `full`; 38 touch CJK text), **0 open probes**, and the JS reference and the independently written `nobj-py` agree on every case it covers — **0 divergences** (`conformance/REPORT.md`).
 > Migration plan: `packages/ai-tool-agent/nobj-extract-plan.cn.md`. **Not published to npm yet** (publishing is a public disclosure and must follow the first patent filing).
 
 ## Conformance profiles
 
-- **`core-0.1`** — the minimal interoperable subset: `Key: value` lines, indentation-nested objects, `- ` arrays, `- -` nested arrays, scalar coercion (`string/integer/number/boolean/null`), quote stripping, indentation-based multi-line strings, CJK keys and values. Three adjudicated rules belong here: undeclared keys **are kept** (`additionalProperties` defaults to true), a key with no value yields an **absent key** (not `null`, not `""`), and inline commas are **not split**.
-- **`full`** — `core-0.1` + markdown noise, pseudo-JSON noise, **inline comma arrays**, implicit object arrays, explicit `additionalProperties`/`patternProperties`, dropped-key diagnostics, the empty-value switch, strict inference, `oneOf/anyOf`, `x-sep`, and **`skipDirectives` (`$source` and friends)**. Contract fields live in `full`: **`core` carries no ISDK contract semantics**, which is what lets third parties implement it independently.
+- **`core-0.1`** — the minimal interoperable subset: `Key: value` lines (the separator is `:` U+003A **or** fullwidth `：` U+FF1A, D7), indentation-nested objects, `- ` arrays, `- -` nested arrays, scalar coercion (`string/integer/number/boolean/null`) where a declared type always wins over guessing, quote stripping, indentation-based multi-line strings, CJK keys and values. Adjudicated rules belong here: undeclared keys **are kept** (`additionalProperties` defaults to true), a key with no value yields an **absent key** (not `null`, not `""`), inline commas are **not split**, boolean words are **exactly `true`/`false`** (D4), and there is **no type inference at all** (D5). The reader is **total** (D6): a coercion miss hands back the source text and never throws — reporting the type violation belongs to the contract layer, which `core` deliberately does not carry.
+- **`full`** — `core-0.1` + markdown noise, pseudo-JSON noise, **inline array splitting** (`,` `，` `、`), implicit object arrays, explicit `additionalProperties`/`patternProperties`, dropped-key diagnostics, the empty-value switch, **unconstrained inference** (D5: object → array → string, all-or-nothing), natural-language and **CJK boolean words** (`是/否/启用/禁用/…`, D4), `oneOf/anyOf`, `x-sep`, and **`skipDirectives` (`$source` and friends)**. Contract fields live in `full`: **`core` carries no ISDK contract semantics**, which is what lets third parties implement it independently.
 
 Implementations must declare their profile; cases outside it are reported as `skipped`, never as failures.
 
@@ -59,9 +59,9 @@ Key `options`: `profile` (`'core-0.1' | 'full'`, default `full`), `emptyValue` (
 
 There is also `fillMissing` (default `false`, but `true` inside `stringifyNObj`: in a non-`drop` mode a declared property the value lacks is written in its empty form). Reading never fills, and an empty container is never filled. The default writer shape is the core one: nested arrays as `- - a1`, and an `x-sep` array as one separator-separated line with separators inside values escaped.
 
-**Round-trip property**: `parse(stringify(parse(text))) === parse(text)` holds for every graded read case in the conformance corpus, with no exception list (`test/nobj-roundtrip.test.ts`). The writer builds on `textify` (`@isdk/ai-tool`), using its `nestedArrayStyle` and `TextifyRawText` (both default-compatible).
+**Round-trip property**: `parse(stringify(parse(text))) === parse(text)` holds for every graded read case in the conformance corpus — **85 cases, `core` and `full` alike, including the 8 loose-mode cases with no declared schema** — with no exception list (`test/nobj-roundtrip.test.ts`). The writer builds on `textify` (`@isdk/ai-tool`), using its `nestedArrayStyle` and `TextifyRawText` (both default-compatible).
 
-Passing `undefined` or `{}` as `schema` is the "infer it from the text" loose mode (on `full`, inference is all-or-nothing — see `conformance/OPEN-QUESTIONS.md`).
+Passing `undefined` or `{}` as `schema` is the "infer it from the text" loose mode: the two are the **same shape** (D5), and inference only happens on `full`, all-or-nothing and ordered — object if every line carries a key, else array if every line carries a list marker, else the text stays a string. On `core-0.1` neither shape infers anything. The word lists that `full` guesses with are exported constants (`CORE_TRUE_WORDS`, `FULL_EXTRA_*_WORDS`) so a third-party implementer can see exactly what `core` does not ask them to implement.
 
 Adjudicated semantics: `conformance/OPEN-QUESTIONS.md`.
 
