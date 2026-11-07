@@ -1,0 +1,24 @@
+{
+  // 发包专用：tsup --dts / typedoc 用这份配置，只包含 src，排除测试与语料脚本。
+  // 编辑器与类型检查请用根目录的 tsconfig.json。
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    // 继承自 tsconfig.json，但非 noEmit 时不允许 .ts 后缀 import
+    "allowImportingTsExtensions": false,
+    "types": ["node"]
+  },
+  "include": ["src/**/*"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "web",
+    "docs",
+    "test",
+    "conformance",
+    "**/*.test.ts",
+    "**/*.spec.ts",
+    "**/*.test.js",
+    "**/*.spec.js"
+  ]
+}

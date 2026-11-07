@@ -1,26 +1,29 @@
 {
+  // 开发 / 编辑器 / `pnpm typecheck` 用的配置：src、test、conformance 都要在
+  // program 里，否则编辑器会把它们当作 invisible file 放进 inferred project。
+  // 发包（tsup --dts / typedoc）请用 tsconfig.release.json。
   "compilerOptions": {
     "target": "es2022",
+    "lib": ["ES2022"],
     "module": "esnext",
     "moduleResolution": "bundler",
     "strict": true,
-    "typeRoots": [
-      "./types",
-      "./node_modules/@types",
-      "./node_modules/@microsoft"
-    ],
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "noUnusedLocals": true,
+    "strictNullChecks": true,
     "noImplicitAny": true,
-    "resolveJsonModule": true
+    // 这里不要显式设置 typeRoots：一旦显式设置，compilerOptions.types 就只在
+    // 这些目录里查找，会报 TS2688（Cannot find type definition file ...）。
+    // 测试文件是显式 import { describe, it, expect } from 'vitest' 的，
+    // 所以不需要注入 vitest/globals，只要 node 的 types（conformance 用 node:fs）。
+    "types": ["node"],
+    // 这份只做类型检查，产物由 tsup + tsconfig.release.json 生成
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "noUnusedLocals": true
   },
-  "exclude": [
-    "node_modules",
-    "**/*.spec.ts",
-    "**/*.test.ts"
-  ],
-  "include": [
-    "src/**/*"
-  ],
+  "include": ["src/**/*", "test/**/*", "conformance/**/*.ts"],
+  "exclude": ["node_modules", "dist", "web", "docs"]
 }
