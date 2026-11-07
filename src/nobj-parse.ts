@@ -26,6 +26,32 @@ export interface Line {
 const LIST_ITEM_REGEX = /^([-*]|\d+\.)\s/;
 
 /**
+ * Boolean vocabulary, split by profile (D4).
+ *
+ * `core-0.1` accepts exactly `true` / `false` (case-insensitive ASCII). Everything else is
+ * left as the source string, so the contract layer reports a type violation instead of the
+ * reader guessing — the same rule that keeps `0644` from becoming 420 and `null` under a
+ * string field from becoming `null`. `full` adds the natural-language spellings an LLM
+ * actually emits in English, and the CJK spellings our CJK key/value support demands.
+ */
+export const CORE_TRUE_WORDS: readonly string[] = ['true']
+export const CORE_FALSE_WORDS: readonly string[] = ['false']
+export const FULL_EXTRA_TRUE_WORDS: readonly string[] =
+  ['yes', 'y', 'on', 'ok', '是', '对', '有', '真', '开', '开启', '启用']
+export const FULL_EXTRA_FALSE_WORDS: readonly string[] =
+  ['no', 'n', 'off', '否', '不', '错', '无', '假', '关', '关闭', '禁用']
+
+/** Is `lower` a truth word? On the core profile only the core table applies. */
+function isTrueWord(lower: string, isCore: boolean): boolean {
+  return CORE_TRUE_WORDS.includes(lower) || (!isCore && FULL_EXTRA_TRUE_WORDS.includes(lower))
+}
+
+/** Is `lower` a falsity word? On the core profile only the core table applies. */
+function isFalseWord(lower: string, isCore: boolean): boolean {
+  return CORE_FALSE_WORDS.includes(lower) || (!isCore && FULL_EXTRA_FALSE_WORDS.includes(lower))
+}
+
+/**
  * Main entry point for the next-generation NObj parser.
  * It uses a schema-guided recursive descent approach to parse structured natural language text.
  *
@@ -119,7 +145,8 @@ export function preprocess(text: string): Line[] {
  * @param options - Parser options.
  */
 function parseNode(lines: Line[], schema: any, options: NObjOptions): any {
-  if (!schema) return joinLines(lines);
+  // An absent schema means "unconstrained" (D5) — the same shape as `{}`, not "hand the text back".
+  if (!schema) schema = {};
   if (isSkippedProperty(schema, options)) return undefined;
   if (lines.length === 0) return undefined;
 
@@ -140,11 +167,18 @@ function parseNode(lines: Line[], schema: any, options: NObjOptions): any {
     if (isDirectiveLine(joinLines(lines), options)) return undefined;
     return parsePrimitive(lines, schema, options);
   } else {
-    // No explicit type - try inferring if it's an object
-    // Only infer if it has properties or is allowed to have additionalProperties
-    if (Object.keys(schema).length === 0 || schema.properties || schema.additionalProperties !== false || schema.patternProperties) {
-      const result = parseObject(lines, { ...schema, type: 'object' }, { ...options, _strictInference: true } as any);
-      if (result !== undefined) return result;
+    // No explicit type. Unconstrained inference is a `full` behaviour (D5): on `core-0.1` the
+    // block keeps its source text and the contract layer reports the type violation.
+    // Inference is all-or-nothing and ordered: an object if every line carries a key,
+    // else an array if every line carries a list marker, else a string.
+    if (!resolveOptions(options).isCore &&
+      (Object.keys(schema).length === 0 || schema.properties || schema.additionalProperties !== false || schema.patternProperties)) {
+      const asObject = parseObject(lines, { ...schema, type: 'object' }, { ...options, _strictInference: true } as any);
+      if (asObject !== undefined) return asObject;
+      if (lines.length > 0 && lines.every(l => l.isListItem)) {
+        const asArray = parseArray(lines, { ...schema, type: 'array' }, options);
+        if (asArray !== undefined) return asArray;
+      }
     }
     if (isDirectiveLine(joinLines(lines), options)) return undefined;
     return parsePrimitive(lines, schema, options);
@@ -589,16 +623,16 @@ function parsePrimitive(lines: Line[], schema: any, options: NObjOptions): any {
   }
 
   if (schema.type === 'boolean') {
-    if (lower === 'true' || lower === 'yes' || lower === 'y' || lower === 'on' || lower === 'ok') return true;
-    if (lower === 'false' || lower === 'no' || lower === 'off') return false;
+    if (isTrueWord(lower, resolveOptions(options).isCore)) return true;
+    if (isFalseWord(lower, resolveOptions(options).isCore)) return false;
     return text;
   }
 
-  // Automatic type inference when type is not specified
-  if (!schema.type) {
+  // Automatic type inference when type is not specified — `full` only (D5).
+  if (!schema.type && !resolveOptions(options).isCore) {
     if (lower === 'null' || lower === 'none' || lower === 'nil') return null;
-    if (lower === 'true' || lower === 'yes' || lower === 'on') return true;
-    if (lower === 'false' || lower === 'no' || lower === 'off') return false;
+    if (isTrueWord(lower, false)) return true;
+    if (isFalseWord(lower, false)) return false;
 
     // Only infer number if it's a valid number and not an empty string
     const num = Number(text);

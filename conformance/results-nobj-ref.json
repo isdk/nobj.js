@@ -242,6 +242,21 @@
       "match": true
     },
     {
+      "id": "core-scalar-004",
+      "profile": "core-0.1",
+      "title": "D4: 'no' is not a core boolean word; the reader hands back the source text",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "Flag": "no"
+      },
+      "actual": {
+        "Flag": "no"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
       "id": "core-scalar-005",
       "profile": "core-0.1",
       "title": "null literal",
@@ -714,16 +729,802 @@
       "match": true
     },
     {
-      "id": "core-scalar-004",
+      "id": "cjk-obj-001",
       "profile": "core-0.1",
-      "title": "boolean coercion, false spelled as no",
+      "title": "CJK keys and values, string + integer",
       "kind": "object",
-      "probe": "core profile defines only true/false/yes/no for booleans; whether 'no' is accepted must be pinned",
-      "expected": "DIVERGENCE_PROBE",
+      "probe": null,
+      "expected": {
+        "姓名": "张三",
+        "年龄": 30
+      },
+      "actual": {
+        "姓名": "张三",
+        "年龄": 30
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-obj-002",
+      "profile": "core-0.1",
+      "title": "mixed-script keys declared side by side",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "Name": "李四",
+        "城市": "上海"
+      },
+      "actual": {
+        "Name": "李四",
+        "城市": "上海"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-obj-003",
+      "profile": "core-0.1",
+      "title": "value carrying an ASCII colon",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "时间": "明天 10:00"
+      },
+      "actual": {
+        "时间": "明天 10:00"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-obj-004",
+      "profile": "core-0.1",
+      "title": "fullwidth colon as the key separator",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "备注": "时间明天"
+      },
+      "actual": {
+        "备注": "时间明天"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-obj-004b",
+      "profile": "core-0.1",
+      "title": "fullwidth colon inside a value is not a separator",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "时间": "会议：明天"
+      },
+      "actual": {
+        "时间": "会议：明天"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-arr-001",
+      "profile": "core-0.1",
+      "title": "CJK array bullets, indented",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "标签": [
+          "编码",
+          "类型系统"
+        ]
+      },
+      "actual": {
+        "标签": [
+          "编码",
+          "类型系统"
+        ]
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-arr-002",
+      "profile": "core-0.1",
+      "title": "CJK array bullets at column 0",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "标签": [
+          "编码",
+          "类型系统"
+        ]
+      },
+      "actual": {
+        "标签": [
+          "编码",
+          "类型系统"
+        ]
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-arr-003",
+      "profile": "core-0.1",
+      "title": "nested arrays with CJK leaves",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "矩阵": [
+          [
+            "甲"
+          ],
+          [
+            "乙"
+          ]
+        ]
+      },
+      "actual": {
+        "矩阵": [
+          [
+            "甲"
+          ],
+          [
+            "乙"
+          ]
+        ]
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-obj-005",
+      "profile": "core-0.1",
+      "title": "D3: CJK key with no value stays absent",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "其他": "两点"
+      },
+      "actual": {
+        "其他": "两点"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-obj-006",
+      "profile": "core-0.1",
+      "title": "D1: core does not split an inline CJK comma list",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "标签": "编码, 类型系统"
+      },
+      "actual": {
+        "标签": "编码, 类型系统"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-obj-007",
+      "profile": "core-0.1",
+      "title": "multi-line CJK string by indentation",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "简介": "第一行\n第二行"
+      },
+      "actual": {
+        "简介": "第一行\n第二行"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-obj-008",
+      "profile": "core-0.1",
+      "title": "D2: undeclared CJK key after a declared one is kept",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "城市": "北京",
+        "区": "海淀"
+      },
+      "actual": {
+        "城市": "北京",
+        "区": "海淀"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-obj-009",
+      "profile": "core-0.1",
+      "title": "D4: ASCII true is a core boolean word",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "启用": true
+      },
+      "actual": {
+        "启用": true
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-obj-010",
+      "profile": "core-0.1",
+      "title": "D4: CJK boolean words are not core words",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "启用": "是"
+      },
+      "actual": {
+        "启用": "是"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-num-001",
+      "profile": "core-0.1",
+      "title": "leading-zero integer",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "编号": 644
+      },
+      "actual": {
+        "编号": 644
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-num-002",
+      "profile": "core-0.1",
+      "title": "D6: unparseable integer yields the source text",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "编号": "三点"
+      },
+      "actual": {
+        "编号": "三点"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-num-003",
+      "profile": "core-0.1",
+      "title": "negative decimal number",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "温度": -3.5
+      },
+      "actual": {
+        "温度": -3.5
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-quote-001",
+      "profile": "core-0.1",
+      "title": "surrounding double quotes stripped",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "书名": "三体"
+      },
+      "actual": {
+        "书名": "三体"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-obj-011",
+      "profile": "core-0.1",
+      "title": "two-level CJK nesting",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "地址": {
+          "城市": "北京",
+          "邮编": "100000"
+        }
+      },
+      "actual": {
+        "地址": {
+          "城市": "北京",
+          "邮编": "100000"
+        }
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-obj-012",
+      "profile": "core-0.1",
+      "title": "null-permitting CJK field",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "备注": null
+      },
+      "actual": {
+        "备注": null
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-obj-013",
+      "profile": "core-0.1",
+      "title": "duplicate CJK key",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "城市": "上海"
+      },
+      "actual": {
+        "城市": "上海"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-obj-014",
+      "profile": "core-0.1",
+      "title": "three-level CJK nesting",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "外": {
+          "中": {
+            "内": "值"
+          }
+        }
+      },
+      "actual": {
+        "外": {
+          "中": {
+            "内": "值"
+          }
+        }
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-obj-015",
+      "profile": "core-0.1",
+      "title": "CJK key beginning with digits",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "2026年": "丙午"
+      },
+      "actual": {
+        "2026年": "丙午"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-f-001",
+      "profile": "full",
+      "title": "D1: full splits an inline comma list",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "标签": [
+          "编码",
+          "类型系统"
+        ]
+      },
+      "actual": {
+        "标签": [
+          "编码",
+          "类型系统"
+        ]
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-f-002",
+      "profile": "full",
+      "title": "inline fullwidth comma / ideographic comma",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "标签": [
+          "编码",
+          "类型系统",
+          "术语"
+        ]
+      },
+      "actual": {
+        "标签": [
+          "编码",
+          "类型系统",
+          "术语"
+        ]
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-f-003",
+      "profile": "full",
+      "title": "markdown bold around a CJK key",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "姓名": "张三"
+      },
+      "actual": {
+        "姓名": "张三"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-f-004",
+      "profile": "full",
+      "title": "pseudo-JSON with CJK keys",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "姓名": "张三"
+      },
+      "actual": {
+        "姓名": "张三"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-f-005",
+      "profile": "full",
+      "title": "CJK display name via schema.name",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "name": "张三"
+      },
+      "actual": {
+        "name": "张三"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-f-006",
+      "profile": "full",
+      "title": "x-sep array with CJK items",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "标签": [
+          "编码",
+          "类型系统"
+        ]
+      },
+      "actual": {
+        "标签": [
+          "编码",
+          "类型系统"
+        ]
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-f-007",
+      "profile": "full",
+      "title": "additionalProperties:false drops an undeclared CJK key",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "城市": "北京"
+      },
+      "actual": {
+        "城市": "北京"
+      },
+      "diagnostics": [
+        {
+          "code": "dropped_key",
+          "key": "区",
+          "line": 2
+        }
+      ],
+      "match": true
+    },
+    {
+      "id": "cjk-f-008",
+      "profile": "full",
+      "title": "D4: CJK boolean words are full words",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "启用": true,
+        "关闭": false
+      },
+      "actual": {
+        "启用": true,
+        "关闭": false
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-f-009",
+      "profile": "full",
+      "title": "emptyValue 'null' where the schema forbids null falls back to drop (CJK key)",
+      "kind": "object",
+      "probe": null,
+      "expected": {},
+      "actual": {},
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "cjk-f-010",
+      "profile": "full",
+      "title": "prose contamination around CJK keys",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "姓名": "张三",
+        "年龄": 30
+      },
+      "actual": {
+        "姓名": "张三",
+        "年龄": 30
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "rul-bool-core-001",
+      "profile": "core-0.1",
+      "title": "D4: 'yes' is not a core boolean word",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "Flag": "yes"
+      },
+      "actual": {
+        "Flag": "yes"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "rul-bool-core-002",
+      "profile": "core-0.1",
+      "title": "D4: 'no' is not a core boolean word",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "Flag": "no"
+      },
+      "actual": {
+        "Flag": "no"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "rul-bool-full-001",
+      "profile": "full",
+      "title": "D4: 'no' is a full boolean word",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "Flag": false
+      },
       "actual": {
         "Flag": false
       },
-      "diagnostics": []
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "rul-bool-full-002",
+      "profile": "full",
+      "title": "D4: 'on'/'off' are full boolean words",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "A": true,
+        "B": false
+      },
+      "actual": {
+        "A": true,
+        "B": false
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "rul-bool-full-003",
+      "profile": "full",
+      "title": "D4: boolean word case-insensitivity",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "Flag": true
+      },
+      "actual": {
+        "Flag": true
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "rul-inf-core-001",
+      "profile": "core-0.1",
+      "title": "D5: core infers nothing from an unconstrained schema",
+      "kind": "object",
+      "probe": null,
+      "expected": "A: 1\nB: 2",
+      "actual": "A: 1\nB: 2",
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "rul-inf-core-002",
+      "profile": "core-0.1",
+      "title": "D5: an absent schema behaves like {} on core",
+      "kind": "object",
+      "probe": null,
+      "expected": "A: 1\nB: 2",
+      "actual": "A: 1\nB: 2",
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "rul-inf-core-003",
+      "profile": "core-0.1",
+      "title": "D5: untyped property on core keeps the text",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "N": "0644"
+      },
+      "actual": {
+        "N": "0644"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "rul-tot-core-001",
+      "profile": "core-0.1",
+      "title": "D6: unparseable number yields the source text",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "N": "abc"
+      },
+      "actual": {
+        "N": "abc"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "rul-inf-full-001",
+      "profile": "full",
+      "title": "D5: {} infers an object",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "A": 1,
+        "B": 2
+      },
+      "actual": {
+        "A": 1,
+        "B": 2
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "rul-inf-full-002",
+      "profile": "full",
+      "title": "D5: an absent schema behaves like {}",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "A": 1,
+        "B": 2
+      },
+      "actual": {
+        "A": 1,
+        "B": 2
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "rul-inf-full-003",
+      "profile": "full",
+      "title": "D5: {} infers an array from list markers",
+      "kind": "object",
+      "probe": null,
+      "expected": [
+        "a",
+        "b"
+      ],
+      "actual": [
+        "a",
+        "b"
+      ],
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "rul-inf-full-004",
+      "profile": "full",
+      "title": "D5: inference is all-or-nothing (mixed lines -> string)",
+      "kind": "object",
+      "probe": null,
+      "expected": "A: 1\nnot a key\nB: 2",
+      "actual": "A: 1\nnot a key\nB: 2",
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "rul-inf-full-005",
+      "profile": "full",
+      "title": "D5: nested-array inference",
+      "kind": "object",
+      "probe": null,
+      "expected": [
+        [
+          "a"
+        ],
+        [
+          "b"
+        ]
+      ],
+      "actual": [
+        [
+          "a"
+        ],
+        [
+          "b"
+        ]
+      ],
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "rul-inf-full-006",
+      "profile": "full",
+      "title": "D5: pseudo-JSON under an unconstrained schema",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "Name": "Alice"
+      },
+      "actual": {
+        "Name": "Alice"
+      },
+      "diagnostics": [],
+      "match": true
     }
   ]
 }

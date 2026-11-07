@@ -1,0 +1,738 @@
+{
+  "suite": "nobj-conformance/0.1.0",
+  "version": "0.1.0",
+  "note": "CJK coverage (hand-authored, D4/D5/D6 pending adjudication)",
+  "cases": [
+    {
+      "id": "cjk-obj-001",
+      "profile": "core-0.1",
+      "title": "CJK keys and values, string + integer",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "姓名": {
+            "type": "string"
+          },
+          "年龄": {
+            "type": "integer"
+          }
+        }
+      },
+      "input": "姓名: 张三\n年龄: 30",
+      "expected": {
+        "姓名": "张三",
+        "年龄": 30
+      }
+    },
+    {
+      "id": "cjk-obj-002",
+      "profile": "core-0.1",
+      "title": "mixed-script keys declared side by side",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Name": {
+            "type": "string"
+          },
+          "城市": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "Name: 李四\n城市: 上海",
+      "expected": {
+        "Name": "李四",
+        "城市": "上海"
+      }
+    },
+    {
+      "id": "cjk-obj-003",
+      "profile": "core-0.1",
+      "title": "value carrying an ASCII colon",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "时间": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "时间: 明天 10:00",
+      "expected": {
+        "时间": "明天 10:00"
+      }
+    },
+    {
+      "id": "cjk-obj-004",
+      "profile": "core-0.1",
+      "title": "fullwidth colon as the key separator",
+      "source": "conformance",
+      "kind": "object",
+      "ruling": "D7: the key separator is `:` (U+003A) or fullwidth `：` (U+FF1A), on core. The Python implementation used to match ASCII only and silently dropped the line.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "备注": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "备注：时间明天",
+      "expected": {
+        "备注": "时间明天"
+      }
+    },
+    {
+      "id": "cjk-obj-004b",
+      "profile": "core-0.1",
+      "title": "fullwidth colon inside a value is not a separator",
+      "source": "conformance",
+      "kind": "object",
+      "ruling": "D7: a fullwidth colon inside a value is ordinary text, not a separator.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "时间": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "时间: 会议：明天",
+      "expected": {
+        "时间": "会议：明天"
+      }
+    },
+    {
+      "id": "cjk-arr-001",
+      "profile": "core-0.1",
+      "title": "CJK array bullets, indented",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "标签": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "input": "标签:\n  - 编码\n  - 类型系统",
+      "expected": {
+        "标签": [
+          "编码",
+          "类型系统"
+        ]
+      }
+    },
+    {
+      "id": "cjk-arr-002",
+      "profile": "core-0.1",
+      "title": "CJK array bullets at column 0",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "标签": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "input": "标签:\n- 编码\n- 类型系统",
+      "expected": {
+        "标签": [
+          "编码",
+          "类型系统"
+        ]
+      }
+    },
+    {
+      "id": "cjk-arr-003",
+      "profile": "core-0.1",
+      "title": "nested arrays with CJK leaves",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "矩阵": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "input": "矩阵:\n- - 甲\n- - 乙",
+      "expected": {
+        "矩阵": [
+          [
+            "甲"
+          ],
+          [
+            "乙"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "cjk-obj-005",
+      "profile": "core-0.1",
+      "title": "D3: CJK key with no value stays absent",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "备注": {
+            "type": "string"
+          },
+          "其他": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "备注:\n其他: 两点",
+      "expected": {
+        "其他": "两点"
+      }
+    },
+    {
+      "id": "cjk-obj-006",
+      "profile": "core-0.1",
+      "title": "D1: core does not split an inline CJK comma list",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "标签": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "标签: 编码, 类型系统",
+      "expected": {
+        "标签": "编码, 类型系统"
+      }
+    },
+    {
+      "id": "cjk-obj-007",
+      "profile": "core-0.1",
+      "title": "multi-line CJK string by indentation",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "简介": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "简介:\n  第一行\n  第二行",
+      "expected": {
+        "简介": "第一行\n第二行"
+      }
+    },
+    {
+      "id": "cjk-obj-008",
+      "profile": "core-0.1",
+      "title": "D2: undeclared CJK key after a declared one is kept",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "城市": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "城市: 北京\n区: 海淀",
+      "expected": {
+        "城市": "北京",
+        "区": "海淀"
+      }
+    },
+    {
+      "id": "cjk-obj-009",
+      "profile": "core-0.1",
+      "title": "D4: ASCII true is a core boolean word",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "启用": {
+            "type": "boolean"
+          }
+        }
+      },
+      "input": "启用: true",
+      "expected": {
+        "启用": true
+      }
+    },
+    {
+      "id": "cjk-obj-010",
+      "profile": "core-0.1",
+      "title": "D4: CJK boolean words are not core words",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "启用": {
+            "type": "boolean"
+          }
+        }
+      },
+      "input": "启用: 是",
+      "expected": {
+        "启用": "是"
+      }
+    },
+    {
+      "id": "cjk-num-001",
+      "profile": "core-0.1",
+      "title": "leading-zero integer",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "编号": {
+            "type": "integer"
+          }
+        }
+      },
+      "input": "编号: 0644",
+      "expected": {
+        "编号": 644
+      }
+    },
+    {
+      "id": "cjk-num-002",
+      "profile": "core-0.1",
+      "title": "D6: unparseable integer yields the source text",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "编号": {
+            "type": "integer"
+          }
+        }
+      },
+      "input": "编号: 三点",
+      "expected": {
+        "编号": "三点"
+      }
+    },
+    {
+      "id": "cjk-num-003",
+      "profile": "core-0.1",
+      "title": "negative decimal number",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "温度": {
+            "type": "number"
+          }
+        }
+      },
+      "input": "温度: -3.5",
+      "expected": {
+        "温度": -3.5
+      }
+    },
+    {
+      "id": "cjk-quote-001",
+      "profile": "core-0.1",
+      "title": "surrounding double quotes stripped",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "书名": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "书名: \"三体\"",
+      "expected": {
+        "书名": "三体"
+      }
+    },
+    {
+      "id": "cjk-obj-011",
+      "profile": "core-0.1",
+      "title": "two-level CJK nesting",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "地址": {
+            "type": "object",
+            "properties": {
+              "城市": {
+                "type": "string"
+              },
+              "邮编": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "input": "地址:\n  城市: 北京\n  邮编: 100000",
+      "expected": {
+        "地址": {
+          "城市": "北京",
+          "邮编": "100000"
+        }
+      }
+    },
+    {
+      "id": "cjk-obj-012",
+      "profile": "core-0.1",
+      "title": "null-permitting CJK field",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "备注": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "input": "备注: null",
+      "expected": {
+        "备注": null
+      }
+    },
+    {
+      "id": "cjk-obj-013",
+      "profile": "core-0.1",
+      "title": "duplicate CJK key",
+      "source": "conformance",
+      "kind": "object",
+      "ruling": "D8: a repeated key is last-wins (both implementations agreed; the spec was silent).",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "城市": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "城市: 北京\n城市: 上海",
+      "expected": {
+        "城市": "上海"
+      }
+    },
+    {
+      "id": "cjk-obj-014",
+      "profile": "core-0.1",
+      "title": "three-level CJK nesting",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "外": {
+            "type": "object",
+            "properties": {
+              "中": {
+                "type": "object",
+                "properties": {
+                  "内": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "input": "外:\n  中:\n    内: 值",
+      "expected": {
+        "外": {
+          "中": {
+            "内": "值"
+          }
+        }
+      }
+    },
+    {
+      "id": "cjk-obj-015",
+      "profile": "core-0.1",
+      "title": "CJK key beginning with digits",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "2026年": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "2026年: 丙午",
+      "expected": {
+        "2026年": "丙午"
+      }
+    },
+    {
+      "id": "cjk-f-001",
+      "profile": "full",
+      "title": "D1: full splits an inline comma list",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "标签": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "input": "标签: 编码, 类型系统",
+      "expected": {
+        "标签": [
+          "编码",
+          "类型系统"
+        ]
+      }
+    },
+    {
+      "id": "cjk-f-002",
+      "profile": "full",
+      "title": "inline fullwidth comma / ideographic comma",
+      "source": "conformance",
+      "kind": "object",
+      "ruling": "D9: `full` splits inline arrays on `,` `，` `、`.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "标签": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "input": "标签: 编码，类型系统、术语",
+      "expected": {
+        "标签": [
+          "编码",
+          "类型系统",
+          "术语"
+        ]
+      }
+    },
+    {
+      "id": "cjk-f-003",
+      "profile": "full",
+      "title": "markdown bold around a CJK key",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "姓名": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "**姓名**: 张三",
+      "expected": {
+        "姓名": "张三"
+      }
+    },
+    {
+      "id": "cjk-f-004",
+      "profile": "full",
+      "title": "pseudo-JSON with CJK keys",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "姓名": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "{\"姓名\": \"张三\"}",
+      "expected": {
+        "姓名": "张三"
+      }
+    },
+    {
+      "id": "cjk-f-005",
+      "profile": "full",
+      "title": "CJK display name via schema.name",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "name": "姓名",
+            "type": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "input": "姓名: 张三",
+      "expected": {
+        "name": "张三"
+      }
+    },
+    {
+      "id": "cjk-f-006",
+      "profile": "full",
+      "title": "x-sep array with CJK items",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "标签": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "x-sep": "/;/"
+          }
+        }
+      },
+      "input": "标签: 编码;类型系统",
+      "expected": {
+        "标签": [
+          "编码",
+          "类型系统"
+        ]
+      }
+    },
+    {
+      "id": "cjk-f-007",
+      "profile": "full",
+      "title": "additionalProperties:false drops an undeclared CJK key",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "城市": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "input": "城市: 北京\n区: 海淀",
+      "expected": {
+        "城市": "北京"
+      }
+    },
+    {
+      "id": "cjk-f-008",
+      "profile": "full",
+      "title": "D4: CJK boolean words are full words",
+      "source": "conformance",
+      "kind": "object",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "启用": {
+            "type": "boolean"
+          },
+          "关闭": {
+            "type": "boolean"
+          }
+        }
+      },
+      "input": "启用: 是\n关闭: 否",
+      "expected": {
+        "启用": true,
+        "关闭": false
+      }
+    },
+    {
+      "id": "cjk-f-009",
+      "profile": "full",
+      "title": "emptyValue 'null' where the schema forbids null falls back to drop (CJK key)",
+      "source": "conformance",
+      "kind": "object",
+      "ruling": "emptyValue 'null' falls back to 'drop' when the schema forbids null (documented rule, now pinned for a CJK key).",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "备注": {
+            "type": "string"
+          }
+        }
+      },
+      "options": {
+        "emptyValue": "null"
+      },
+      "input": "备注:",
+      "expected": {}
+    },
+    {
+      "id": "cjk-f-010",
+      "profile": "full",
+      "title": "prose contamination around CJK keys",
+      "source": "conformance",
+      "kind": "object",
+      "ruling": "D10: on `full`, a prose line that carries no key is ignored; the keyed lines around it still parse.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "姓名": {
+            "type": "string"
+          },
+          "年龄": {
+            "type": "integer"
+          }
+        }
+      },
+      "input": "好的，结果如下：\n姓名: 张三\n年龄: 30",
+      "expected": {
+        "姓名": "张三",
+        "年龄": 30
+      }
+    }
+  ]
+}

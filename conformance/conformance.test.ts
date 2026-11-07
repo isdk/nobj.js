@@ -115,6 +115,13 @@ describe('conformance: graded cases', () => {
 });
 
 describe('conformance: open questions (recorded, not judged)', () => {
+  if (!probes.length) {
+    // Every case is adjudicated. Kept as an assertion so an unadjudicated case cannot
+    // slip in silently: it re-opens this suite the moment a probe appears.
+    it('no open probes remain in the corpus', () => {
+      expect(cases.filter(c => c.probe || c.expected === 'DIVERGENCE_PROBE' || c.descriptive)).toEqual([])
+    })
+  }
   it.each(probes)('$id — $title', async c => {
     // a probe only has to not throw; its value goes into the report
     const { actual: probeActual, diagnostics } = await runCase(c);

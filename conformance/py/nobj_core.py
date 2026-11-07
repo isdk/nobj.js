@@ -8,18 +8,23 @@ profile case as skipped rather than guessing.
 
 Supported (core-0.1):
   * `Key: value` lines, keys matched literally against schema.properties
+  * the key separator is `:` (U+003A) or fullwidth `\uff1a` (U+FF1A) (D7)
   * undeclared keys are kept when they follow the declared ones (D2; before or between
     declared keys they are dropped / absorbed — pinned by examples 12/13/14)
   * a key carrying no value yields an *absent* key, not null and not "" (D3)
   * nested objects by indentation
   * arrays via "- " bullets, nested arrays via "- -"
-  * scalars: string / integer / number / boolean (true|false|yes|no) / null
+  * scalars: string / integer / number / boolean (true|false only, D4) / null
   * surrounding double quotes stripped from strings
   * multi-line string continuation by indentation
   * CJK keys and values
 Not supported (deliberately): markdown noise, pseudo-JSON noise, inline comma
 arrays, implicit object arrays, additionalProperties/patternProperties,
 strict inference, oneOf/anyOf, x-sep.
+
+Totality (D4): a coercion miss is never an error in the reader. `type: boolean` given `no`
+yields the source text; reporting the resulting type violation belongs to the contract
+layer, which `core-0.1` deliberately does not carry.
 """
 import json
 import re
@@ -31,7 +36,7 @@ PROFILE = "core-0.1"
 # A key that carries no value is absent — distinct from an explicit `null`.
 ABSENT = object()
 
-KEY_RE = re.compile(r"^([^:\n]{1,64}):\s*(.*)$")
+KEY_RE = re.compile(r"^([^:\n\uff1a]{1,64})[:\uff1a]\s*(.*)$")  # D7: ASCII colon or fullwidth colon
 BULLET_RE = re.compile(r"^[-*]\s?(.*)$")
 
 
@@ -59,6 +64,14 @@ def types_of(schema):
     return t if isinstance(t, list) else [t]
 
 
+def strip_quotes(s):
+    """Remove one matched pair of surrounding quotes (core-0.1 quote stripping)."""
+    s = s.strip()
+    if len(s) >= 2 and s[0] == s[-1] and s[0] in "\"'":
+        return s[1:-1]
+    return s
+
+
 def coerce(value_text, schema):
     ts = types_of(schema)
     if ts == ["string"] or not ts:
@@ -69,16 +82,34 @@ def coerce(value_text, schema):
     if "null" in ts and value_text.strip() in ("null", "~", ""):
         return None
     if "boolean" in ts:
-        v = value_text.strip().lower()
-        if v in ("true", "yes"):
+        v = value_text.strip()
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+            v = v[1:-1]
+        lv = v.lower()
+        if lv == "true":
             return True
-        if v in ("false", "no"):
+        if lv == "false":
             return False
+        # D4: core knows only true/false; `yes`/`no`/`是`/`否` are `full` words.
+        # D6: for a single declared type the reader is total — it hands back the source text
+        # instead of raising, and reporting the type violation belongs to the contract layer.
+        if ts == ["boolean"]:
+            return v
         raise ValueError(f"not a boolean: {value_text!r}")
     if "integer" in ts:
-        return int(value_text.strip())
+        try:
+            return int(value_text.strip())
+        except ValueError:
+            if ts == ["integer"]:
+                return strip_quotes(value_text)  # D6
+            raise
     if "number" in ts:
-        return float(value_text.strip())
+        try:
+            return float(value_text.strip())
+        except ValueError:
+            if ts == ["number"]:
+                return strip_quotes(value_text)  # D6
+            raise
     # mixed type list: try the scalar types in declaration order
     for t in ts:
         if t in ("object", "array"):
@@ -253,7 +284,7 @@ def main(argv):
             results.append(entry)
             continue
         try:
-            actual = nobj_parse(c["input"], c["schema"], c.get("options"))
+            actual = nobj_parse(c["input"], c.get("schema") or {}, c.get("options"))
             entry["actual"] = actual
             if c.get("expected") not in (None, "DIVERGENCE_PROBE") and not c.get("descriptive"):
                 entry["match"] = json.dumps(actual, sort_keys=True, ensure_ascii=False) == json.dumps(

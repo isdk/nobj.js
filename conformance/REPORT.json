@@ -2,16 +2,16 @@
   "graded": [
     {
       "impl": "nobj-py",
-      "pass": 23,
+      "pass": 52,
       "fail": 0,
-      "ungraded": 17,
-      "skipped": 16
+      "ungraded": 36,
+      "skipped": 36
     },
     {
       "impl": "nobj-ref",
-      "pass": 39,
+      "pass": 88,
       "fail": 0,
-      "ungraded": 1,
+      "ungraded": 0,
       "skipped": 0
     }
   ],

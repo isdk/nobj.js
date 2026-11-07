@@ -313,7 +313,7 @@
     {
       "id": "core-scalar-004",
       "profile": "core-0.1",
-      "title": "boolean coercion, false spelled as no",
+      "title": "D4: 'no' is not a core boolean word; the reader hands back the source text",
       "source": "conformance",
       "schema": {
         "type": "object",
@@ -324,9 +324,11 @@
         }
       },
       "input": "Flag: no",
-      "expected": "DIVERGENCE_PROBE",
-      "probe": "core profile defines only true/false/yes/no for booleans; whether 'no' is accepted must be pinned",
-      "kind": "object"
+      "expected": {
+        "Flag": "no"
+      },
+      "kind": "object",
+      "ruling": "D4: core-0.1 boolean words are exactly true/false (case-insensitive). A miss is not an error — the reader returns the source text and the contract layer reports the type violation."
     },
     {
       "id": "core-scalar-005",

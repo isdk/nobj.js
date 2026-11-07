@@ -160,11 +160,12 @@
     {
       "id": "core-scalar-004",
       "profile": "core-0.1",
-      "title": "boolean coercion, false spelled as no",
-      "probe": "core profile defines only true/false/yes/no for booleans; whether 'no' is accepted must be pinned",
+      "title": "D4: 'no' is not a core boolean word; the reader hands back the source text",
+      "probe": null,
       "actual": {
-        "Flag": false
-      }
+        "Flag": "no"
+      },
+      "match": true
     },
     {
       "id": "core-scalar-005",
@@ -389,6 +390,447 @@
       "id": "doc-23-render-null-mode",
       "profile": "full",
       "title": "Writing null only where the schema allows it (23)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "cjk-obj-001",
+      "profile": "core-0.1",
+      "title": "CJK keys and values, string + integer",
+      "probe": null,
+      "actual": {
+        "姓名": "张三",
+        "年龄": 30
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-obj-002",
+      "profile": "core-0.1",
+      "title": "mixed-script keys declared side by side",
+      "probe": null,
+      "actual": {
+        "Name": "李四",
+        "城市": "上海"
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-obj-003",
+      "profile": "core-0.1",
+      "title": "value carrying an ASCII colon",
+      "probe": null,
+      "actual": {
+        "时间": "明天 10:00"
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-obj-004",
+      "profile": "core-0.1",
+      "title": "fullwidth colon as the key separator",
+      "probe": null,
+      "actual": {
+        "备注": "时间明天"
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-obj-004b",
+      "profile": "core-0.1",
+      "title": "fullwidth colon inside a value is not a separator",
+      "probe": null,
+      "actual": {
+        "时间": "会议：明天"
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-arr-001",
+      "profile": "core-0.1",
+      "title": "CJK array bullets, indented",
+      "probe": null,
+      "actual": {
+        "标签": [
+          "编码",
+          "类型系统"
+        ]
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-arr-002",
+      "profile": "core-0.1",
+      "title": "CJK array bullets at column 0",
+      "probe": null,
+      "actual": {
+        "标签": [
+          "编码",
+          "类型系统"
+        ]
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-arr-003",
+      "profile": "core-0.1",
+      "title": "nested arrays with CJK leaves",
+      "probe": null,
+      "actual": {
+        "矩阵": [
+          [
+            "甲"
+          ],
+          [
+            "乙"
+          ]
+        ]
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-obj-005",
+      "profile": "core-0.1",
+      "title": "D3: CJK key with no value stays absent",
+      "probe": null,
+      "actual": {
+        "其他": "两点"
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-obj-006",
+      "profile": "core-0.1",
+      "title": "D1: core does not split an inline CJK comma list",
+      "probe": null,
+      "actual": {
+        "标签": "编码, 类型系统"
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-obj-007",
+      "profile": "core-0.1",
+      "title": "multi-line CJK string by indentation",
+      "probe": null,
+      "actual": {
+        "简介": "第一行\n第二行"
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-obj-008",
+      "profile": "core-0.1",
+      "title": "D2: undeclared CJK key after a declared one is kept",
+      "probe": null,
+      "actual": {
+        "城市": "北京",
+        "区": "海淀"
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-obj-009",
+      "profile": "core-0.1",
+      "title": "D4: ASCII true is a core boolean word",
+      "probe": null,
+      "actual": {
+        "启用": true
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-obj-010",
+      "profile": "core-0.1",
+      "title": "D4: CJK boolean words are not core words",
+      "probe": null,
+      "actual": {
+        "启用": "是"
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-num-001",
+      "profile": "core-0.1",
+      "title": "leading-zero integer",
+      "probe": null,
+      "actual": {
+        "编号": 644
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-num-002",
+      "profile": "core-0.1",
+      "title": "D6: unparseable integer yields the source text",
+      "probe": null,
+      "actual": {
+        "编号": "三点"
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-num-003",
+      "profile": "core-0.1",
+      "title": "negative decimal number",
+      "probe": null,
+      "actual": {
+        "温度": -3.5
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-quote-001",
+      "profile": "core-0.1",
+      "title": "surrounding double quotes stripped",
+      "probe": null,
+      "actual": {
+        "书名": "三体"
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-obj-011",
+      "profile": "core-0.1",
+      "title": "two-level CJK nesting",
+      "probe": null,
+      "actual": {
+        "地址": {
+          "城市": "北京",
+          "邮编": "100000"
+        }
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-obj-012",
+      "profile": "core-0.1",
+      "title": "null-permitting CJK field",
+      "probe": null,
+      "actual": {
+        "备注": null
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-obj-013",
+      "profile": "core-0.1",
+      "title": "duplicate CJK key",
+      "probe": null,
+      "actual": {
+        "城市": "上海"
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-obj-014",
+      "profile": "core-0.1",
+      "title": "three-level CJK nesting",
+      "probe": null,
+      "actual": {
+        "外": {
+          "中": {
+            "内": "值"
+          }
+        }
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-obj-015",
+      "profile": "core-0.1",
+      "title": "CJK key beginning with digits",
+      "probe": null,
+      "actual": {
+        "2026年": "丙午"
+      },
+      "match": true
+    },
+    {
+      "id": "cjk-f-001",
+      "profile": "full",
+      "title": "D1: full splits an inline comma list",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "cjk-f-002",
+      "profile": "full",
+      "title": "inline fullwidth comma / ideographic comma",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "cjk-f-003",
+      "profile": "full",
+      "title": "markdown bold around a CJK key",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "cjk-f-004",
+      "profile": "full",
+      "title": "pseudo-JSON with CJK keys",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "cjk-f-005",
+      "profile": "full",
+      "title": "CJK display name via schema.name",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "cjk-f-006",
+      "profile": "full",
+      "title": "x-sep array with CJK items",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "cjk-f-007",
+      "profile": "full",
+      "title": "additionalProperties:false drops an undeclared CJK key",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "cjk-f-008",
+      "profile": "full",
+      "title": "D4: CJK boolean words are full words",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "cjk-f-009",
+      "profile": "full",
+      "title": "emptyValue 'null' where the schema forbids null falls back to drop (CJK key)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "cjk-f-010",
+      "profile": "full",
+      "title": "prose contamination around CJK keys",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "rul-bool-core-001",
+      "profile": "core-0.1",
+      "title": "D4: 'yes' is not a core boolean word",
+      "probe": null,
+      "actual": {
+        "Flag": "yes"
+      },
+      "match": true
+    },
+    {
+      "id": "rul-bool-core-002",
+      "profile": "core-0.1",
+      "title": "D4: 'no' is not a core boolean word",
+      "probe": null,
+      "actual": {
+        "Flag": "no"
+      },
+      "match": true
+    },
+    {
+      "id": "rul-bool-full-001",
+      "profile": "full",
+      "title": "D4: 'no' is a full boolean word",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "rul-bool-full-002",
+      "profile": "full",
+      "title": "D4: 'on'/'off' are full boolean words",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "rul-bool-full-003",
+      "profile": "full",
+      "title": "D4: boolean word case-insensitivity",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "rul-inf-core-001",
+      "profile": "core-0.1",
+      "title": "D5: core infers nothing from an unconstrained schema",
+      "probe": null,
+      "actual": "A: 1\nB: 2",
+      "match": true
+    },
+    {
+      "id": "rul-inf-core-002",
+      "profile": "core-0.1",
+      "title": "D5: an absent schema behaves like {} on core",
+      "probe": null,
+      "skipped": "no schema section in the example file"
+    },
+    {
+      "id": "rul-inf-core-003",
+      "profile": "core-0.1",
+      "title": "D5: untyped property on core keeps the text",
+      "probe": null,
+      "actual": {
+        "N": "0644"
+      },
+      "match": true
+    },
+    {
+      "id": "rul-tot-core-001",
+      "profile": "core-0.1",
+      "title": "D6: unparseable number yields the source text",
+      "probe": null,
+      "actual": {
+        "N": "abc"
+      },
+      "match": true
+    },
+    {
+      "id": "rul-inf-full-001",
+      "profile": "full",
+      "title": "D5: {} infers an object",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "rul-inf-full-002",
+      "profile": "full",
+      "title": "D5: an absent schema behaves like {}",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "rul-inf-full-003",
+      "profile": "full",
+      "title": "D5: {} infers an array from list markers",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "rul-inf-full-004",
+      "profile": "full",
+      "title": "D5: inference is all-or-nothing (mixed lines -> string)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "rul-inf-full-005",
+      "profile": "full",
+      "title": "D5: nested-array inference",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "rul-inf-full-006",
+      "profile": "full",
+      "title": "D5: pseudo-JSON under an unconstrained schema",
       "probe": null,
       "skipped": "requires profile 'full'"
     }
