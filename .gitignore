@@ -3,3 +3,6 @@ dist/
 web/
 docs/
 conformance/__pycache__/
+tmp.*
+*.bak
+*.back
