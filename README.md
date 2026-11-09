@@ -109,6 +109,7 @@ Adjudicated semantics: `conformance/OPEN-QUESTIONS.md`.
 ```bash
 pnpm install
 pnpm run conformance   # corpus check → reference impl (vitest) → Python 2nd impl → divergence report
+pnpm run conformance:all   # same, skipping the corpus-generation check (the fast full run after a src change)
 ```
 
 | What | Where |
@@ -119,6 +120,7 @@ pnpm run conformance   # corpus check → reference impl (vitest) → Python 2nd
 | Second, independently written implementation (core only) | `conformance/py/nobj_core.py` |
 | Divergence report | `conformance/REPORT.md` |
 | Implementation notes (recursive descent, anchor slicing) | `guides/nobj-parse.cn.md` |
+| Adjudications and defect ledger (I-1 … I-26, each with measured numbers) | `conformance/ISSUES.md` |
 
 ## Benchmarks (two directions, both judge-free)
 

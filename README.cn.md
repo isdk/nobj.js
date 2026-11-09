@@ -20,16 +20,44 @@ Tags:
 
 许可：**Apache-2.0**（`LICENSE`）。每个源文件带 `SPDX-License-Identifier: Apache-2.0`。
 
-> **当前状态：本包是唯一实现。** 读侧（`NObjParseNext`）、微调层（`adjustNObjValue`）、写侧（`stringifyNObj`）都在这里；`@isdk/ai-tool-agent` 已改为依赖本包（`structured-text-format.ts` 从 `@isdk/nobj` 取 `NObjParseNext`），agent 里那 892 行副本已删除，原路径只留一行 re-export 兼容层。
-> 一致性：JS 参考实现 + 独立编写的 `nobj-py` 对整份语料**零分歧**（`conformance/REPORT.md`）。
+> **当前状态：本包是唯一在维护的实现。** 读侧（`NObjParseNext`）、微调层（`adjustNObjValue`）、写侧（`stringifyNObj`）都在这里；`@isdk/ai-tool-agent` 已改为依赖本包（`structured-text-format.ts` 从 `@isdk/nobj` 取 `NObjParseNext`），agent 里那 892 行副本已删除，原路径只留一行 re-export 兼容层。第二实现（`conformance/py/nobj_core.py`）**故意冻结不维护**：它的存在只为了证明「照着写下来的规则，第三方能独立实现 `core-0.1`」，不是一个要跟版本跟到底的移植。
+> 一致性：**147 条用例**（`core-0.1` 76 条，`full` 71 条；41 条含 CJK），**3 条探针**（只记录事实，等你裁决），JS 参考实现与独立编写的 `nobj-py` 在**每条可判用例上一致**——**零分歧**（`conformance/REPORT.md`）。待裁决的问题与已实测的缺陷都在 `conformance/ISSUES.md` 里记账。
 > 迁移计划：`packages/ai-tool-agent/nobj-extract-plan.cn.md`。**暂不发布 npm**（发包即公开，须在首次专利申请之后）。
 
 ## 一致性档位（profile）
 
 - **`core-0.1`**：最小互操作子集。`Key: value` 行、按缩进的嵌套对象、`- ` 数组、`- -` 嵌套数组、标量转换（`string/integer/number/boolean/null`）、引号剥离、按缩进的多行字符串续行、CJK 键值。已裁决属于 core 的三条：**未声明键保留**（`additionalProperties` 缺省视为 `true`）、**键无值 = 不写入该键**（不是 `null`、不是 `""`）、**行内逗号不切分**。
-- **`full`**：`core-0.1` + Markdown 噪音、伪 JSON 噪音、**行内逗号数组**、隐式对象数组、显式 `additionalProperties`/`patternProperties`、丢键诊断、空值表达开关、严格推断、`oneOf/anyOf`、`x-sep`、**`skipDirectives`（`$source` 等契约字段属此档，不属 core）**。
+- **`full`**（默认档，也是生产档）：`core-0.1` + Markdown 噪音、伪 JSON 噪音、**行内逗号数组**、隐式对象数组、显式 `additionalProperties`/`patternProperties`、丢键诊断、空值表达开关、严格推断、`oneOf/anyOf`、`x-sep`、**`skipDirectives`（`$source` 等契约字段属此档，不属 core）**。
 
 实现必须声明档位；未覆盖档位的用例记 `skipped`，不算失败。
+
+**语法跨档位一致，容错不跨档位**（`ISSUES` I-21 裁决）。什么算一个字段标签——多词标签（`Official language`）、
+全角冒号（`首都：柏林`）、标签上的强调或引号（`**Capital**:`、`"Capital":`）、列表/标题前缀（`- Capital:`、`## Capital:`），
+以及不能误判成键的散文（`14:30`、`http://…`、未声明时的 `Capital:Berlin`）——这些都是 core 语义，最小实现必须复现。
+而清 Markdown 噪音、抽 ``` 围栏、修伪 JSON、把键名写法归一，都是 `full` 的特性，在 `core-0.1` 默认关掉，
+让 core 的文本按字节原样回来。
+
+### 容错开关
+
+五个具体开关，没有预设包，也没有让你猜的组合层：
+
+| 开关 | 取值 | `core-0.1` 默认 | `full` 默认 |
+|---|---|---|---|
+| `keyNames` | `literal` \| `normalized` | `literal` | `normalized` |
+| `boundaries` | `declared-only` \| `any-field-line` | `declared-only` | `declared-only` |
+| `fences` | `extract` \| `off` | `off` | `extract` |
+| `emphasis` | `keep` \| `unwrap-lines` | `keep` | `unwrap-lines` |
+| `pseudoJson` | `repair` \| `off` | `off` | `repair` |
+
+`resolveOptions()` 在公开入口处**一次**把所有开关填满，递归里读的就是这个填满的对象（`resolveOptions` 幂等，
+由 `test/nobj-defaults.test.ts` 钉住）。`normalized` 同时接受规范键与 schema 声明的显示名（`name`），
+折叠大小写、`_`/`-`/空格与 camelCase；它**不展开缩写**——那等于瞎猜。
+`emphasis: 'unwrap-lines'` 结构上就是保守的：只改写「整行被包裹」或「强调标签开头」两种，
+所以 `about **68 million** people` 的内容保留。
+`pseudoJson` 把像 JSON 的文本交给 `@isdk/json-repair`；交给它的参数由 `jsonRepairOptionsOf()` 生成，
+只映射有精确对应的两个开关（`keyNames` → `keyMatching`，`boundaries` → `stringCaptureStrategy`）。
+NObj 自己的参数对象**不再**直接传进去——两边名字不重叠，那样等于「全部用 json-repair 默认值」（`ISSUES` I-24）。
+凡是依赖该库才成立的基准数字，旁边必须打印被钉住的版本号。
 
 ## API
 
@@ -55,11 +83,13 @@ pruneEmptyValues(value, { maxDepth: 3 })                  // 数据裁剪 helper
 | `stringifyNObj(value, schema?, options?)` | 值 → 文本 | 薄封装 `textify`（`@isdk/ai-tool`）；默认 `objectPrefix:''`/`arrayPrefix:'-'`/`indent:2`/`inlineStyle:'never'`/`stringQuoting:'auto'` |
 | `pruneEmptyValues(value, options?)` | 值 → 值 | helper：裁掉 `''`/`[]`/`{}`（可选 `null`/`0`/`false`），支持递归深度控制 |
 
-`options` 关键字段：`profile`（`'core-0.1' | 'full'`，默认 `full`）、`emptyValue`（`drop | null | raw | byType`，默认 `drop`，core 档忽略）、`skipDirectives`（默认 `['$source']`）、`onDiagnostic`（`additionalProperties: false` 丢键时回调，core 档不发）。
+`options` 关键字段：`profile`（`'core-0.1' | 'full'`，默认 `full`）、`emptyValue`（`drop | null | raw | byType`，默认 `drop`，core 档忽略）、`skipDirectives`（默认 `['$source']`）、`onDiagnostic`（`additionalProperties: false` 丢键时回调，core 档不发），加上上面五个容错开关。
+
+语法与匹配的 helper 是公开的，因为第二个实现必须复现它们、外部工具也需要它们：`fieldLabelOfLine` / `lineLooksLikeField`（「这行算不算一个字段？」，`field-label.ts`）、`normalizeKeyName` / `keyPatternsOf` / `isKeyMatch`（「这个标签指哪个 schema 属性？」，`key-matching.ts`）、`removeMarkdown`（「文本清理」，`markdown.ts`）、`jsonRepairOptionsOf`。**一个问题一个文件**，`nobj-parse.ts` 只负责排序。
 
 `options` 另有 `fillMissing`（默认 `false`；`stringifyNObj` 里默认 `true`：非 `drop` 模式下，值里缺失的**已声明**属性按其空值写出。读侧永不填充；空容器也不会被填充）。写侧默认形状是 core 的：嵌套数组写 `- - a1`，声明了 `x-sep` 的数组写成一行分隔符文本（值内的分隔符按读侧约定转义）。
 
-**往返性质**：`parse(stringify(parse(text))) === parse(text)`，对一致性语料里每条可判的读用例成立，无例外清单（`test/nobj-roundtrip.test.ts`）。写侧基于 `textify`（`@isdk/ai-tool`），用到它的 `nestedArrayStyle` 与 `TextifyRawText`（两者默认行为不变）。
+**往返性质**：`parse(stringify(parse(text))) === parse(text)`，对一致性语料里每条可判的读用例成立——**140 条，`core` 与 `full` 都算，其中 22 条 schema 没声明任何属性**——无例外清单（`test/nobj-roundtrip.test.ts`）。写侧基于 `textify`（`@isdk/ai-tool`），用到它的 `nestedArrayStyle` 与 `TextifyRawText`（两者默认行为不变）。
 
 把 `schema` 传成 `undefined` 或 `{}` 就是「按文本自己猜」的宽松模式（`full` 档的推断是全有或全无，见 `conformance/OPEN-QUESTIONS.md`）。
 
@@ -70,14 +100,30 @@ pruneEmptyValues(value, { maxDepth: 3 })                  // 数据裁剪 helper
 ```bash
 pnpm install                 # 首次
 pnpm run conformance         # 语料检查 → 参考实现(vitest) → Python 第二实现 → 分歧报告
+pnpm run conformance:all     # 同上，但跳过语料生成检查（改完 src 后最快的一次全跑）
 ```
 
 - 规范级示例（人读 + 机器读）：`examples/nobj/`
-- 语料（生成物，勿手改）：`conformance/cases/`
+- 语料（用例文件；只有 `20-doc-examples.json` 是生成的，来自 `examples/nobj/`，用 `pnpm run examples:check` 校验）：`conformance/cases/`
 - 参考实现跑法：`conformance/conformance.test.ts`（在 vitest 下加载，绕开独立 tsx 加载的依赖链问题）
 - 第二实现（独立编写、未读参考实现源码）：`conformance/py/nobj_core.py`
 - 报告：`conformance/REPORT.md`
 - 实现说明（递归下降 + 锚点切片算法）：`guides/nobj-parse.cn.md`
+- 裁决与缺陷账本（I-1 … I-26，每条带实测数字）：`conformance/ISSUES.md`
+
+## 基准测试（两个方向，都不靠 LLM 当裁判）
+
+读侧和模型是两个问题，所以分开测，目录名直接写方向：
+
+| 目录 | 问什么 | 怎么跑 |
+|---|---|---|
+| `bench/nobj-stringify/` | 模型能不能**读**序列化结构（格式、嵌套深度、键名、问法、模型规模、语言） | `npx tsx bench/nobj-stringify/run.ts …` → `analyze.ts`（Wilson CI + 配对 McNemar；改过评分器必须 `--rescore=1`） |
+| `bench/nobj-parser/` | 我们的读侧能不能恢复模型**写出来**的东西（围栏、伪 JSON、危险标量、值边界、续写约定） | `npx tsx bench/nobj-parser/run.ts …` 只录一次模型输出，之后 `grade.ts` / `switch-ablation.ts` 离线重评**同一批**行 |
+
+两边都是无裁判评分（金 span，不投票），每行输出都写入自己的实验条件，并各自维护 bug 账本
+（`bench/*/README.md`、`RESULTS.md`）——已经有几个结论是被基准自身的 bug 造出来的。依赖 `@isdk/json-repair`
+的数字旁边会打印依赖版本号：一次依赖修复推翻过一个结论（I-22）。有两协议条款直接从这些实验里得出：
+**每字段一行**；实在需要续行时用**两空格缩进**（4 空格和 tab 会被小模型写成「无缩进」，续写信号直接消失）。
 
 ## 与论文的关系
 
