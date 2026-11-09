@@ -27,6 +27,8 @@ type Case = {
   expected?: any;
   expectedDiagnostics?: any[];
   descriptive?: boolean;
+  /** true when the case is recorded but not adjudicated (its value goes to the report, no assert) */
+  probe?: boolean;
 };
 
 const dir = join(import.meta.dirname!, 'cases');

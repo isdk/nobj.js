@@ -1,0 +1,229 @@
+{
+ "suite": "nobj-conformance/0.1.0",
+ "cases": [
+  {
+   "id": "tol-001",
+   "profile": "full",
+   "title": "a ```json fence is unwrapped and parsed as JSON",
+   "source": "ISSUES I-15 (fences: 'extract' is the default); model habit F1 in bench/nobj-parser/README.md",
+   "ruling": "Some post-trained models always wrap output in a fence. The fence is formatting, not content.",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "Name": {
+      "type": "string"
+     },
+     "City": {
+      "type": "string"
+     }
+    }
+   },
+   "input": "```json\n{\"Name\":\"Alice\",\"City\":\"Berlin\"}\n```",
+   "expected": {
+    "Name": "Alice",
+    "City": "Berlin"
+   }
+  },
+  {
+   "id": "tol-002",
+   "profile": "full",
+   "title": "a fence tagged with a made-up language still yields the NObj body",
+   "source": "measured model output habit (`bench/nobj-parser` F1: the model wrote ```france)",
+   "ruling": "An unknown fence tag is not a reason to fail: the fence markers are dropped and the body is parsed as NObj.",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "Name": {
+      "type": "string"
+     },
+     "City": {
+      "type": "string"
+     }
+    }
+   },
+   "input": "```france\nName: Alice\nCity: Berlin\n```",
+   "expected": {
+    "Name": "Alice",
+    "City": "Berlin"
+   }
+  },
+  {
+   "id": "tol-003",
+   "profile": "full",
+   "title": "with fences: 'off' the markers stay inside the value",
+   "source": "ISSUES I-15 (the switch must be observable)",
+   "ruling": "Turning the switch off means the text is taken literally; the closing marker becomes part of the string.",
+   "options": {
+    "fences": "off"
+   },
+   "schema": {
+    "type": "object",
+    "properties": {
+     "Name": {
+      "type": "string"
+     }
+    }
+   },
+   "input": "```\nName: Alice\n```",
+   "expected": {
+    "Name": "Alice\n```"
+   }
+  },
+  {
+   "id": "tol-004",
+   "profile": "full",
+   "title": "with pseudoJson: 'off' a brace-wrapped line is not repaired",
+   "source": "ISSUES I-15; ablation of the @isdk/json-repair fastpath",
+   "ruling": "The repair path is a tolerance, not the grammar: with the switch off, `{ Name: Alice }` is ordinary NObj text and yields nothing usable.",
+   "options": {
+    "pseudoJson": "off"
+   },
+   "schema": {
+    "type": "object",
+    "properties": {
+     "Name": {
+      "type": "string"
+     }
+    }
+   },
+   "input": "{ Name: Alice }",
+   "expected": {}
+  },
+  {
+   "id": "tol-005",
+   "profile": "core-0.1",
+   "title": "core-0.1 takes a fence literally (no fence extraction)",
+   "source": "measured 2026-11-08 while pinning the tolerance switches",
+   "ruling": "Owner ruling 2026-11-08 (option A): model-output tolerances are a FULL feature. core-0.1 defaults to `fences: off`, so the fence markers stay in the text.",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "Name": {
+      "type": "string"
+     }
+    }
+   },
+   "input": "```france\nName: Alice\n```",
+   "expected": {
+    "Name": "Alice\n```"
+   }
+  },
+  {
+   "id": "tol-006",
+   "profile": "core-0.1",
+   "title": "core-0.1 does not repair JSON-looking text",
+   "source": "measured 2026-11-08; contradicts the wording in ISSUES I-15",
+   "ruling": "Owner ruling 2026-11-08 (option A): the repair path is a FULL feature; core-0.1 defaults to `pseudoJson: off` and needs no repair dependency.",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "Name": {
+      "type": "string"
+     }
+    }
+   },
+   "input": "{ \"Name\": \"Alice\" }",
+   "expected": {}
+  },
+  {
+   "id": "tol-007",
+   "profile": "core-0.1",
+   "title": "A line wrapped in one pair of quotes is a string, not a field",
+   "source": "measured 2026-11-09 in bench/nobj-parser/quote-form-test.ts v5 (56/144 rows at 2B had this shape)",
+   "ruling": "Owner ruling 2026-11-09 (I-23): no tolerance here - quoted content keeps string semantics. A quoted LABEL (`\"Notice text\": Italian`) is still a field, since only the key is quoted. The writer-side fix is the prompt, not the reader.",
+   "expected": {},
+   "schema": {
+    "type": "object",
+    "properties": {
+     "Notice text": {
+      "type": "string"
+     }
+    }
+   },
+   "input": "\"Notice text: The station master's dog guarded the luggage room until 1961.\""
+  },
+  {
+   "id": "tol-008",
+   "profile": "full",
+   "title": "pseudo-JSON path binds an alias label like the line parser does",
+   "source": "measured 2026-11-09, ISSUES I-24 (switch mapping into @isdk/json-repair)",
+   "ruling": "The pseudo-JSON path must honour the same switches as the line parser; passing NObj's own option bag (which json-repair ignores) was the defect.",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "Official language": {
+      "type": "string"
+     }
+    }
+   },
+   "input": "{ Official_language: Berlin }",
+   "expected": {
+    "Official language": "Berlin"
+   }
+  },
+  {
+   "id": "tol-009",
+   "profile": "full",
+   "title": "with keyNames: 'literal' the pseudo-JSON path keeps the label as written",
+   "source": "measured 2026-11-09, ISSUES I-24 (switch mapping into @isdk/json-repair)",
+   "ruling": "The pseudo-JSON path must honour the same switches as the line parser; passing NObj's own option bag (which json-repair ignores) was the defect.",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "Official language": {
+      "type": "string"
+     }
+    }
+   },
+   "input": "{ Official_language: Berlin }",
+   "expected": {
+    "Official_language": "Berlin"
+   },
+   "options": {
+    "keyNames": "literal"
+   }
+  },
+  {
+   "id": "tol-010",
+   "profile": "full",
+   "title": "by default a value inside pseudo-JSON ends only at a declared key",
+   "source": "measured 2026-11-09, ISSUES I-24 (switch mapping into @isdk/json-repair)",
+   "ruling": "The pseudo-JSON path must honour the same switches as the line parser; passing NObj's own option bag (which json-repair ignores) was the defect.",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "Capital": {
+      "type": "string"
+     }
+    }
+   },
+   "input": "{ Capital: Berlin, Continent: Asia }",
+   "expected": {
+    "Capital": "Berlin, Continent: Asia"
+   }
+  },
+  {
+   "id": "tol-011",
+   "profile": "full",
+   "title": "with boundaries: 'any-field-line' pseudo-JSON splits at any key-shaped text",
+   "source": "measured 2026-11-09, ISSUES I-24 (switch mapping into @isdk/json-repair)",
+   "ruling": "The pseudo-JSON path must honour the same switches as the line parser; passing NObj's own option bag (which json-repair ignores) was the defect.",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "Capital": {
+      "type": "string"
+     }
+    }
+   },
+   "input": "{ Capital: Berlin, Continent: Asia }",
+   "expected": {
+    "Capital": "Berlin",
+    "Continent": "Asia"
+   },
+   "options": {
+    "boundaries": "any-field-line"
+   }
+  }
+ ]
+}

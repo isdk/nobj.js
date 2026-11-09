@@ -5,7 +5,7 @@
  *   npx tsx conformance/run-ts.ts conformance/results-ts.json
  *   npx tsx conformance/report.ts                 # -> conformance/REPORT.md / REPORT.json
  */
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const HERE = typeof __dirname !== 'undefined' ? __dirname : import.meta.dirname;
@@ -13,11 +13,34 @@ const HERE = typeof __dirname !== 'undefined' ? __dirname : import.meta.dirname;
 type Result = { id: string; profile: string; title: string; match?: boolean; expected?: any; actual?: any; error?: string; probe?: string | null; skipped?: string };
 type Run = { impl: string; version: string; results: Result[] };
 
-function loadRuns(): Run[] {
+/**
+ * A stale results file looks exactly like a fresh one, and a runner that fails quietly (bad `--impl`
+ * path, missing module) leaves the previous run's file in place. Measured cost: a report claiming
+ * "0 divergences" while the reference results predated the changes being checked. Guard: compare
+ * each results file against the newest source / corpus file it depends on.
+ */
+function newestMtime(dir: string): number {
+  let m = 0
+  for (const f of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    if (!f.isFile()) continue
+    const t = statSync(join(f.parentPath ?? dir, f.name)).mtimeMs
+    if (t > m) m = t
+  }
+  return m
+}
+
+function loadRuns(): Array<Run & { file: string; mtime: number }> {
+  const inputs = Math.max(newestMtime(join(HERE, '..', 'src')), newestMtime(join(HERE, 'cases')))
   return readdirSync(HERE)
     .filter(f => /^results-.*\.json$/.test(f))
     .sort()
-    .map(f => JSON.parse(readFileSync(join(HERE, f), 'utf-8')) as Run);
+    .map(f => {
+      const p = join(HERE, f)
+      const mtime = statSync(p).mtimeMs
+      if (mtime < inputs)
+        console.error(`STALE: ${f} is older than src/ or conformance/cases/ - re-run its runner before reading this report`)
+      return { ...JSON.parse(readFileSync(p, 'utf-8')) as Run, file: f, mtime }
+    })
 }
 
 const j = (v: any) => (v === undefined ? '—' : JSON.stringify(v));

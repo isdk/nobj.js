@@ -37,7 +37,51 @@ PROFILE = "core-0.1"
 ABSENT = object()
 
 KEY_RE = re.compile(r"^([^:\n\uff1a]{1,64})[:\uff1a]\s*(.*)$")  # D7: ASCII colon or fullwidth colon
-BULLET_RE = re.compile(r"^[-*]\s?(.*)$")
+
+# --- What counts as a field label when the key is NOT declared (ISSUES I-14) ---------------
+# Ruling: 1-3 words of letters/digits/_/-/$ (any script), no space before the colon, and after an
+# ASCII colon a space is required before the value (the full-width colon needs none: 首都：柏林).
+# A numeric-only label (14:30) is never a key. Declared keys keep the tolerant KEY_RE above:
+# they are matched by name, so nothing is guessed (fl-002 / fl-010 pin both sides).
+_LABEL_WORD = r"[\w$][\w$-]{0,58}"
+# Emphasis / quote markers around a label are tolerated at every tier: they are part of the label
+# GRAMMAR (I-14: the grammar is tier-independent), not of markdown hygiene (which is a FULL feature,
+# I-21 ruling A). Annotation forms mirror the reference parser: (city), 、城市〉, [x], 【x】.
+_ANNOTATION = r"(?:[ \t]*(?:\([^)]*\)|（[^）]*）|\[[^\]]*\]|【[^】]*】))?"
+FIELD_LABEL_RE = re.compile(
+    r"""^[*]*['"“”]?(%s(?: %s){0,2})['"“”]?[*]*%s"""
+    r"""(?::[ \t]+(?=\S)|:[ \t]*$|\uff1a[ \t]*(?=\S)|\uff1a[ \t]*$)"""
+    % (_LABEL_WORD, _LABEL_WORD, _ANNOTATION))
+NUMERIC_ONLY = re.compile(r"^[\d.,]+$")
+# An emphasized label: `**key**: value` and `**key:** value` (colon inside or outside the wrapper).
+# Tier-independent grammar, not markdown hygiene (I-14 / I-18 / I-21 ruling A).
+WRAPPED_KEY_RE = re.compile(r'^([*_]+)(.+?)\1[ \t]*[:\uff1a]?[ \t]*(.*)$')
+# markers wrapping a label, tolerated at every tier: emphasis is part of the label grammar
+# (I-14: grammar is tier-independent), not of markdown hygiene (a FULL feature, I-21 ruling A)
+LABEL_MARKER_RE = re.compile('^[*_]+|[*_]+$|^[\u201c\u201d"]+|[\u201c\u201d"]+$')
+
+
+def field_label(content):
+    """Label of a field-shaped line, or None (see FIELD_LABEL_RE)."""
+    m = FIELD_LABEL_RE.match(content)
+    if not m:
+        return None
+    label = m.group(1).strip()
+    if not label or len(label) > 64 or NUMERIC_ONLY.match(label):
+        return None
+    return label
+BULLET_RE = re.compile(r"^[-*]\s+(.*)$")  # whitespace required: `**key**:` is emphasis, not a bullet
+
+
+def whole_line_quoted(content):
+    """Owner ruling 2026-11-09 (I-23): a line wrapped in ONE pair of quotes is a STRING, not a field.
+
+    `"Notice text: Italian"` means the string `Notice text: Italian`. Turning it into a field would
+    reinterpret quoted content as another type, which the ruling rejects. A quoted LABEL
+    (`"Notice text": Italian`) is different and stays a field: only the key is quoted there.
+    """
+    c = content.strip()
+    return len(c) >= 2 and c[0] == c[-1] and c[0] in "\"'"
 
 
 class Line:
@@ -72,6 +116,13 @@ def strip_quotes(s):
     return s
 
 
+def unwrap_emphasis(s):
+    """Emphasis in front of a NON-string value is type noise: `**42**` under `integer` is 42.
+    A string value never gets this (its emphasis is content)."""
+    m = re.match(r"^(?:[*_]{1,3})(\S[\s\S]*?)(?:[*_]{1,3})$", s.strip())
+    return m.group(1).strip() if m else s
+
+
 def coerce(value_text, schema):
     ts = types_of(schema)
     if ts == ["string"] or not ts:
@@ -79,6 +130,7 @@ def coerce(value_text, schema):
         if len(s) >= 2 and s[0] == s[-1] and s[0] in "\"'":
             s = s[1:-1]
         return s
+    value_text = unwrap_emphasis(value_text)
     if "null" in ts and value_text.strip() in ("null", "~", ""):
         return None
     if "boolean" in ts:
@@ -148,24 +200,36 @@ def parse_object(lines, schema):
     base = min(l.indent for l in lines)
     anchors = []
     for i, l in enumerate(lines):
-        if l.indent < base or l.bullet:
+        if l.indent < base:
+            continue
+        # Line.content has already had a member prefix (`- `, `* `) removed, so a declared key
+        # behind one is grammar, not a markdown tolerance.
+        if whole_line_quoted(l.content):
             continue
         m = KEY_RE.match(l.content)
         if not m:
             continue
         key = m.group(1).strip()
-        if props and key in props:
-            anchors.append((i, key, m.group(2)))
+        clean = LABEL_MARKER_RE.sub("", key).strip() or key
+        value = m.group(2)
+        if "*" in key or "_" in key:
+            w = WRAPPED_KEY_RE.match(l.content)
+            if w:
+                clean = LABEL_MARKER_RE.sub("", w.group(2).rstrip(":\uff1a")).strip()
+                value = w.group(3)
+        if props and clean in props:
+            anchors.append((i, clean, value))
     # D2 (core-0.1): undeclared keys are kept, but only once every declared key has
     # been seen — an undeclared key above or between declared keys stays part of the
     # surrounding text (examples 12/13/14 pin exactly this).
     last_declared = anchors[-1][0] if anchors else -1
     for i, l in enumerate(lines):
-        if i <= last_declared or l.indent != base or l.bullet:
+        if i <= last_declared or l.indent != base or l.bullet or whole_line_quoted(l.content):
             continue
-        m = KEY_RE.match(l.content)
-        if m:
-            anchors.append((i, m.group(1).strip(), m.group(2)))
+        label = field_label(l.content)
+        if label is not None:
+            m = KEY_RE.match(l.content)
+            anchors.append((i, label, m.group(2)))
     anchors.sort(key=lambda a: a[0])
     out = {}
     for n, (idx, key, inline) in enumerate(anchors):
@@ -200,7 +264,7 @@ def parse_value(block, sub, parent_indent):
     if not ts:
         # no type declared: build a structure when every line looks like an entry,
         # otherwise keep the text as written
-        if all(KEY_RE.match(l.content) for l in block):
+        if all(field_label(l.content) is not None for l in block):
             return parse_object(block, sub or {})
         return parse_scalar_block(block, sub or {})
     if "array" in ts and any(l.bullet for l in block):

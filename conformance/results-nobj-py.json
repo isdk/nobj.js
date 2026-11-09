@@ -833,6 +833,471 @@
       "title": "D5: pseudo-JSON under an unconstrained schema",
       "probe": null,
       "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-tier-core-001",
+      "profile": "core-0.1",
+      "title": "core-0.1: a multi-word label is a key, but it is NOT bound to the canonical key",
+      "probe": null,
+      "actual": {
+        "Official language": "Italian"
+      },
+      "match": true
+    },
+    {
+      "id": "kn-tier-core-002",
+      "profile": "core-0.1",
+      "title": "core-0.1: the canonical key still matches when a display name is declared",
+      "probe": null,
+      "actual": {
+        "official_language": "Italian"
+      },
+      "match": true
+    },
+    {
+      "id": "kn-alias-001",
+      "profile": "full",
+      "title": "canonical key is accepted when a display name is declared (1)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-alias-002",
+      "profile": "full",
+      "title": "declared display name is accepted (2)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-alias-003",
+      "profile": "full",
+      "title": "display name, lower case (3)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-alias-004",
+      "profile": "full",
+      "title": "display name with doubled spaces (4)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-alias-005",
+      "profile": "full",
+      "title": "camelCase output maps to a multi-word label (5)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-alias-006",
+      "profile": "full",
+      "title": "upper case with hyphen (6)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-alias-007",
+      "profile": "full",
+      "title": "Title_Case with underscore (7)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-alias-008",
+      "profile": "full",
+      "title": "canonical key line must not be absorbed into the previous value",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-alias-009",
+      "profile": "full",
+      "title": "mixed labels in one document (canonical then display)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-camel-010",
+      "profile": "full",
+      "title": "camelCase output matches a canonical snake key with no declared name",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-abbrev-011",
+      "profile": "full",
+      "title": "normalization does NOT expand abbreviations (needs a declared name)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-abbrev-012",
+      "profile": "full",
+      "title": "the same abbreviated display form works once declared via `name`",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-steal-013",
+      "profile": "full",
+      "title": "a shorter key must not steal a longer one (colon must follow the key)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-skip-014",
+      "profile": "full",
+      "title": "an undeclared skipped directive line still ends the previous value",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-cjk-015",
+      "profile": "full",
+      "title": "CJK display names are unaffected by latin label normalization",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-render-016",
+      "profile": "full",
+      "title": "writing uses the declared display name (16)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-probe-i12-017",
+      "profile": "full",
+      "title": "OPEN I-12: a spaced label inside a JSON-shaped single line",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-probe-skip-018",
+      "profile": "full",
+      "title": "OPEN: an explicitly declared `$source` overrides skipDirectives",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "fl-001",
+      "profile": "core-0.1",
+      "title": "a multi-word label is a key",
+      "probe": null,
+      "actual": {
+        "First Name": "Ada",
+        "Last Name": "Lovelace"
+      },
+      "match": true
+    },
+    {
+      "id": "fl-002",
+      "profile": "core-0.1",
+      "title": "a DECLARED key is matched by name, even when the colon spacing is off",
+      "probe": null,
+      "actual": {
+        "Capital": "Berlin"
+      },
+      "match": true
+    },
+    {
+      "id": "fl-003",
+      "profile": "core-0.1",
+      "title": "a space before the colon also still binds a DECLARED key (measured cost of tolerant matching)",
+      "probe": null,
+      "actual": {
+        "Capital": "Berlin"
+      },
+      "match": true
+    },
+    {
+      "id": "fl-004",
+      "profile": "core-0.1",
+      "title": "the full-width colon may sit directly on the value",
+      "probe": null,
+      "actual": {
+        "首都": "柏林"
+      },
+      "match": true
+    },
+    {
+      "id": "fl-005",
+      "profile": "core-0.1",
+      "title": "a pure number before the colon is not a key",
+      "probe": null,
+      "actual": {},
+      "match": true
+    },
+    {
+      "id": "fl-006",
+      "profile": "core-0.1",
+      "title": "a label containing a URL is not a key",
+      "probe": null,
+      "actual": {},
+      "match": true
+    },
+    {
+      "id": "fl-007",
+      "profile": "core-0.1",
+      "title": "four words before the colon is prose, not a key",
+      "probe": null,
+      "actual": {},
+      "match": true
+    },
+    {
+      "id": "fl-008",
+      "profile": "core-0.1",
+      "title": "a colon inside a value stays part of the value",
+      "probe": null,
+      "actual": {
+        "Note": "see below: x"
+      },
+      "match": true
+    },
+    {
+      "id": "fl-009",
+      "profile": "full",
+      "title": "emphasis around a multi-word label (FULL only: the core tier does not strip it)",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "fl-010",
+      "profile": "core-0.1",
+      "title": "UNDECLARED: an ASCII colon needs a space before the value",
+      "probe": null,
+      "actual": {},
+      "match": true
+    },
+    {
+      "id": "fl-011",
+      "profile": "core-0.1",
+      "title": "UNDECLARED: a space before the colon means prose, not a key",
+      "probe": null,
+      "actual": {},
+      "match": true
+    },
+    {
+      "id": "em-001",
+      "profile": "full",
+      "title": "emphasis around a field label is removed",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "em-002",
+      "profile": "full",
+      "title": "emphasis with the colon inside the markers",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "em-003",
+      "profile": "full",
+      "title": "a list marker before an emphasized label",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "em-004",
+      "profile": "full",
+      "title": "emphasized CJK label with a full-width colon",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "em-005",
+      "profile": "core-0.1",
+      "title": "label emphasis is grammar, and grammar is tier-independent",
+      "probe": null,
+      "actual": {
+        "Name": "Alice"
+      },
+      "match": true
+    },
+    {
+      "id": "em-006",
+      "profile": "core-0.1",
+      "title": "emphasis inside a string value is content",
+      "probe": null,
+      "actual": {
+        "Answer": "about **68 million** people"
+      },
+      "match": true
+    },
+    {
+      "id": "em-007",
+      "profile": "full",
+      "title": "same, in full",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "em-008",
+      "profile": "core-0.1",
+      "title": "emphasis in front of a non-string value is type noise",
+      "probe": null,
+      "actual": {
+        "Count": 42
+      },
+      "match": true
+    },
+    {
+      "id": "em-009",
+      "profile": "full",
+      "title": "same, in full",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "em-010",
+      "profile": "full",
+      "title": "a multi-line string value keeps its emphasis verbatim",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "em-011",
+      "profile": "full",
+      "title": "PROBE: does a bullet-prefixed label line end a string value?",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "em-012",
+      "profile": "full",
+      "title": "a value that is entirely emphasis-wrapped is unwrapped in full",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "em-013",
+      "profile": "core-0.1",
+      "title": "the same text stays verbatim in core-0.1",
+      "probe": null,
+      "actual": {
+        "Note": "**wrapped value**"
+      },
+      "match": true
+    },
+    {
+      "id": "em-014",
+      "profile": "full",
+      "title": "mid-line emphasis inside a value is content, not noise",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "em-015",
+      "profile": "core-0.1",
+      "title": "emphasis around the label with the colon inside it, in core-0.1",
+      "probe": null,
+      "actual": {
+        "Name": "Alice"
+      },
+      "match": true
+    },
+    {
+      "id": "em-016",
+      "profile": "core-0.1",
+      "title": "a member prefix in front of a declared key, in core-0.1",
+      "probe": null,
+      "actual": {
+        "Name": "Alice",
+        "City": "Berlin"
+      },
+      "match": true
+    },
+    {
+      "id": "em-017",
+      "profile": "core-0.1",
+      "title": "emphasis in front of a declared key that is also a bullet is not a key site",
+      "probe": null,
+      "actual": {},
+      "match": true
+    },
+    {
+      "id": "tol-001",
+      "profile": "full",
+      "title": "a ```json fence is unwrapped and parsed as JSON",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "tol-002",
+      "profile": "full",
+      "title": "a fence tagged with a made-up language still yields the NObj body",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "tol-003",
+      "profile": "full",
+      "title": "with fences: 'off' the markers stay inside the value",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "tol-004",
+      "profile": "full",
+      "title": "with pseudoJson: 'off' a brace-wrapped line is not repaired",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "tol-005",
+      "profile": "core-0.1",
+      "title": "core-0.1 takes a fence literally (no fence extraction)",
+      "probe": null,
+      "actual": {
+        "Name": "Alice\n```"
+      },
+      "match": true
+    },
+    {
+      "id": "tol-006",
+      "profile": "core-0.1",
+      "title": "core-0.1 does not repair JSON-looking text",
+      "probe": null,
+      "actual": {},
+      "match": true
+    },
+    {
+      "id": "tol-007",
+      "profile": "core-0.1",
+      "title": "A line wrapped in one pair of quotes is a string, not a field",
+      "probe": null,
+      "actual": {},
+      "match": true
+    },
+    {
+      "id": "tol-008",
+      "profile": "full",
+      "title": "pseudo-JSON path binds an alias label like the line parser does",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "tol-009",
+      "profile": "full",
+      "title": "with keyNames: 'literal' the pseudo-JSON path keeps the label as written",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "tol-010",
+      "profile": "full",
+      "title": "by default a value inside pseudo-JSON ends only at a declared key",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "tol-011",
+      "profile": "full",
+      "title": "with boundaries: 'any-field-line' pseudo-JSON splits at any key-shaped text",
+      "probe": null,
+      "skipped": "requires profile 'full'"
     }
   ]
 }
