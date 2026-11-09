@@ -6,3 +6,6 @@ conformance/__pycache__/
 tmp.*
 *.bak
 *.back
+
+# benchmark server logs (regenerable; provenance lives in the meta/JSONL rows)
+bench/**/out/*.log

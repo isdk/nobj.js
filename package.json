@@ -32,6 +32,7 @@
     "examples:check": "tsx conformance/extract-examples.ts --check",
     "examples": "tsx conformance/extract-examples.ts",
     "conformance:ref": "vitest run conformance/conformance.test.ts",
+    "conformance:all": "vitest run conformance/conformance.test.ts && python3 conformance/py/nobj_core.py && tsx conformance/report.ts",
     "conformance:py": "python3 conformance/py/nobj_core.py",
     "conformance:report": "tsx conformance/report.ts",
     "conformance": "pnpm run examples:check && pnpm run conformance:ref && pnpm run conformance:py && pnpm run conformance:report",
