@@ -132,7 +132,10 @@ outside: 123
      });
   });
 
-  it('should NOT support dynamic keys with spaces by default', async () => {
+  // Reversed by the key-grammar ruling (conformance/ISSUES.md I-14, 2026-11-08): two
+  // implementations had diverged because the spec never said what a key is. A multi-word label is
+  // a key; see conformance/cases/60-field-label-grammar.json fl-001.
+  it('should support multi-word dynamic keys (ISSUES I-14 ruling)', async () => {
     const schema = {
       type: 'object',
       additionalProperties: true
@@ -142,8 +145,7 @@ First Name: 张
 Last Name: 三
     `;
     const result = await NObjParseNext(text, schema);
-    // Because dynamic keys don't allow spaces, they shouldn't match
-    expect(result).toEqual({});
+    expect(result).toEqual({ 'First Name': '张', 'Last Name': '三' });
   });
 
   it('should prioritize properties over patternProperties and additionalProperties', async () => {

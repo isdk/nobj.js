@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, it, expect } from 'vitest';
-import { removeMarkdown, NObjParseNext } from '../src/nobj-parse';
+import { removeMarkdown } from '../src/markdown';
+import { NObjParseNext } from '../src/nobj-parse';
 
 describe('removeMarkdown', () => {
   it('should protect lines starting with @', () => {

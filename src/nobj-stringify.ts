@@ -17,9 +17,9 @@
  * own defaults (`objectPrefix: '*'`, `inlineStyle: 'auto'`) do not round-trip.
  */
 import { TextifyRawText, type TextifyInlineOptions, type TextifyInlineStyleMode, type TextifyNestedArrayStyle, type TextifyStringQuoting, textify } from '@isdk/ai-tool'
-import type { NObjOptions } from './options'
+import { PROFILE_FULL, resolveOptions, type NObjOptions } from './options'
 import type { JSONSchemaLike } from './types'
-import { adjustNObjValue } from './nobj-value'
+import { adjustResolvedNObjValue } from './nobj-value'
 import { childSchemaOf, itemSchemaOf } from './schema-walk'
 
 /** Rendering knobs on top of the shared {@link NObjOptions}. */
@@ -51,13 +51,21 @@ export interface NObjRenderOptions extends NObjOptions {
  *                 property the value lacks is written in its empty form.
  */
 export function stringifyNObj(value: any, schema?: JSONSchemaLike, options: NObjRenderOptions = {}): string {
-  const adjusted = adjustNObjValue(value, schema, { fillMissing: true, ...options })
+  // Options are resolved once for the whole render; the profile default (`full`) and every switch
+  // default live in `resolveOptions`, not scattered through the writer.
+  const resolved = resolveOptions({ fillMissing: true, ...options })
+  const adjusted = adjustResolvedNObjValue(value, schema, resolved)
   if (adjusted === undefined)
     return ''
   if (adjusted === null || typeof adjusted !== 'object')
     return textify(adjusted, textifyOptions(options))
 
-  let displayValue = options.useDisplayNames === false ? adjusted : applyDisplayNames(adjusted, schema)
+  // Tier split (mirrors propertyKeyInfos): display names are a FULL feature. A core-0.1 render
+  // writes the canonical key, so core text stays re-readable by a core-0.1 reader.
+  // `useDisplayNames` still overrides explicitly in both directions.
+  // The profile default (`full`) is decided in resolveOptions, not here.
+  const useNames = options.useDisplayNames ?? (resolved.profile === PROFILE_FULL)
+  let displayValue = useNames ? applyDisplayNames(adjusted, schema) : adjusted
   // an `x-sep` array is read from one line of separator-separated text, so write it that way
   displayValue = foldSeparatorArrays(displayValue, schema)
   return textify(displayValue, textifyOptions(options))

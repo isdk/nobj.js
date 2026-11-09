@@ -1,15 +1,55 @@
 // SPDX-License-Identifier: Apache-2.0
 import { jsonRepair } from '@isdk/json-repair'
 import { extractCodeBlock, parseYaml } from '@isdk/ai-tool'
-import { type NObjOptions, getSkipDirectives, isSkippedProperty, resolveOptions } from './options'
-import { adjustNObjValue } from './nobj-value'
+import {
+  type ResolvedNObjOptions,
+  type NObjOptions,
+  getSkipDirectives,
+  isSkippedProperty,
+  jsonRepairOptionsOf,
+  resolveOptions,
+} from './options'
+import { adjustResolvedNObjValue } from './nobj-value'
+import { declaredTypes } from './schema-walk'
+import { getGenericKeyRegex } from './field-label'
+import {
+  getObjectKeyRegex,
+  isKeyMatch,
+  keyPatternRegex,
+  normalizeKeyName,
+  propertyKeyInfos,
+} from './key-matching'
+import { markdownOptionsOf, removeMarkdown } from './markdown'
 
-export { DEFAULT_SKIP_DIRECTIVES, type NObjOptions, type NObjParseOptions } from './options'
+// Re-exported so `import { ... } from '@isdk/nobj'` keeps working; each lives in its own module.
+export {
+  DEFAULT_SKIP_DIRECTIVES,
+  type NObjOptions,
+  type NObjParseOptions,
+  type FieldValueBoundaryMode,
+  type KeyMatchMode,
+  type MarkdownEmphasisMode,
+  type MarkdownFenceMode,
+  type PseudoJsonRepairMode,
+  type JsonRepairOptions,
+  jsonRepairOptionsOf,
+} from './options'
+export { fieldLabelOfLine, getGenericKeyRegex, lineLooksLikeField, MAX_FIELD_LABEL_LENGTH } from './field-label'
+export {
+  getObjectKeyRegex,
+  isKeyMatch,
+  keyPatternsOf,
+  keyPatternRegex,
+  normalizeKeyName,
+  propertyKeyInfos,
+  removeKey,
+} from './key-matching'
+export { removeMarkdown, type MarkdownOptions } from './markdown'
 
 /**
  * Represents a single line of text with its metadata.
  */
-export interface Line {
+export interface TextLine {
   /** Content after trimming whitespace. */
   content: string;
   /** Original line content including whitespace. */
@@ -20,6 +60,12 @@ export interface Line {
   index: number;
   /** Whether the line starts with a list marker (e.g., '-', '*', '1.'). */
   isListItem: boolean;
+  /**
+   * True for the text left over on the same line after a key was removed (`Note: see below: x`
+   * leaves `see below: x`). Such text is the value of that key: it must not be scanned for another
+   * key, or a colon inside a sentence would invent a nested object.
+   */
+  isKeyRemainder?: boolean;
 }
 
 /** Regex for identifying markdown-style list markers. */
@@ -63,14 +109,19 @@ function isFalseWord(lower: string, isCore: boolean): boolean {
 export async function NObjParseNext(text: string, schema: any, options: NObjOptions = {}) {
   if (!text) return undefined;
 
+  // Defaults are applied exactly ONCE, here, and the resolved object is what the recursion sees.
+  // Re-deriving defaults deeper down is how a switch and a hard-coded default drift apart.
+  // The default profile is `full` - the production profile; `core-0.1` is opt-in.
+  const resolved = resolveOptions(options)
+
   // text = text.trim() // REMOVED: trim() destroys relative indentation of the first line
-  if (text.includes('```')) {
+  if (resolved.fences === 'extract' && text.includes('```')) {
     const trimmedText = text.trim();
     let result: any = extractCodeBlock(trimmedText, ['json', 'yaml'])
     const lang = result?.lang
     if (lang === 'json') {
       try {
-        result = await jsonRepair(result, schema, options as any)
+        result = await jsonRepair(result, schema, jsonRepairOptionsOf(resolved))
         return result
       } catch (err) {
         // console.log('nobj json try parse error:', err)
@@ -83,35 +134,35 @@ export async function NObjParseNext(text: string, schema: any, options: NObjOpti
         // console.log('nobj yaml try parse error:', err)
       }
     }
-  } else if (isJsonObjectStr(text.trim())) {
+  } else if (resolved.pseudoJson === 'repair' && isJsonObjectStr(text.trim())) {
     try {
-      const result = await jsonRepair(text.trim(), schema, options as any)
+      const result = await jsonRepair(text.trim(), schema, jsonRepairOptionsOf(resolved))
       return result
     } catch (e) {
       // ignore
     }
   }
 
-  // 1. Preprocessing: Split into Line objects with metadata
+  // 1. Preprocessing: Split into TextLine objects with metadata
   const lines = preprocess(text);
 
   // 2. Recursive Parsing
-  const result = parseNode(lines, schema, options);
+  const result = parseNode(lines, schema, resolved);
 
   // 3. Shared value layer — the same code path the renderer uses (emptyValue, skipDirectives)
-  return adjustNObjValue(result, schema, options);
+  return adjustResolvedNObjValue(result, schema, resolved);
 }
 
 /**
- * Preprocesses raw text into an array of Line objects.
+ * Preprocesses raw text into an array of TextLine objects.
  * Filters out empty lines and identifies list markers and indentation.
  *
  * @param text - Raw input text.
- * @returns Array of Line metadata objects.
+ * @returns Array of TextLine metadata objects.
  */
-export function preprocess(text: string): Line[] {
+export function preprocess(text: string): TextLine[] {
   const rawLines = text.split(/\r?\n/);
-  const result: Line[] = [];
+  const result: TextLine[] = [];
 
   for (let i = 0; i < rawLines.length; i++) {
     const raw = rawLines[i];
@@ -144,7 +195,7 @@ export function preprocess(text: string): Line[] {
  * @param schema - Schema for this block.
  * @param options - Parser options.
  */
-function parseNode(lines: Line[], schema: any, options: NObjOptions): any {
+function parseNode(lines: TextLine[], schema: any, options: ResolvedNObjOptions): any {
   // An absent schema means "unconstrained" (D5) — the same shape as `{}`, not "hand the text back".
   if (!schema) schema = {};
   if (isSkippedProperty(schema, options)) return undefined;
@@ -171,7 +222,7 @@ function parseNode(lines: Line[], schema: any, options: NObjOptions): any {
     // block keeps its source text and the contract layer reports the type violation.
     // Inference is all-or-nothing and ordered: an object if every line carries a key,
     // else an array if every line carries a list marker, else a string.
-    if (!resolveOptions(options).isCore &&
+    if (!options.isCore &&
       (Object.keys(schema).length === 0 || schema.properties || schema.additionalProperties !== false || schema.patternProperties)) {
       const asObject = parseObject(lines, { ...schema, type: 'object' }, { ...options, _strictInference: true } as any);
       if (asObject !== undefined) return asObject;
@@ -194,23 +245,30 @@ function parseNode(lines: Line[], schema: any, options: NObjOptions): any {
  * @param schema - Object schema with properties.
  * @param options - Parser options.
  */
-function parseObject(lines: Line[], schema: any, options: NObjOptions): any {
+function parseObject(lines: TextLine[], schema: any, options: ResolvedNObjOptions): any {
   const result: any = {};
   const properties = schema.properties || {};
-  const propKeys = Object.keys(properties).filter(key => !isSkippedProperty(properties[key], options));
   const patternProperties = schema.patternProperties || {};
   const additionalProperties = schema.additionalProperties;
   const isStrict = (options as any)._strictInference;
 
-  const displayNames: string[] = [];
-  const displayNameToKey: Record<string, string> = {};
+  // Canonical key AND declared display name are both accepted (owner ruling, see keyPatternsOf).
+  const keyInfos = propertyKeyInfos(schema, options);
+  // Tier-aware name set (owner ruling): `full` compares normalized labels, `core-0.1` compares
+  // the literal canonical key only. In core an unrecognized-but-key-shaped line is an UNDECLARED
+  // key (kept, D2) - it must not be silently claimed as "a known key we chose not to bind",
+  // which is what made known labels swallow their neighbours' lines.
+  const normalizedLabels = options.keyNames === 'normalized';
+  const knownKeyNames = new Set<string>();
+  for (const i of keyInfos) {
+    if (normalizedLabels) { knownKeyNames.add(normalizeKeyName(i.key)); knownKeyNames.add(normalizeKeyName(i.displayName)); }
+    else knownKeyNames.add(i.key);
+  }
+  const isKnownKeyName = (name: string) => knownKeyNames.has(normalizedLabels ? normalizeKeyName(name) : name);
   const skippedNames: string[] = [];
 
   for (const key of Object.keys(properties)) {
     const propSchema = properties[key];
-    const displayName = propSchema.name || key;
-    displayNames.push(displayName);
-    displayNameToKey[displayName] = key;
     if (isSkippedProperty(propSchema, options)) {
       skippedNames.push(key);
       if (propSchema.name) skippedNames.push(propSchema.name);
@@ -218,20 +276,21 @@ function parseObject(lines: Line[], schema: any, options: NObjOptions): any {
   }
 
   // 1. Locate all property keys in the text
-  const keyLocations: { key: string, displayName: string, lineIndex: number, matchedStr: string, propSchema: any }[] = [];
+  const keyLocations: { key: string, displayName: string, pattern?: string, lineIndex: number, matchedStr: string, propSchema: any }[] = [];
   let baseIndent: number | null = null;
   let maxKnownLineIdx = -1;
 
   // Phase 1: Scan for known properties
   lines.forEach((line, idx) => {
-    for (const displayName of displayNames) {
-      if (isKeyMatch(line.content, displayName)) {
+    if (line.isKeyRemainder) return; // leftover text after a key is that key's value, not a key site
+    for (const info of keyInfos) {
+      const pattern = info.patterns.find(pt => keyPatternRegex(pt).test(line.content));
+      if (pattern !== undefined) {
         if (baseIndent === null) baseIndent = line.indent;
         // For known properties, we are more lenient but still prefer baseIndent
         if (baseIndent === null || line.indent === baseIndent) {
-          const key = displayNameToKey[displayName];
-          const propSchema = isSkippedProperty(properties[key], options) ? null : properties[key];
-          keyLocations.push({ key, displayName, lineIndex: idx, matchedStr: line.content, propSchema });
+          const propSchema = isSkippedProperty(properties[info.key], options) ? null : properties[info.key];
+          keyLocations.push({ key: info.key, displayName: info.displayName, pattern, lineIndex: idx, matchedStr: line.content, propSchema });
           maxKnownLineIdx = idx;
         }
         break;
@@ -247,6 +306,7 @@ function parseObject(lines: Line[], schema: any, options: NObjOptions): any {
     if (matchedIndices.has(i)) continue;
 
     const line = lines[i];
+    if (line.isKeyRemainder) continue; // same-value text, not a key site (see TextLine.isKeyRemainder)
     const match = genericRegex.exec(line.content);
     if (match) {
       const dynamicKey = match[3];
@@ -272,7 +332,7 @@ function parseObject(lines: Line[], schema: any, options: NObjOptions): any {
           } else {
             matchedSchema = null; // Boundary only
             // full profile only: dropping an undeclared key must stay auditable
-            const onDiagnostic = resolveOptions(options).onDiagnostic
+            const onDiagnostic = options.onDiagnostic
             if (onDiagnostic)
               onDiagnostic({ code: 'dropped_key', key: dynamicKey, line: (line.index ?? i) + 1 });
           }
@@ -289,7 +349,14 @@ function parseObject(lines: Line[], schema: any, options: NObjOptions): any {
       if (baseIndent === null) baseIndent = line.indent;
 
       // Directives can appear anywhere; normal dynamic properties must appear after known ones
-      if (line.indent === baseIndent && (isDirective || i > maxKnownLineIdx) && !displayNames.includes(dynamicKey) && !propKeys.includes(dynamicKey)) {
+      if (line.indent === baseIndent && (isDirective || i > maxKnownLineIdx) && !isKnownKeyName(dynamicKey)) {
+        keyLocations.push({ key: dynamicKey, displayName: dynamicKey, lineIndex: i, matchedStr: line.content, propSchema: matchedSchema });
+      } else if ((options.boundaries ?? 'declared-only') === 'any-field-line' && line.indent === baseIndent && !isDirective) {
+        // ISSUES I-11: a field-shaped line that the positional rule above refused to accept still
+        // ends the value before it. Whether the key itself survives is decided by the schema
+        // (`additionalProperties`), not here: `matchedSchema` is null exactly when undeclared keys
+        // are disallowed. Without this branch an undeclared field is glued onto the previous value,
+        // turning a recoverable "unknown key" into an unrecoverable wrong value.
         keyLocations.push({ key: dynamicKey, displayName: dynamicKey, lineIndex: i, matchedStr: line.content, propSchema: matchedSchema });
       }
     }
@@ -319,11 +386,11 @@ function parseObject(lines: Line[], schema: any, options: NObjOptions): any {
     const startLineIdx = current.lineIndex;
     const endLineIdx = next ? next.lineIndex : lines.length;
 
-    const keyLines: Line[] = [];
+    const keyLines: TextLine[] = [];
 
     // Process the line where the key was found: remove the key prefix
-    const regex = getObjectKeyRegex(current.displayName, true);
-    const content = removeMarkdown(lines[startLineIdx].content);
+    const regex = getObjectKeyRegex(current.displayName, true, current.pattern);
+    const content = removeMarkdown(lines[startLineIdx].content, markdownOptionsOf(options));
     const match = regex.exec(content);
     if (match) {
       const consumed = match[0].length;
@@ -333,7 +400,8 @@ function parseObject(lines: Line[], schema: any, options: NObjOptions): any {
           ...lines[startLineIdx],
           content: firstLineContent,
           indent: lines[startLineIdx].indent + consumed,
-          isListItem: isListItem(firstLineContent)
+          isListItem: isListItem(firstLineContent),
+          isKeyRemainder: true,
         });
       }
     }
@@ -365,7 +433,7 @@ function parseObject(lines: Line[], schema: any, options: NObjOptions): any {
  * @param schema - Array schema with items definition.
  * @param options - Parser options.
  */
-function parseArray(lines: Line[], schema: any, options: NObjOptions): any {
+function parseArray(lines: TextLine[], schema: any, options: ResolvedNObjOptions): any {
   const text = joinLines(lines);
   if (/^\[\s*\]($|\r?\n)/.test(text)) return [];
 
@@ -413,8 +481,8 @@ function parseArray(lines: Line[], schema: any, options: NObjOptions): any {
   }
 
   if (isMarked) {
-    const items: Line[][] = [];
-    let currentItemLines: Line[] = [];
+    const items: TextLine[][] = [];
+    let currentItemLines: TextLine[] = [];
     let baseIndent: number | null = null;
     // how many items came from an actual marker line (as opposed to continuation text)
     let markedItems = 0;
@@ -493,7 +561,7 @@ function parseArray(lines: Line[], schema: any, options: NObjOptions): any {
 
   // Fallback: Comma-separated strings/numbers — full profile only; core-0.1 never
   // guesses element boundaries (see conformance/OPEN-QUESTIONS.md, D1)
-  if (!resolveOptions(options).isCore && itemSchema && (itemSchema.type === 'string' || itemSchema.type === 'number' || itemSchema.type === 'integer')) {
+  if (!options.isCore && itemSchema && (itemSchema.type === 'string' || itemSchema.type === 'number' || itemSchema.type === 'integer')) {
     let text = joinLines(lines);
     if (text[0] === '[' && text[text.length - 1] === ']') {
       text = text.slice(1, -1);
@@ -510,7 +578,7 @@ function parseArray(lines: Line[], schema: any, options: NObjOptions): any {
   // core-0.1: with no explicit list marker there is no element boundary to read,
   // and guessing one is not core semantics — return the block as a single value and
   // let the contract layer report the type mismatch (conformance/OPEN-QUESTIONS.md, D1)
-  if (resolveOptions(options).isCore)
+  if (options.isCore)
     return parsePrimitive(lines, itemSchema ?? {}, options);
 
   // Default: Parse the whole block as one item
@@ -540,19 +608,17 @@ function isListItem(text: string): boolean {
  * Handles lists where objects are repeated without explicit markdown list markers.
  * It identifies boundaries by looking for repeated property keys.
  */
-function parseImplicitList(lines: Line[], itemSchema: any, options: NObjOptions): any[] {
+function parseImplicitList(lines: TextLine[], itemSchema: any, options: ResolvedNObjOptions): any[] {
   const result: any[] = [];
-  let currentItemLines: Line[] = [];
-  const properties = itemSchema.properties || {};
-  const keys = Object.keys(properties).filter(key => !isSkippedProperty(properties[key], options));
+  let currentItemLines: TextLine[] = [];
+  const itemKeyInfos = propertyKeyInfos(itemSchema, options, { skipSkipped: true });
   const seenKeys = new Set<string>();
 
   for (const line of lines) {
     let matchedKey: string | null = null;
-    for (const key of keys) {
-      const displayName = properties[key].name || key;
-      if (isKeyMatch(line.content, displayName)) {
-        matchedKey = key;
+    for (const info of itemKeyInfos) {
+      if (isKeyMatch(line.content, info.patterns)) {
+        matchedKey = info.key;
         break;
       }
     }
@@ -581,7 +647,7 @@ function parseImplicitList(lines: Line[], itemSchema: any, options: NObjOptions)
  * Parses primitive values (string, number, boolean) from lines.
  * Cleans markdown noise, handles basic type conversion, and unescapes characters.
  */
-function parsePrimitive(lines: Line[], schema: any, options: NObjOptions): any {
+function parsePrimitive(lines: TextLine[], schema: any, options: ResolvedNObjOptions): any {
   if (Array.isArray(schema.type) && schema.type.length) {
     // 构造anyOf类型数组 to parseOneOf
     return parseOneOf(lines, schema.type.map((type: any) => ({ ...schema, type })), options);
@@ -590,7 +656,7 @@ function parsePrimitive(lines: Line[], schema: any, options: NObjOptions): any {
   let text = joinLines(lines);
 
   // Clean markdown noise (bold, italics, etc.)
-  text = removeMarkdown(text);
+  text = removeMarkdown(text, markdownOptionsOf(options));
 
   text = text.trim();
 
@@ -603,6 +669,13 @@ function parsePrimitive(lines: Line[], schema: any, options: NObjOptions): any {
   if ((text.startsWith('"') && text.endsWith('"')) || (text.startsWith("'") && text.endsWith("'"))) {
     text = text.slice(1, -1);
   }
+
+  // Type interpretation may unwrap emphasis: `Count: **42**` under `type: integer` is the number 42.
+  // A declared `string` (or no declared type at all) never gets this - inside a string, emphasis is
+  // content (see `markdown.ts` and ISSUES I-18).
+  const declared = declaredTypes(schema);
+  if (declared.length && !declared.includes('string'))
+    text = text.replace(/^(?:\*|_){1,3}([\s\S]+?)(?:\*|_){1,3}$/, '$1').trim();
 
   // Re-strip in case markers were inside quotes or vice-versa
   text = text.replace(leadNoise, '').replace(trailNoise, '').trim();
@@ -623,13 +696,13 @@ function parsePrimitive(lines: Line[], schema: any, options: NObjOptions): any {
   }
 
   if (schema.type === 'boolean') {
-    if (isTrueWord(lower, resolveOptions(options).isCore)) return true;
-    if (isFalseWord(lower, resolveOptions(options).isCore)) return false;
+    if (isTrueWord(lower, options.isCore)) return true;
+    if (isFalseWord(lower, options.isCore)) return false;
     return text;
   }
 
   // Automatic type inference when type is not specified — `full` only (D5).
-  if (!schema.type && !resolveOptions(options).isCore) {
+  if (!schema.type && !options.isCore) {
     if (lower === 'null' || lower === 'none' || lower === 'nil') return null;
     if (isTrueWord(lower, false)) return true;
     if (isFalseWord(lower, false)) return false;
@@ -648,14 +721,14 @@ function parsePrimitive(lines: Line[], schema: any, options: NObjOptions): any {
 }
 
 /** Joins content of lines with newlines and trims. */
-function joinLines(lines: Line[]): string {
+function joinLines(lines: TextLine[]): string {
   return lines.map(l => l.content).join('\n').trim();
 }
 
 /**
  * Checks if a block of text starts with a skip directive.
  */
-function isDirectiveLine(text: string, options: NObjOptions): boolean {
+function isDirectiveLine(text: string, options: ResolvedNObjOptions): boolean {
   const match = getGenericKeyRegex().exec(text);
   if (!match) return false;
   const dynamicKey = match[3];
@@ -664,124 +737,6 @@ function isDirectiveLine(text: string, options: NObjOptions): boolean {
 }
 
 // --- Helpers ---
-
-const space = '[ \t]';
-
-/**
- * Generates a regex to match a property key in the text.
- * Handles various prefixes (markdown headers, list markers) and colon variations.
- *
- * @param key - The property key to match.
- * @param forRemoval - If true, the regex will include trailing spaces for easier replacement.
- */
-export function getObjectKeyRegex(key: string, forRemoval: boolean = false): RegExp {
-  const escapedKey = key.replace(/[.*+?^${}()|[\\]/g, '\\$&');
-  const prefix = `^${space}*(?:#+${space}+|[\-*]${space}+|\d+[.]${space}+)?`;
-
-  // Matches the key with optional bolding asterisks or quotes
-  const keyPart = `([*]*)(['"]?)${escapedKey}\\2`;
-
-  // Matches optional parenthetical annotation after the key
-  // Supports paired: () （） [] 【】
-  const annotationPart = `(?:${space}*(?:\\([^)]*\\)|（[^）]*）|\\[[^\\]]*\\]|【[^】]*】))?`;
-
-  // Matches the colon, allowing it to be inside or outside the bolding
-  const endPart = `(?:\\1${space}*[:：]|${space}*[:：]${space}*\\1|[:：])`;
-
-  const suffix = forRemoval ? `${space}*` : '';
-
-  return new RegExp(prefix + keyPart + annotationPart + endPart + suffix, 'i');
-}
-
-/**
- * Generates a generic regex to match any potential property key.
- * Used for additionalProperties and patternProperties.
- *
- * @param forRemoval - If true, the regex will include trailing spaces.
- * @param maxKeyLength - Maximum allowed length for the key name.
- */
-export function getGenericKeyRegex(forRemoval: boolean = false, maxKeyLength: number = 64): RegExp {
-  const prefix = `^${space}*(?:#+${space}+|[\\-*]${space}+|\\d+[.]${space}+)?`;
-  // Use non-greedy match for the key name to allow endPart to capture trailing markers (\1)
-  const keyPart = `([*]*)(['"]?)([^\\s:：\\n]{1,${maxKeyLength}}?)\\2`;
-  const annotationPart = `(?:${space}*(?:\\([^)]*\\)|（[^）]*）|\\[[^\\]]*\\]|【[^】]*】))?`;
-  const endPart = `(?:\\1${space}*[:：]|${space}*[:：]${space}*\\1|[:：])`;
-  const suffix = forRemoval ? `${space}*` : '';
-
-  return new RegExp(prefix + keyPart + annotationPart + endPart + suffix, 'i');
-}
-
-/** Returns true if the line content matches the given key. */
-export function isKeyMatch(lineContent: string, key: string): boolean {
-  const regex = getObjectKeyRegex(key);
-  return regex.test(lineContent);
-}
-
-/** Removes the key prefix from the line content. */
-export function removeKey(lineContent: string, key: string): string {
-  const regex = getObjectKeyRegex(key, true);
-  return lineContent.replace(regex, '').trim();
-}
-
-/**
- * Removes markdown formatting like bold/italic markers in a conservative way.
- * It protects lines starting with @ and only removes markers that wrap the entire
- * line or serve as a labeled prefix (e.g., **Note**:).
- * It preserves leading indentation for each line.
- */
-export function removeMarkdown(text: string): string {
-  if (!text) return text;
-
-  // 1. Split into lines to process each individually
-  const lines = text.split(/\r?\n/);
-
-  // 2. Process each line
-  let isInCodeBlock = false;
-  let lang: string | undefined;
-  const processed = lines.map(line => {
-    const trimmed = line.trim();
-
-    // Skip standalone markdown code block markers
-    if (trimmed.startsWith('```')) {
-      isInCodeBlock = !isInCodeBlock;
-      if (isInCodeBlock) {
-        lang = trimmed.slice(3);
-
-        // 当代码块是文本或json时，就可以移除代码块标识
-        if (!lang || lang === 'json') { line = null as any }
-      } else {
-        if (!lang || lang === 'json') { line = null as any }
-        lang = undefined;
-      }
-    }
-    // 只跳过代码块，不包括json和文本块
-    if ((isInCodeBlock && lang && lang !== 'json') || !line) { return line }
-
-    // Protect @ commands: if line starts with @ (ignoring indent), keep original line
-    if (trimmed.startsWith('@')) {
-      return line;
-    }
-
-    // Conservative Markdown removal for this line:
-    // Matches: [indent][marker][content][marker][optional spaces][optional colon][optional spaces][rest]
-    // /^(\s*)([*_]{1,3})(.*?)\2?\s*([:：])(\s*)(.*?)(?:\2\s*)?$/
-    return line.replace(/^(\s*)([*_]{1,3})(.*?)\2\s*([:：])?(\s*)(.*)$/, (match, indent, marker, content, colon, postColonSpace, rest) => {
-      // Unwrap if there's a colon (prefix style) or if nothing substantial remains (entirely wrapped)
-      if (colon || !rest.trim()) {
-        match = `${indent}${content}${colon || ''}${postColonSpace}${rest}`;
-      }
-      return match;
-    });
-  }).filter(l => l !== null) as string[];
-
-  // 3. Remove only leading and trailing empty lines to keep indentation of content lines
-  let start = 0;
-  while (start < processed.length && !processed[start].trim()) start++;
-  let end = processed.length - 1;
-  while (end >= start && !processed[end].trim()) end--;
-
-  return processed.slice(start, end + 1).join('\n');
-}
 
 /**
  * Speculative parsing for oneOf/anyOf schemas.
@@ -792,8 +747,8 @@ export function removeMarkdown(text: string): string {
  * - Array list markers.
  * - Primitive type compatibility (integer, number, boolean).
  */
-function parseOneOf(lines: Line[], candidates: any[], options: NObjOptions): any {
-  const text = removeMarkdown(joinLines(lines)).toLowerCase();
+function parseOneOf(lines: TextLine[], candidates: any[], options: ResolvedNObjOptions): any {
+  const text = removeMarkdown(joinLines(lines), markdownOptionsOf(options)).toLowerCase();
   if (text === 'null' || text === 'none' || text === 'nil') {
     const nullSchema = candidates.find(s => s.type === 'null' && !isSkippedProperty(s, options));
     if (nullSchema) return null;
@@ -803,11 +758,8 @@ function parseOneOf(lines: Line[], candidates: any[], options: NObjOptions): any
     if (isSkippedProperty(schema, options)) continue;
 
     if (schema.type === 'object' && schema.properties) {
-      const keys = Object.keys(schema.properties).filter(k => !isSkippedProperty(schema.properties[k], options));
-      const hasKey = lines.some(l => keys.some(k => {
-        const displayName = schema.properties[k].name || k;
-        return isKeyMatch(l.content, displayName);
-      }));
+      const infos = propertyKeyInfos(schema, options, { skipSkipped: true });
+      const hasKey = lines.some(l => infos.some(i => isKeyMatch(l.content, i.patterns)));
       if (hasKey) return parseNode(lines, schema, options);
     }
     if (schema.type === 'array') {

@@ -21,13 +21,15 @@ describe('NObjParseNext with name enhancement', () => {
     });
   });
 
-  it('should NOT parse property using its original key when name is defined (Strict Replacement)', async () => {
-    // essence has name 'result', so 'essence' in text should not match
+  it('should parse property using its original key as well as its name (alias, owner ruling 2026-11-08)', async () => {
+    // Previous behaviour was "Strict Replacement": declaring `name` disabled the canonical key,
+    // and the unmatched `essence:` line was then absorbed into the previous value - the worst
+    // outcome (value corruption, not just a missing field).
+    // Model output must not be presupposed, so the canonical key and the display name are aliases.
     const text = "* essence: hello\n* author: riceball";
     const result = await NObjParseNext(text, schema);
-    // essence should be missing because it didn't match 'result'
-    // and additionalProperties is false
     expect(result).toEqual({
+      essence: 'hello',
       author: 'riceball'
     });
   });

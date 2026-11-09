@@ -32,7 +32,15 @@ const SKIP = Symbol('nobj.skip')
  * @param options - The shared NObj options (`emptyValue`, `skipDirectives`, `profile`).
  */
 export function adjustNObjValue(value: any, schema?: JSONSchemaLike, options: NObjOptions = {}): any {
-  const resolved = adjustValue(value, schema, resolveOptions(options))
+  return adjustResolvedNObjValue(value, schema, resolveOptions(options))
+}
+
+/**
+ * Same as {@link adjustNObjValue}, for callers that resolved their options once at their own entry
+ * point (the parser does this) rather than re-deriving defaults at every layer.
+ */
+export function adjustResolvedNObjValue(value: any, schema: JSONSchemaLike | undefined, options: ResolvedNObjOptions): any {
+  const resolved = adjustValue(value, schema, options)
   return resolved === SKIP ? undefined : resolved
 }
 

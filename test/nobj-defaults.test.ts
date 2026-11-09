@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: Apache-2.0
+import { describe, expect, it } from 'vitest';
+import { resolveOptions } from '../src/options';
+import { NObjParseNext } from '../src/nobj-parse';
+import { stringifyNObj } from '../src/nobj-stringify';
+
+/**
+ * The default option set IS the production configuration, so it is pinned here as one object
+ * instead of being re-derived at every layer. `NObjParseNext(text, schema)` with no options must
+ * behave exactly as this table says; `core-0.1` is always opt-in.
+ */
+describe('production defaults (ISSUES I-20)', () => {
+  it('one resolution fills every switch', () => {
+    expect(resolveOptions()).toEqual({
+      profile: 'full',
+      isCore: false,
+      emptyValue: 'drop',
+      skipDirectives: ['$source'],
+      fillMissing: false,
+      keyNames: 'normalized',
+      boundaries: 'declared-only',
+      fences: 'extract',
+      emphasis: 'unwrap-lines',
+      pseudoJson: 'repair',
+    });
+  });
+
+  it('core-0.1 opts out of every model-output tolerance by default (ISSUES I-21, ruling A)', () => {
+    expect(resolveOptions({ profile: 'core-0.1' })).toEqual({
+      profile: 'core-0.1',
+      isCore: true,
+      emptyValue: 'drop',
+      skipDirectives: ['$source'],
+      fillMissing: false,
+      keyNames: 'literal',
+      boundaries: 'declared-only',
+      fences: 'off',
+      emphasis: 'keep',
+      pseudoJson: 'off',
+    });
+  });
+
+  it('resolving is idempotent, so resolving at the entry point cannot change downstream behaviour', () => {
+    expect(resolveOptions(resolveOptions())).toEqual(resolveOptions());
+    expect(resolveOptions(resolveOptions({ profile: 'core-0.1', fences: 'off' })))
+      .toEqual(resolveOptions({ profile: 'core-0.1', fences: 'off' }));
+  });
+
+  it('profile defaults to full, and full is what the no-options call gets', async () => {
+    const schema = { type: 'object', properties: { official_language: { type: 'string', name: 'Official language' } } };
+    // display-name binding, fence tolerance, JSON tolerance, emphasis kept: all without options
+    expect(await NObjParseNext('**Official language**: Italian', schema))
+      .toEqual({ official_language: 'Italian' });
+    expect(await NObjParseNext('```france\nofficial_language: Italian\n```', schema))
+      .toEqual({ official_language: 'Italian' });
+    expect(await NObjParseNext('{ "official_language": "Italian" }', schema))
+      .toEqual({ official_language: 'Italian' });
+    expect(await NObjParseNext('note: about **68 million** people', { type: 'object', properties: { note: { type: 'string' } } }))
+      .toEqual({ note: 'about **68 million** people' });
+  });
+
+  it('core-0.1 is opt-in and narrows exactly the switches it claims to', async () => {
+    const schema = { type: 'object', properties: { official_language: { type: 'string', name: 'Official language' } } };
+    const core = { profile: 'core-0.1' as const };
+    // literal key matching only: the display label is not bound
+    expect(await NObjParseNext('Official language: Italian', schema, core))
+      .toEqual({ 'Official language': 'Italian' });
+    expect(stringifyNObj({ official_language: 'Italian' }, schema, core))
+      .toBe('official_language: Italian');
+    expect(stringifyNObj({ official_language: 'Italian' }, schema))
+      .toBe('Official language: Italian');
+    // the model-output tolerances are off in core: a fence and JSON-looking text are text
+    expect(await NObjParseNext('```france\nofficial_language: Italian\n```', schema, core))
+      .not.toEqual({ official_language: 'Italian' });
+    expect(await NObjParseNext('{ "official_language": "Italian" }', schema, core)).toEqual({});
+  });
+});

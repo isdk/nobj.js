@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: Apache-2.0
+/**
+ * What counts as a key (ISSUES I-14, owner ruling 2026-11-08).
+ *
+ * Two independently written implementations diverged on `Official language: Italian`: the reference
+ * parser rejected it (its key body forbade spaces), the Python one accepted it. The spec never said
+ * what a key is, so "is this line a field or more prose?" was decided per implementation.
+ *
+ * The rule (owner's wording, in code):
+ *   - the key starts the line (after optional indent and an NObj member prefix);
+ *   - before the colon there is a label, not a space and not punctuation: a letter/digit (any script)
+ *     then letters/digits/`_`/`-`, with at most two internal spaces (multi-word display names like
+ *     `Official language` are keys, prose sentences are not);
+ *   - the colon is followed by at least one space and content, or ends the line (empty value);
+ *   - a pure number (`14`, `3.14`) is never a key, and a candidate containing `://` is not a key.
+ *
+ * Measured on real model replies (`bench/nobj-parser/keyshape.py`, 2076 lines): recall 87.3% vs 51.9%
+ * for the old no-space grammar, and 0 prose misfires over the 205 lines of the conformance corpus.
+ *
+ * Two colon shapes on purpose, and they are NOT the same question:
+ *   - `DECLARED_KEY_COLON_PATTERN` is used when the key is already known from the schema: nothing is guessed, the
+ *     only thing at stake is where the closing emphasis marker sits (`**Theme:** value` and
+ *     `**Theme**: value` are both fine). Consequence, pinned as conformance cases `fl-002`/`fl-003`:
+ *     `Capital:Berlin` and `Capital : Berlin` still bind to a declared `Capital`.
+ *   - `DISCOVERED_KEY_COLON_PATTERN` is used to DISCOVER a key that the schema does not declare. There the
+ *     spacing rule is what separates a field from prose, so it is strict: an ASCII colon needs a
+ *     space before the value, the full-width colon needs none (Chinese is written `首都：柏林`).
+ *     Whether an undeclared key is retained at all is decided by the schema and by the
+ *     `boundaries` / `additionalProperties` options, not here.
+ */
+
+/** A single horizontal whitespace character in a text line (indent, separation). */
+export const SPACE_PATTERN = '[ \t]';
+const space = SPACE_PATTERN;
+
+/** Regex back-reference to the closing emphasis marker opened by `([*]*)` in a key pattern. */
+const EMPHASIS_CLOSING_BACKREF = '\\1';
+
+/** Colon forms accepted when the key is already known (emphasis marker placement only). */
+export const DECLARED_KEY_COLON_PATTERN = `(?:${EMPHASIS_CLOSING_BACKREF}${space}*[:：]|${space}*[:：]${space}*${EMPHASIS_CLOSING_BACKREF}|[:：])`;
+
+/**
+ * Colon shape required to DISCOVER a key. The label sits on the colon. After an ASCII colon a space
+ * is required before the value; the full-width colon needs none. A matcher must never eat the first
+ * character of the value, hence the forms end at the colon plus its trailing space.
+ */
+export const DISCOVERED_KEY_COLON_PATTERN =
+  `(?:${EMPHASIS_CLOSING_BACKREF}:${space}+|${EMPHASIS_CLOSING_BACKREF}:${space}*$|${EMPHASIS_CLOSING_BACKREF}：${space}*|${EMPHASIS_CLOSING_BACKREF}：${space}*$)`;
+
+// `$` is allowed at the start so contract directives (`$source`) are keys like any other label.
+const LABEL_WORD_PATTERN = '[\\p{L}\\p{N}$][\\p{L}\\p{N}_\\-]{0,58}';
+/** A label: 1-3 words separated by single spaces. */
+export const FIELD_LABEL_PATTERN = `${LABEL_WORD_PATTERN}(?: ${LABEL_WORD_PATTERN}){0,2}`;
+/** NObj/Markdown member prefixes a key may sit behind: `## `, `- `, `* `, `1. `. */
+export const MEMBER_PREFIX_PATTERN = `${space}*(?:#+${space}+|[\\-*]${space}+|\\d+[.]${space}+)?`;
+/** Parenthetical annotation tolerated after a label: `(city)`, `（城市）`, `[x]`, `【x】`. */
+export const KEY_ANNOTATION_PATTERN =
+  `(?:${space}*(?:\\([^)]*\\)|（[^）]*）|\\[[^\\]]*\\]|【[^】]*】))?`;
+const NUMERIC_ONLY_LABEL = /^[\d.,]+$/;
+
+/** The longest label accepted as a key name. Longer text is prose, not a name. */
+export const MAX_FIELD_LABEL_LENGTH = 64;
+
+/** The key of a key-shaped line, or null when the line is not key-shaped. */
+export function fieldLabelOfLine(lineContent: string, maxKeyLength: number = MAX_FIELD_LABEL_LENGTH): string | null {
+  const rx = new RegExp(
+    `^${space}*${MEMBER_PREFIX_PATTERN}[*]*['"]?(${FIELD_LABEL_PATTERN})['"]?[*]*` +
+    `${KEY_ANNOTATION_PATTERN}` +
+    `(?::${space}+(?=\\S)|:${space}*$|：${space}*(?=\\S)|：${space}*$)`, 'iu');
+  const m = rx.exec(lineContent);
+  if (!m) return null;
+  const key = m[1].trim();
+  if (!key || key.length > maxKeyLength || NUMERIC_ONLY_LABEL.test(key) || key.includes('://')) return null;
+  return key;
+}
+
+/** True when the line reads as a field (see {@link fieldLabelOfLine}). */
+export function lineLooksLikeField(lineContent: string): boolean {
+  return fieldLabelOfLine(lineContent) !== null;
+}
+
+/**
+ * Regex matching ANY key-shaped line, used to discover undeclared keys
+ * (`additionalProperties`, boundary detection). See {@link DISCOVERED_KEY_COLON_PATTERN} for why this colon
+ * rule is stricter than the one used for declared keys.
+ *
+ * @param forRemoval - if true, includes trailing spaces so the match can be removed.
+ */
+export function getGenericKeyRegex(forRemoval: boolean = false): RegExp {
+  const prefix = `^${space}*${MEMBER_PREFIX_PATTERN}`;
+  const keyPart = `([*]*)(['"]?)(${FIELD_LABEL_PATTERN})\\2`;
+  // The colon must be followed by content (or end the line): that is what separates a field
+  // label from a colon inside prose (`see the note: it says ...` still reads as prose here,
+  // because the label would have to be <= 3 words).
+  const endPart = DISCOVERED_KEY_COLON_PATTERN;
+  const suffix = forRemoval ? `${space}*` : '';
+  return new RegExp(prefix + keyPart + KEY_ANNOTATION_PATTERN + endPart + suffix, 'iu');
+}
