@@ -32,6 +32,7 @@ fid%（解析后的 Note 完全等于 gold）摘要：
 
 因此当前能站住的只有方向性判断：**≤1B 时提示文本是首要失败通道，写法约定是次要的**；
 `oneline`（不许折行）在 2B 上最稳（88），加 worked example 一律变差（88→13）。
+
 # bench/model-write — 写侧 reader 基准
 
 > 读侧基准（`../model-read`）已经证明：模型**读了记录再答题**时，宽容 reader 只能多救回 **0–3 pp**
@@ -47,7 +48,7 @@ fid%（解析后的 Note 完全等于 gold）摘要：
 现在默认只跑该版本定义过的写法，显式要一个未定义的写法会直接报错，`DUMP=1` 还会打印被跳过的写法。
 **同一写法换一版措辞能把一格从 97.2 打到 11.1**——所以任何引用数字都必须带 `PROMPT=`。
 
-`n = 12` 条有意义语料（遗产步道站点 +  invented 告示句，只能逐字抄）× 3 个引号类别（只含 `'` / 只含 `"` / 两者都含）× 4 种写法 = 144 次调用/模型。
+`n = 12` 条有意义语料（遗产步道站点 + invented 告示句，只能逐字抄）× 3 个引号类别（只含 `'` / 只含 `"` / 两者都含）× 4 种写法 = 144 次调用/模型。
 写法 `dq`=双引号+转义、`flip`=按内容换引号种类（禁转义）、`indent`=冒号后空、下一行缩进两格、`oneline`=同行不加引号。
 评分在**解析后的值**上算（`full` 默认），`RESCORE=<file> npx tsx bench/model-write/long-value-quoting.mts` 只重算指标不重跑模型，`DUMP=1` 打印提示词。
 
@@ -65,9 +66,11 @@ fid%（解析后的 Note 完全等于 gold）摘要：
 
 v5 的 2B 明细：`indent`/`oneline` 都是 fid 97.2、`missing` 0；`dq` `missing` 72.2、转义 2.06 次/条；`flip` `missing` 88.9。
 原因不是模型没写引号，而是它把**整行**包进一对引号：
+
 ```
 "Notice text: \"The volunteers rebuilt the blacksmith's forge behind the mill.\""
 ```
+
 NObj 对这种整行引号的字段行返回 `{}`（一个字段都没有）——**I-23**。
 **裁决（2026-11-09）：这不是 reader 缺陷。** 引号内的内容就是字符串，reader 不能把引号里的东西
 换成别的类型（"顾头不顾腚"）。修的是提示词：v7 用后训练常见形状 + 数据放最前，
@@ -84,12 +87,14 @@ Python core 原先会把 `"Notice text: value"` 认成键（值里还留孤立�
 ## P4 提示结构因子：块顺序 / 缩进单位 / 逐字模板（`PROMPT=` + `FORMS=`，2026-11-09）
 
 一次跑完（每格 n=36：3 引号类 × 12 语料）：
+
 ```
 PROMPT=v7  FORMS=indent,indent4,indentT MODEL=MiniCPM5-1B-Q4_K_M OUT=bench/model-write/out/quote-indent-1b.jsonl npx tsx bench/model-write/long-value-quoting.mts
 PROMPT=v7r FORMS=indent                 MODEL=MiniCPM5-1B-Q4_K_M OUT=bench/model-write/out/quote-v7r-1b.jsonl    ...
 PROMPT=v8  FORMS=oneline,indent,jsonish MODEL=MiniCPM5-1B-Q4_K_M OUT=bench/model-write/out/quote-v8-1b.jsonl     ...
 （2B 同三条，把 MODEL 换成 Qwen3.5-2B-Q4_K_M）
 ```
+
 fid%：
 
 | 因子 | 臂 | 1B | 2B |
@@ -104,6 +109,7 @@ fid%：
 | | jsonish | 61.1 | 100.0 |
 
 机制（都从 raw 里读出来的，不是猜的）：
+
 - **缩进单位失败=模型复现不出来**：要求 4 空格或 tab 时，模型多半写成**零缩进**（1B 17/36、15/36 字段丢失；2B 36% 丢失），续写标记消失 → 字段没了。两格缩进是两侧都稳的协议默认。
 - **块顺序是双向的**：1B 在"形状放最后"才听话（91.7 vs 0.0，它只回显数据、还把冒号写成 `::`）；2B 反过来，形状先面对 indent 更好（97.2），但对 `jsonish` 从 100.0 崩到 5.6。**没有普适顺序，只有 (模型档位 × 写法 × 顺序) 的交互**，单靠顺序就能差出 94 pp。
 - **逐字模板给出 reader 的天花板**：2B 三臂全 100.0 —— 只要模型输出与目标一致，reader 对 `"Key": "value"`、引号包裹、`\"` 转义都能精确还原，之前所有损失都是**遵从度**损失。1B 连照抄都不稳（22.2–80.6），且它会把 `"Notice text":` 的标签引号**自己抹掉**写成 `Notice text: "..."`（0/36 逐字匹配）——模型会把形状往自己的后训练习惯归一化，这正是"提示要贴着模型习惯写"的证据。
@@ -114,6 +120,7 @@ fid%：
 ```
 npx tsx bench/model-write/probes/json-channel-coercion.mts bench/model-write/out/writer-1b.jsonl
 ```
+
 64 行里 **40 行走 JSON 通道**（```json 围栏或以 `{` 开头）。对同一批 body 只换 json-repair 参数：
 
 | 参数 | 精确字段 | 造出的键 | 备注 |
@@ -132,6 +139,7 @@ npx tsx bench/model-write/probes/json-channel-coercion.mts bench/model-write/out
 ```
 npx tsx bench/model-write/probes/reader-option-ablation.mts bench/model-write/out/writer-1b.jsonl
 ```
+
 同一批 64 行模型输出、同一个评分器（`field-score.mts` 是唯一实现），每次只改一个开关。输出头部打印
 `dependency: @isdk/json-repair <版本> + entry mtime`，因为**这张表曾经被依赖 bug 完全翻错**：
 
@@ -177,7 +185,7 @@ npx tsx bench/model-write/probes/reader-option-ablation.mts bench/model-write/ou
 1. **`nobj` 无 schema 行全 0 不是缺陷，是语义**（见 `conformance/ISSUES.md` I-7 的裁决）：
    没有契约就没有字段，返回文本是正确行为。生产路径是 `nobj_schema`，它在 freeform/plain 上打满 100.0，
    与最naïve正则并列，说明**显示名键（含空格）在契约声明时完全可用**。
-2. 模型的自然输出**系统性打破严格 parser**：```` ```france ```` 围栏标签、`- key: value` 序列、
+2. 模型的自然输出**系统性打破严格 parser**：` ```france ` 围栏标签、`- key: value` 序列、
    长值换行到下一行、**甚至整批丢掉键名只留值**（hazard/nobj 臂：`finish=stop`，165 字符，键全没了）。
    `json_strict` 在 json 臂上也是 0——模型被后期训练成"输出 JSON"，但它输出的**不是合法 JSON**。
    这正是 NObj 里 ```/伪 JSON fastpath 存在的原因（`src/nobj-parse.ts:67`、`~745`）。

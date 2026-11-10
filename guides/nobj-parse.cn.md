@@ -46,19 +46,19 @@
 **A. 基础分隔符与正则**
 
 ```typescript
-const text = "item1; item2 | item3";
+const text = 'item1; item2 | item3'
 const schema = {
   type: 'array',
   'x-sep': /[;|]/,
-  items: { type: 'string' }
-};
+  items: { type: 'string' },
+}
 // 结果: ["item1", "item2", "item3"]
 ```
 
 **B. 单行多属性对象数组**
 
 ```typescript
-const text = "name: Alice, age: 30 | name: Bob, age: 25";
+const text = 'name: Alice, age: 30 | name: Bob, age: 25'
 const schema = {
   type: 'array',
   'x-sep': '|',
@@ -66,22 +66,22 @@ const schema = {
     type: 'object',
     properties: {
       name: { type: 'string' },
-      age: { type: 'number' }
-    }
-  }
-};
+      age: { type: 'number' },
+    },
+  },
+}
 // 结果: [{ name: 'Alice', age: 30 }, { name: 'Bob', age: 25 }]
 ```
 
 **C. 嵌套保护与转义**
 
 ```typescript
-const text = "item1\\;stillItem1; (item2-a; item2-b); [item3-a; item3-b]";
+const text = 'item1\\;stillItem1; (item2-a; item2-b); [item3-a; item3-b]'
 const schema = {
   type: 'array',
   'x-sep': ';',
-  items: { type: 'string' }
-};
+  items: { type: 'string' },
+}
 // 结果: ["item1;stillItem1", "(item2-a; item2-b)", "item3-a; item3-b"]
 // 注意: () 会被保留，而 [] 根据 nobj 的清洗规则会被视为噪声剥离。
 ```
@@ -94,47 +94,47 @@ const schema = {
 const text = `
 **Name**: Alice
 **Age**: 30
-`;
+`
 
 const schema = {
   type: 'object',
   properties: {
     Name: { type: 'string' },
-    Age: { type: 'integer' }
-  }
-};
+    Age: { type: 'integer' },
+  },
+}
 
-const result = NObjParseNext(text, schema);
+const result = NObjParseNext(text, schema)
 // { Name: 'Alice', Age: 30 }
 ```
 
 ### 2. 动态属性与自动推断 (Strict Inference)
 
 ```typescript
-const schema = { additionalProperties: true };
+const schema = { additionalProperties: true }
 
 // 场景 A: 全是键值对 -> 推断为对象
-const textA = "key1: v1\nkey2: v2";
-NObjParseNext(textA, schema); // { key1: 'v1', key2: 'v2' }
+const textA = 'key1: v1\nkey2: v2'
+NObjParseNext(textA, schema) // { key1: 'v1', key2: 'v2' }
 
 // 场景 B: 包含非键值行 -> 退回到字符串
-const textB = "key1: v1\nNot a key\nkey2: v2";
-NObjParseNext(textB, schema); // "key1: v1\nNot a key\nkey2: v2"
+const textB = 'key1: v1\nNot a key\nkey2: v2'
+NObjParseNext(textB, schema) // "key1: v1\nNot a key\nkey2: v2"
 ```
 
 ### 3. 行内逗号分隔列表
 
 ```typescript
-const text = "Tags: coding, typescript, ai";
+const text = 'Tags: coding, typescript, ai'
 
 const schema = {
   type: 'object',
   properties: {
-    Tags: { type: 'array', items: { type: 'string' } }
-  }
-};
+    Tags: { type: 'array', items: { type: 'string' } },
+  },
+}
 
-const result = NObjParseNext(text, schema);
+const result = NObjParseNext(text, schema)
 // { Tags: ['coding', 'typescript', 'ai'] }
 ```
 
@@ -149,7 +149,7 @@ Value: Alpha
 
 ID: 2
 Value: Beta
-`;
+`
 
 const schema = {
   type: 'array',
@@ -157,10 +157,10 @@ const schema = {
     type: 'object',
     properties: {
       ID: { type: 'integer' },
-      Value: { type: 'string' }
-    }
-  }
-};
+      Value: { type: 'string' },
+    },
+  },
+}
 // [ { ID: 1, Value: 'Alpha' }, { ID: 2, Value: 'Beta' } ]
 ```
 
@@ -173,17 +173,17 @@ Matrix:
     - a2
   - - b1
     - b2
-`;
+`
 
 const schema = {
   type: 'object',
   properties: {
     Matrix: {
       type: 'array',
-      items: { type: 'array', items: { type: 'string' } }
-    }
-  }
-};
+      items: { type: 'array', items: { type: 'string' } },
+    },
+  },
+}
 // { Matrix: [ ['a1', 'a2'], ['b1', 'b2'] ] }
 ```
 
@@ -196,7 +196,7 @@ const text = `
 Result:
   Error: FileNotFound
   Code: 404
-`;
+`
 
 const schema = {
   type: 'object',
@@ -208,13 +208,13 @@ const schema = {
           type: 'object',
           properties: {
             Error: { type: 'string' },
-            Code: { type: 'integer' }
-          }
-        }
-      ]
-    }
-  }
-};
+            Code: { type: 'integer' },
+          },
+        },
+      ],
+    },
+  },
+}
 // { Result: { Error: 'FileNotFound', Code: 404 } }
 ```
 
@@ -228,15 +228,15 @@ Description: This is a
   multi-line string
   that belongs to Description.
 Status: Active
-`;
+`
 
 const schema = {
   type: 'object',
   properties: {
     Description: { type: 'string' },
-    Status: { type: 'string' }
-  }
-};
+    Status: { type: 'string' },
+  },
+}
 ```
 
 ### 8. 混合 Markdown 与 JSON 结构 (Mixed Parsing)
@@ -253,25 +253,25 @@ const text = `
     }
   ],
   * "answer": "未找到相关数据。",
-`;
+`
 
 const schema = {
-  type: "object",
+  type: 'object',
   properties: {
     scores: {
-      type: "array",
+      type: 'array',
       items: {
-        type: "object",
+        type: 'object',
         properties: {
-          name: { type: "string" },
-          score: { type: "integer" },
-          evidence: { type: "string" }
-        }
-      }
+          name: { type: 'string' },
+          score: { type: 'integer' },
+          evidence: { type: 'string' },
+        },
+      },
     },
-    answer: { type: "string" }
-  }
-};
+    answer: { type: 'string' },
+  },
+}
 // { scores: [{ name: "提供法国2023年GDP数据", score: 0, evidence: "未提供具体数字。" }], answer: "未找到相关数据。" }
 ```
 
@@ -318,4 +318,4 @@ const schema = {
 
 ---
 
-*注意：本解析器采用纯粹的递归分析思路，不依赖复杂的全局状态，具有极高的可预测性和扩展性。*
+_注意：本解析器采用纯粹的递归分析思路，不依赖复杂的全局状态，具有极高的可预测性和扩展性。_

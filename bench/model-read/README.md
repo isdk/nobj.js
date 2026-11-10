@@ -153,8 +153,8 @@ npx tsx bench/model-read/yaml-validity-gate.mts
 2. **先验泄漏**：分配值恰好等于真实常识值（`river=Seine`）。已按 `CS_PRIOR` 排除。
 3. **判分器伪影**：中文/英文数词、单位包含（`十一`/`eleven`/`11 nights`）。已修。
 4. **复述当答案**：旧 `extractAnswers` first-match-wins，把模型抄下来的问卷当答案判错 → zh 的 51.9 pp「格式差距」大部分是伪影。已修，改为 `noans% / acc|ans` 双口径。
-6. **`run.ts`（现 `collect.mts`）从未调用 `setVerboseKeys()`**：`nobj_verbose` 静默退化成 `capital_value` 后缀臂，`CS_VERBOSE` 里 `colors:` 拼错导致 `flag_colors` 退化成 `flag_colors_value`。→ 第六轮"自解释长键"那一列全部作废，第七轮重做，结论反转（显式键更稳，极差 86.1 pp）。教训：**渲染层的钩子必须在入口显式注入，且每个臂要打一条 dump 自检**（`ppl-message-dump.mts` / `dump-arms.mts`）。现在这件事由 `corpus-commonsense-records.mts` 的 `useCommonsenseKeyMaps()` 一个调用完成。
-5. **`--qstyle` 从未生效 + `arg()` 静默忽略 `--x=y`**：`Cfg.qstyle` 未赋值 → 标为 fieldref 的那次跑其实是 natural 的**重复**。已修（两种参数形式都认；条件写进输出行 `qstyle`/`questions[]`）。真臂见 `out/key-en-vk-fieldref2.jsonl`，结果见 `RESULTS.md` 第五轮：**键名效应缩到 2–3 pp 且不显著，措辞效应 ≈7 pp 整体偏移**。「读数后端不变性差」的旧证据随伪重复数据一起撤回。
+5. **`run.ts`（现 `collect.mts`）从未调用 `setVerboseKeys()`**：`nobj_verbose` 静默退化成 `capital_value` 后缀臂，`CS_VERBOSE` 里 `colors:` 拼错导致 `flag_colors` 退化成 `flag_colors_value`。→ 第六轮"自解释长键"那一列全部作废，第七轮重做，结论反转（显式键更稳，极差 86.1 pp）。教训：**渲染层的钩子必须在入口显式注入，且每个臂要打一条 dump 自检**（`ppl-message-dump.mts` / `dump-arms.mts`）。现在这件事由 `corpus-commonsense-records.mts` 的 `useCommonsenseKeyMaps()` 一个调用完成。
+6. **`--qstyle` 从未生效 + `arg()` 静默忽略 `--x=y`**：`Cfg.qstyle` 未赋值 → 标为 fieldref 的那次跑其实是 natural 的**重复**。已修（两种参数形式都认；条件写进输出行 `qstyle`/`questions[]`）。真臂见 `out/key-en-vk-fieldref2.jsonl`，结果见 `RESULTS.md` 第五轮：**键名效应缩到 2–3 pp 且不显著，措辞效应 ≈7 pp 整体偏移**。「读数后端不变性差」的旧证据随伪重复数据一起撤回。
 
 ## 5. 未做的对照臂
 

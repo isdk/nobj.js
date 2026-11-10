@@ -1,6 +1,6 @@
 # @isdk/nobj
 
-**NObj: a way to write JSON *values* as text — plus the engine that reads, adjusts and writes it.**
+**NObj: a way to write JSON _values_ as text — plus the engine that reads, adjusts and writes it.**
 
 **What this package operates on**: JSON **values**. The text looks like this:
 
@@ -71,7 +71,10 @@ Three layers, one option surface (`NObjOptions`) — so reading and writing cann
 ```ts
 import { NObjParseNext, adjustNObjValue, stringifyNObj, pruneEmptyValues } from '@isdk/nobj'
 
-const schema = { type: 'object', properties: { Name: { type: 'string' }, Tags: { type: 'array', items: { type: 'string' } } } }
+const schema = {
+  type: 'object',
+  properties: { Name: { type: 'string' }, Tags: { type: 'array', items: { type: 'string' } } },
+}
 
 const value = await NObjParseNext('Name: 张三\nTags:\n  - a\n  - b', schema, { profile: 'full' })
 // { Name: '张三', Tags: ['a', 'b'] }
@@ -137,8 +140,8 @@ a bug ledger (`bench/*/README.md`, `RESULTS.md`) because several conclusions wer
 bugs rather than by models. Numbers that depend on `@isdk/json-repair` print the dependency version next
 to them — a dependency fix reversed one conclusion (I-22). Two protocol clauses come straight out of
 these runs: **one value per line**, and when continuation is unavoidable, **two-space indentation**
-(4 spaces and tab are reproduced as *no* indentation by small models, which deletes the signal).
+(4 spaces and tab are reproduced as _no_ indentation by small models, which deletes the signal).
 
 ## Relation to the paper
 
-The A2 paper (specification + reference implementation + conformance suite + two independent implementations + the round-trip property) is written in `paper/`, and this package *is* its artifact: every number in the paper must come from the commands above.
+The A2 paper (specification + reference implementation + conformance suite + two independent implementations + the round-trip property) is written in `paper/`, and this package _is_ its artifact: every number in the paper must come from the commands above.

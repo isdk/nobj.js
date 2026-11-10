@@ -42,6 +42,7 @@
 ## 5) 结论：这一档位是天花板，不是阴性结果
 
 本地这台中等量化模型把格式轴与深度轴**同时抹平**。含义不是"格式不重要"，而是：
+
 - 在这个能力档位做"格式排名"会得到**全 null**，任何"NObj 比 JSON/YAML 好读"的主张在此都无法证伪；
 - 这正是"大模型掩盖机制"的直接证据（与 Format Tax 自陈"近期闭源模型几乎无 tax"、arXiv 2607.09678 自陈"强 relay 全格式 ≥0.973"一致）。
 
@@ -52,6 +53,7 @@
 3. **换到写侧臂**（更可能立刻有信号）：模型自由输出 → 严格解析 vs NObj reader 的**净字段准确率**。这条即使在强模型上也不会饱和，因为失败来自模型的真实毛刺与 reader 的歧义裁决，而不是来自"能不能读懂"。
 
 复现：
+
 ```bash
 tsx bench/model-read/dump.ts 1,4,7          # 只看处理组，不花模型调用
 tsx bench/model-read/validate.ts            # YAML 处理组合法性
@@ -105,12 +107,14 @@ prose 94.4 ｜ yaml 92.6 ｜ nobj 90.7 ｜ json 88.9 ｜ xml 86.4 ｜ **yaml_haz
 ## 这一轮能说什么、不能说什么
 
 能说：
+
 1. **1B 档有信号**，且配对检验能分辨：XML 显著差（greedy 与采样两个 block 都 p<0.01）。XML 的深度衰减也最陡（−1.85 pp/层）。marker 密度确实有代价。
 2. **YAML 的危险在 feature 不在 depth**：anchors/alias、`<<` merge、`!!str`、block scalar、裸 `yes/no` 让 `yaml_hazard` 在 **d1** 掉到 64.8%（同一批事实、同一深度，只是换成 YAML 的"合法但反人类"写法）。
 3. **greedy 会低估格式危害**：`yaml_hazard` 在 greedy 下与 nobj/yaml 无差异，在 t=0.7 下 p<0.01。单跑 `temperature=0` 的格式研究会漏掉这个。→ 两个 block 是必需的，不是奢侈。
 4. **无结构最便宜**：prose 在两 block 都最好/并列最好，且深度斜率 0.00——"深度衰减"是**结构标记的属性**，不是内容属性。
 
 不能说：
+
 - **NObj 读侧不比 YAML 好**（92.6 vs 93.5，n.s.；而且 snake_case 版与 YAML 逐字节相同）。读侧对比没有 NObj 的位置。NObj 的主张只能落在**写侧/reader 侧 + 规范一致性**上。
 - 样本量仍小（每格 2 个 payload）。下一步 `--items 6` 起，并把 `--repeat` 与配对检验保留。
 
@@ -136,6 +140,7 @@ npx tsx bench/model-read/meta.ts ~/.local/share/ai/brain/<file>.gguf
 配对 McNemar 本身仍成立（同一 payload 跨格式配对是真的），但跨 payload 的外部效度=0。已修为 `[i]`。
 
 另两个 bug（同一轮挖出）：
+
 - **先验泄漏**：通识语料里个别"分配值"恰好等于真实值（`river=Seine`、`republic_year=1958`）→ 凭记忆也能答对。已按 `CS_PRIOR` 排除。
 - **判分伪影**：gold `eleven` vs 答 `11 nights`；中文 gold `十一` vs 答 `11`。已在 `score.ts` 加
   中文数字与英文数词归一化 + "gold 是单原子数字时允许带单位"，并支持 `--rescore=1` **离线重打分**（不必重跑模型）。
@@ -329,6 +334,7 @@ JSONL 新增 `qstyle` 与 `questions[]` 字段供审计。）
    双后端仍然要做，但当前有效数据上漂移量级是 **1–2 pp**。
 
 方法学教训（比结果更值钱）：
+
 - **`--maxitem` 这类"同子集比较"开关必须有**，否则不同 `--items` 的两次跑无法对比；
 - **判分修复后必须 `--rescore=1` 再对比**：直接读 JSONL 里存的 `correct` 会把旧判分当真相（本轮我就先踩了一次，
   得出 9.6% vs 83.9% 的自相矛盾数字）；

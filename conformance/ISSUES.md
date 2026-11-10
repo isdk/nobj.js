@@ -34,6 +34,7 @@
 未决探针 `core-scalar-004`（`Flag: no` → 两个实现都给 `false`，是否写进 core）与此同源。
 
 建议裁决方向（三选一，review 时定）：
+
 1. `core` 保持英文词典，**把 CJK 布尔词明确划到 `full`**（规范里写明，语料钉住）；
 2. `core` 加 CJK 布尔词（对第三方实现负担小，但要定义词表与语言判定）；
 3. `core` 取消一切"猜测式"布尔词典，只认 `true/false`，其余交契约层报违例（最保守，也最可移植）。
@@ -71,6 +72,7 @@ README 写：「Passing `undefined` or `{}` as `schema` is the "infer it from th
 决定：**不长期维护 `conformance/py/nobj_core.py`**。它作为论文 artifact 的证据存在，按 commit 冻结；论文里写明"按 `<commit>` 固定，不再跟进规范变更"。
 
 理由与代价要说清（论文里必须写）：
+
 - **不主张语言无关性**，只主张**实现独立性**，且独立性是程序性的（作者同一个人，纪律是"未读参考实现源码、不复制正则与切片算法"）；
 - 补一个便宜的独立性证据：对两份代码跑重复代码检测（`jscpd` 之类）并把结果写进 `REPORT.md`；
 - 若要 TS 侧第二实现，正确做法是**零依赖的 `nobj-core`**（不得 import `@isdk/ai-tool` / `@isdk/json-repair`）——这顺带解掉 B1（核心解析器目前无法独立构建/测试/发布）。
@@ -192,6 +194,7 @@ README 写：「Passing `undefined` or `{}` as `schema` is the "infer it from th
 `npx vitest run` → **16 files / 353 passed**（原 338）。
 
 实现过程中踩到两个自己的坑（记在这里以免重犯）：
+
 1. 把 pattern 当 `key` 传给 `getObjectKeyRegex` 会**二次转义**（`[\s_\-]*` 变字面量），所有匹配静默失效
    → 新增 `keyPatternRegex(pattern)` 作为唯一入口。
 2. `propertyKeyInfos` 默认过滤 skipped 属性，导致 `$source` 行不再是键边界而被吞进上一个值（skip 属性**必须**仍被识别为键）。
@@ -226,6 +229,7 @@ if (line.indent === baseIndent && (isDirective || i > maxKnownLineIdx)
    canonical 与 display 都在 Phase 1 匹配（见 I-10 实现说明）。
 
 需要裁决：
+
 1. **边界规则**：`key: value` 形状的行是否总是新字段（哪怕键未声明、哪怕 profile 会丢弃它）；
 2. 还是反过来：只有缩进/续行标记才允许值跨行（现在的行为等于"任何不认识的行都是续行"）。
 
@@ -236,10 +240,9 @@ if (line.indent === baseIndent && (isDirective || i > maxKnownLineIdx)
 ## 附：写侧观察到的模型行为（不是 NObj 缺陷，供规范参考）
 
 - **结构塌缩**：`nobj` 写臂 + hazard 语料下，MiniCPM5-1B **8/8 行**把键名全部丢掉，只输出值序列：
-  ```` ``` france / Berlin / Italian / 0644 / yes / N/A / 12 / 213 / 119 / null / 1789 / no / ... ``` ````
+  ` ``` france / Berlin / Italian / 0644 / yes / N/A / 12 / 213 / 119 / null / 1789 / no / ... ``` `
   同一模型在 plain 语料的同一写臂下正常输出带键的行（81.3% 可恢复）。
   → 值本身"看起来像垃圾"会让小模型放弃结构。是否要"按 schema 顺序定位取值"的容忍，属于**实验后再决定**的规范决策（负责人：先实验分析，不提前实现）。
-
 
 ## I-12（2026-11-08 实测，最小复现现由 `test/nobj-parse.keyname.test.ts` 固定）**JSON 形态里"含空格的键"被错切**
 
@@ -261,10 +264,10 @@ if (line.indent === baseIndent && (isDirective || i > maxKnownLineIdx)
 - **语料缺口**：现有伪 JSON 用例（`rul-inf-full-006` 等）键名全是单 token，从没覆盖空格键。
 
 待裁决的修法（不要我单方面定）：
+
 1. 让**通用键正则**也接受空格（`[^\s:：\n]` → 允许空格并靠冒号收尾），风险是值里的 `xxx: yyy` 文本更容易被当键；
 2. 或者明确规范：**一行只允许一个字段**，JSON 单行多字段属于不在 NObj 语法范围内的输入（那就该干净地拒绝/降级，而不是产出污染值）；
 3. 或者 fastpath 条件放宽：文本以 `{` 开头就尝试 JSON 解析（含空格键的合法 JSON 走 fastpath，非法的再降级）。
-
 
 ## I-13（已实现 + 已修）档位收口：别名归一化属 `full`；**写侧原来忽略档位**
 
@@ -304,7 +307,6 @@ B2 的 FP 例：`- country: France` 小写别名），所以三个精确率都�
 若把该谓词写进规范并实现到两档（键体允许空格、禁纯数字/`://`/空格数 ≤2、冒号前无空格、冒号后有内容或行尾），
 `kn-tier-core-001` 的分歧就消失（两侧都得到 `{"Official language":"Italian"}`）。**待你点头再改 `src`。**
 
-
 ## I-15（实验方法学，不是解析器缺陷）**提示措辞本身是首要失败通道**
 
 写侧措辞实验（原 `multiline-hint-test.ts`，脚本已删除；7 写法 × 提不提格式名 × 是否给占位例子，n=8/格，两个 reader 计分，条件与结论全在 `bench/model-write/README.md` P0 一节）发现：
@@ -315,7 +317,6 @@ B2 的 FP 例：`- country: France` 小写别名），所以三个精确率都�
   否则测的是抄写而不是理解。
 
 规范含义：任何"某种写法更好/更难"的结论都必须绑定**逐字提示文本**（版本号 + 原文入附录），并把**改写敏感性**作为报告项。
-
 
 ## I-14（已实现，两侧一致）键形规则：什么算一个键
 
@@ -387,7 +388,6 @@ B2 的 FP 例：`- country: France` 小写别名），所以三个精确率都�
 以及 `Site: :sq-0` 这种冒号噪声。下一轮必须：提示里不出现 `X: Y` 形状、打分增加大小写不敏感对照、n≥12，
 否则测的是抄写与漂移，不是引号策略。裁决建议：在那轮之前不动 `textify`/`stringifyNObj` 的引号策略。
 
-
 ## I-17（工具 bug，已修）runner 静默失败 + 过期结果被当成现值
 
 我在测强调规则时连续用 `npx tsx conformance/run-ts.ts conformance/results-nobj-ref.json 2>/dev/null`
@@ -396,6 +396,7 @@ B2 的 FP 例：`- country: France` 小写别名），所以三个精确率都�
 包内参考实现的正确跑法是 `conformance:ref` = `vitest run conformance/conformance.test.ts`（它才写这个文件）。
 
 修法（不是只提醒，是让过期不可见变成不可能）：
+
 - `report.ts` 现在把每个 `results-*.json` 的 mtime 与 `src/`、`conformance/cases/` 里最新文件比较，
   过期就打 `STALE: ... re-run its runner before reading this report`（已实测能触发）。
   保守过头的地方：改 `src/` 也会说 py 结果过期（py 只依赖 cases），宁可吵也不要静默。
@@ -411,6 +412,7 @@ B2 的 FP 例：`- country: France` 小写别名），所以三个精确率都�
 已全部 `git checkout` 回滚到 HEAD 期望，改成实现符合契约。教训同 I-17：**测试期望是契约，不能跟着实现漂**。
 
 **最终规则（按档位）**：
+
 - `full`（生产默认）：`emphasis: 'unwrap-lines'`。文本里的 markdown 噪音要清，**包括值**。规则本身保守：
   只重写"整行被强调包裹"（`**Note: value**`）或"强调标签开头"（`**Note**: value`）两种；
   **行中间的强调是内容**（`about **68 million** people` 原样、`a * b + c * d`、`my_variable_name` 都不动）。
@@ -423,6 +425,7 @@ B2 的 FP 例：`- country: France` 小写别名），所以三个精确率都�
 命名按你的意见：`MarkdownEmphasisMode = 'keep' | 'unwrap-lines'`（不叫 `unwrap-wrapped-lines`）。
 
 语料现 14 条强调用例，新增 3 条钉档位：
+
 - `em-012`（full，判定）：`Note: **wrapped value**` → `wrapped value`。
 - `em-013`（core-0.1，判定）：同一输入 → `**wrapped value**`，**nobj-py 与 nobj-ref 都通过**（档位差异被规范成规则，不再是实现差异）。
 - `em-014`（full，判定）：行中强调是内容。
@@ -455,10 +458,10 @@ B2 的 FP 例：`- country: France` 小写别名），所以三个精确率都�
 拆分是纯搬迁：语料 130 条结果一字不差（`nobj-ref` 126 / 0 / 4 探针，`nobj-py` 66 / 0 / 64 / 63 跳过），
 bench 侧对同一批模型输出的重打分也无变化。单测 19 files / 481 passed。
 
-
 ## I-20（已修）选项默认值在解析递归里被反复推导；默认档位没有契约
 
 你指出的两件事，都成立：
+
 1. **默认档位确实是 `full`**（`resolveOptions` 里 `options.profile === 'core-0.1' ? core : full`），
    也就是说 `NObjParseNext(text, schema)` 不带 options 就是生产配置。但这句话只存在于实现细节里，
    没有任何东西钉住 → 新增一个开关、或某处写 `options.x ?? 某默认`，默认值就会在层与层之间漂移。
@@ -466,6 +469,7 @@ bench 侧对同一批模型输出的重打分也无变化。单测 19 files / 48
    `parsePrimitive`、`parseOneOf`… 每层每次节点都在重新推默认值），入口反而是裸 `options.fences ?? 'extract'`。
 
 改法：
+
 - `ResolvedNObjOptions` 现在 **extends `NObjOptions`** 并把所有开关填齐
   （`keyNames` / `boundaries` / `fences` / `emphasis` / `pseudoJson` / `emptyValue` / `skipDirectives` /
   `fillMissing` / `isCore`）。
@@ -500,6 +504,7 @@ bench 侧对同一批模型输出的重打分也无变化。单测 19 files / 48
 报告里现在 **3 条分歧，全部是待裁决探针本身**（`em-005`、`tol-005`、`tol-006`）。
 
 要裁决的是同一个问题的两面：**core-0.1 是否要求实现者复制这些模型容错？**
+
 - 方案 A（与既有原则一致）：`fences` / `pseudoJson` 的默认值按档位走——core 默认 `off`，full 默认 `extract` / `repair`。
   效果：py core 现状即合规，`tol-005/006` 转成判定用例（期望 `{}`），"core 反向测试"的计划自动完成；
   **生产默认（full）一字不变**，只影响显式请求 `profile:'core-0.1'` 的调用方。
@@ -507,7 +512,6 @@ bench 侧对同一批模型输出的重打分也无变化。单测 19 files / 48
   等于把依赖和状态机塞进"最小实现"，core 的"可独立复现"卖点变弱。
 
 我倾向 A（core 保持可独立复现的字节预测行为，容错集中在 full），但这会改变 core 档位的既有行为，等你定。
-
 
 ## I-21（已按方案 A 实现）模型输出容错属于 full；core-0.1 字面取文
 
@@ -518,6 +522,7 @@ bench 侧对同一批模型输出的重打分也无变化。单测 19 files / 48
 默认值契约测试 `test/nobj-defaults.test.ts` 现在同时钉住 full 与 core 两套完整默认对象。
 
 顺着"A 的精神"把边界划清了：**语法档位无关，容错才是 full**。据此修了 Python core 三处（都是语法侧）：
+
 1. `BULLET_RE` 要求 `-`/`*` 后必须有空白：`**key**:` 是强调不是列表项（原来 `**Name**: Alice` 被当 bullet 跳过）。
 2. 声明键的标签允许被强调/引号包裹（`**Name**:`、`"Name":`），并新增 `WRAPPED_KEY_RE` 处理
    **冒号在强调内部**的 `**Name:** Alice`（原来 py 切出键 `**Name`、值 `** Alice`）。
@@ -562,11 +567,13 @@ bench 侧对同一批模型输出的重打分也无变化。单测 19 files / 48
 ## I-12 状态更新（2026-11-09 重测）：**已解决**（json-repair 修复后）
 
 `nobj-ref` full 现在对以下三种单行伪 JSON 都给正确结果：
+
 ```
 {"Capital": "Berlin", "Official language": "Italian"}   -> {"Capital":"Berlin","Official language":"Italian"}
 { Capital: Berlin, Official language: Italian }         -> {"Capital":"Berlin","Official language":"Italian"}
 { Capital: Berlin, "Official language": Italian }       -> {"Capital":"Berlin","Official language":"Italian"}
 ```
+
 之前"不带引号的仍会并值"是我的错判：并值只在**后面的键没有在 schema 里声明**时发生，
 那是 json-repair 的 `stringCaptureStrategy: 'aggressive'`（默认）语义——
 **值只在已声明的键前结束**。实测对照（同一输入 `{ Capital: Berlin, Official language: Italian, Continent: Asia }`）：
@@ -593,22 +600,29 @@ schema 声明 3 个键 → 全对；只声明 2 个 → `"Official language":"It
 是"参数根本没对上"。）
 
 已实现（owner：肯定要映射）。`src/options.ts` 新增
+
 ```ts
-export interface JsonRepairOptions { keyMatching: boolean; stringCaptureStrategy: 'conservative' | 'aggressive' }
+export interface JsonRepairOptions {
+  keyMatching: boolean
+  stringCaptureStrategy: 'conservative' | 'aggressive'
+}
 export function jsonRepairOptionsOf(options: ResolvedNObjOptions): JsonRepairOptions
 ```
+
 两处调用改成 `jsonRepair(text, schema, jsonRepairOptionsOf(resolved))`。映射：
 `keyNames: 'normalized' → keyMatching: true`（core 的 `literal → false`）、
 `boundaries: 'any-field-line' → stringCaptureStrategy: 'conservative'`、`'declared-only' → 'aggressive'`。
 只映射有精确对应的两个开关，其余一律不传（`coerceTypes`/`additionalProperties` 仍未接，见下）。
 
 实测（同一输入，只换开关）：
+
 ```
 { Official_language: Berlin }   full 默认        -> {"Official language":"Berlin"}     别名生效
 { Official_language: Berlin }   keyNames:literal -> {"Official_language":"Berlin"}
 { Capital: Berlin, Continent: Asia }  默认        -> {"Capital":"Berlin, Continent: Asia"}
 { Capital: Berlin, Continent: Asia }  boundaries:any-field-line -> {"Capital":"Berlin","Continent":"Asia"}
 ```
+
 判定用例 `tol-008`~`tol-011`（`80-model-output-tolerance.json`）+ 单测 `test/nobj-json-repair-options.test.ts`
 把映射与四条行为钉住。writer 消融总数不变（525 / boundaries 550）——那批输出是行式的，
 映射只在单行伪 JSON 上显形。遗留：`coerceTypes` 与 `additionalProperties` 还没接，
@@ -644,7 +658,6 @@ export function jsonRepairOptionsOf(options: ResolvedNObjOptions): JsonRepairOpt
 | `quote-1b-v3.jsonl` | 26/144 (18.1%) | 15 → 17（+13%） |
 | `writer-1b.jsonl` | 0/64 (0.0%) | 无变化（证明门没有副作用） |
 
-
 ## I-25（实验结果）提示结构因子：块顺序、续写缩进单位、逐字模板天花板（`bench/model-write/README.md` P4）
 
 fid%（每格 n=36，`temperature=0, seed=42, thinking off`）：
@@ -659,6 +672,7 @@ fid%（每格 n=36，`temperature=0, seed=42, thinking off`）：
 | 逐字模板（给出目标行照抄） | oneline / indent / jsonish | 22.2 / 80.6 / 61.1 | **100.0 / 100.0 / 100.0** |
 
 结论（写进协议条款的依据）：
+
 1. **两空格续写**是唯一两侧都稳的缩进约定：要求 4 空格或 tab 时模型大量写成**零缩进**（1B 17/36、15/36；2B 36% 字段丢失），续写信号消失。
 2. **块顺序是 (档位 × 写法) 的交互**，不是单向规律：1B 需要形状最后出现（91.7 vs 0.0），2B 对 indent 反过来更好但对 jsonish 从 100.0 崩到 5.6。单靠顺序能差出 **94 pp**，比读侧任何格式效应都大。
 3. **逐字模板证明 reader 无损**：2B 三臂 100.0 —— `"Key": "value"`、引号包裹、`\"` 转义都能精确还原；此前所有 fid 损失都是模型遵从度损失。
@@ -668,13 +682,16 @@ fid%（每格 n=36，`temperature=0, seed=42, thinking off`）：
 ## I-26（新发现，待裁决）伪 JSON / 围栏通道**绕过** NObj 的值层；`coerceTypes` 也救不了声明为 string 的数字
 
 实测（`npx tsx bench/model-write/probes/json-channel-coercion.mts bench/model-write/out/writer-1b.jsonl`，40/64 行走 JSON 通道）：
+
 ```
 mapped today (keyMatching:true, aggressive)   exact 272/640 | 非字符串值 8 | 造出的键 56
 + keyMatching:false                           exact 208/640                        （I-24 映射在此语料 +64 精确字段）
 + additionalProperties:remove                 exact 272/640 | 造出的键 0
 + coerceTypes:false / true                    exact 272/640（与默认完全相同）
 ```
+
 两个事实：
+
 1. `src/nobj-parse.ts` 的两处 JSON 通道都是 `return await jsonRepair(...)`，**没有走 `adjustResolvedNObjValue`**：`emptyValue`、`skipDirectives`、类型解释这些值层规则在 JSON 通道里不生效，与行解析通道行为不一致。
 2. 模型写 `"Population in millions": 12`（schema 声明 `string`）时，json-repair 返回**数字 12**：`coerceValue` 对严格 JSON 标量只在 `types` 含 number/integer 时做转换，不做 number→string。同一值走行解析通道（`Population in millions: 12` + `type: string`）则保持文本 `"12"` —— **同一 schema 同一值，走哪条通道决定类型**，这正是 NObj 反 YAML 式静默转型卖点被自己绕过的地方。
 

@@ -66,14 +66,17 @@ NObj 自己的参数对象**不再**直接传进去——两边名字不重叠�
 ```ts
 import { NObjParseNext, adjustNObjValue, stringifyNObj, pruneEmptyValues } from '@isdk/nobj'
 
-const schema = { type: 'object', properties: { Name: { type: 'string' }, Tags: { type: 'array', items: { type: 'string' } } } }
+const schema = {
+  type: 'object',
+  properties: { Name: { type: 'string' }, Tags: { type: 'array', items: { type: 'string' } } },
+}
 
 const value = await NObjParseNext('Name: 张三\nTags:\n  - a\n  - b', schema, { profile: 'full' })
 // { Name: '张三', Tags: ['a', 'b'] }
 
-stringifyNObj(value, schema)          // 写回 NObj 文本（默认参数即 core-0.1 的形状，可覆盖）
-adjustNObjValue(value, schema, { emptyValue: 'byType' })  // 底层：按参数微调 JSON 对象
-pruneEmptyValues(value, { maxDepth: 3 })                  // 数据裁剪 helper（喂给下一个 LLM 前用）
+stringifyNObj(value, schema) // 写回 NObj 文本（默认参数即 core-0.1 的形状，可覆盖）
+adjustNObjValue(value, schema, { emptyValue: 'byType' }) // 底层：按参数微调 JSON 对象
+pruneEmptyValues(value, { maxDepth: 3 }) // 数据裁剪 helper（喂给下一个 LLM 前用）
 ```
 
 | 函数 | 方向 | 说明 |

@@ -122,12 +122,12 @@ CJK 语料第一次跑出真实分歧：`备注：时间明天`（全角冒号�
 
 ```ts
 pruneEmptyValues(value, {
-  maxDepth,          // 根容器为第 1 层；0 = 不裁剪；默认不限
-  includeNull,       // 默认 false：null 是"显式空"，语义上与"缺"不同
-  includeZero,       // 默认 false
-  includeFalse,      // 默认 false —— false 永远不是空
+  maxDepth, // 根容器为第 1 层；0 = 不裁剪；默认不限
+  includeNull, // 默认 false：null 是"显式空"，语义上与"缺"不同
+  includeZero, // 默认 false
+  includeFalse, // 默认 false —— false 永远不是空
   whitespaceIsBlank, // 默认 true：'   ' 视为空串
-  keep,              // 永不裁剪的键
+  keep, // 永不裁剪的键
 })
 ```
 
@@ -171,9 +171,11 @@ pruneEmptyValues(value, {
 ## 落地时发现的实现级事实（不是新裁决，但会影响第三方实现与往返性质）
 
 1. **写侧必须写 core 形状**：嵌套数组写 `- - a1`（不是 YAML 的阶梯式 `-
-  - a1`）。为此给 `@isdk/ai-tool` 的 `textify` 加了两个**向后兼容**的开关：`nestedArrayStyle: 'stair' | 'inline'`（默认 `stair`，NObj 用 `inline`）、`TextifyRawText`（原样输出的预格式化片段，写 `x-sep` 单行列表时用，避免被引号规则包裹）。
+
+- a1`）。为此给 `@isdk/ai-tool`的`textify` 加了两个**向后兼容**的开关：`nestedArrayStyle: 'stair' | 'inline'`（默认 `stair`，NObj 用 `inline`）、`TextifyRawText`（原样输出的预格式化片段，写 `x-sep` 单行列表时用，避免被引号规则包裹）。
+
 2. **读侧的一处修正**：单个带标记的列表项仍是列表 —— `- - b1` 读成 `[["b1"]]`（原来塌成字符串 `"b1"`）。
 3. **`x-sep` 与列表标记的既有优先级没动**：参考实现里 `x-sep` 优先于 `- ` 标记（有单测钉住）。所以写侧对声明了 `x-sep` 的数组**写成一行分隔符文本**（值里的分隔符按读侧约定用反斜杠转义），而不是写 `- ` 列表——写侧要产出读侧能读回的形状。
 4. **`fillMissing`（写侧默认开）不会填充空容器**：`{}` 保持 `{}`，不会把 schema 里声明过的键凭空造出来。读侧永远不填（文本没提过的键不能造）。
 
-往返性质的定义：**`parse(stringify(parse(text))) === parse(text)`**，对语料里每条可判的读用例成立，无例外清单（`test/nobj-roundtrip.test.ts`，现 **85 条**，core 与 full  alike，**含 8 条无约束 schema 的宽松模式用例**）。
+往返性质的定义：**`parse(stringify(parse(text))) === parse(text)`**，对语料里每条可判的读用例成立，无例外清单（`test/nobj-roundtrip.test.ts`，现 **85 条**，core 与 full alike，**含 8 条无约束 schema 的宽松模式用例**）。
