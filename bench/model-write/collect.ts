@@ -1,17 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
-// Writer-side run collector: model transcribes a record under a layout instruction.
-// Raw text is always stored; readers are applied offline by grade.ts, so a scorer/reader change
-// never requires re-running the model (this exact rule saved the read-side bench after 3 scorer bugs).
-
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+/**
+ * Write-side collector: the model transcribes a record under a layout instruction.
+ *
+ * Raw text is ALWAYS stored; readers are applied offline by report.ts, so changing a reader or the
+ * scorer never re-runs the model. That rule is what saved the read-side bench after three scorer
+ * bugs: the measurement and the interpretation are separate artifacts.
+ *
+ * Run: npx tsx bench/model-write/collect.ts --base-url http://127.0.0.1:8082/v1 \
+ *        --model MiniCPM5-1B-Q4_K_M --arms nobj,yaml,json --corpus plain,hazard \
+ *        --out bench/model-write/out/writer-1b.jsonl
+ *      --smoke prints the prompts and calls nothing.
+ */
 import { ARM_LABEL, buildTasks, promptFor, WRITER_ARMS, type WriterArm } from './writer-tasks.ts'
-
-type SamplingBlock = 'protocol' | 'replicate'
-const SAMPLING: Record<SamplingBlock, Record<string, number>> = {
-  protocol: { temperature: 0, top_p: 1, seed: 42 },
-  replicate: { temperature: 0.7, top_p: 0.8, seed: 1337 },
-}
+import { NO_THINK, SAMPLING, samplingFor, type SamplingBlock } from '../lib/sampling.ts'
+import { chatClient, type ChatBody } from '../lib/llm.ts'
+import { describeExisting, writeRows } from '../lib/jsonl.ts'
+import { provenance } from '../lib/gguf-metadata.ts'
+import { flag, hasFlag, knownFlags, listFlag, numFlag } from '../lib/cli.ts'
 
 interface Cfg {
   baseUrl: string
@@ -22,68 +27,54 @@ interface Cfg {
   blocks: SamplingBlock[]
   repeat: number
   maxTokens: number
+  /** 'off' = send enable_thinking=false; anything else leaves the model's own default in place */
   thinking: string
   out: string
   smoke: boolean
+  /** optional checkpoint path: its GGUF facts get stamped into every row (provenance) */
+  gguf?: string
 }
 
-// accepts both `--x y` and `--x=y`: silently dropped options were a real bug class in this bench.
-function arg(name: string, dflt?: string): string | undefined {
-  const eq = process.argv.find(a => a.startsWith(`--${name}=`))
-  if (eq) return eq.slice(name.length + 3)
-  const i = process.argv.indexOf(`--${name}`)
-  return i >= 0 ? process.argv[i + 1] : dflt
-}
+const KNOWN = ['base-url', 'model', 'tasks', 'arms', 'corpus', 'blocks', 'repeat', 'max-tokens', 'thinking', 'out', 'smoke', 'gguf']
 
 const cfg: Cfg = {
-  baseUrl: arg('base-url', 'http://127.0.0.1:8082/v1')!,
-  model: arg('model', 'MiniCPM5-1B-Q4_K_M')!,
-  tasks: Number(arg('tasks', '8')),
-  arms: (arg('arms', WRITER_ARMS.join(','))!).split(',').filter(Boolean) as WriterArm[],
-  corpora: (arg('corpus', 'plain,hazard')!).split(',').filter(Boolean) as ('plain' | 'hazard')[],
-  blocks: (arg('blocks', 'protocol')!).split(',').filter(Boolean) as SamplingBlock[],
-  repeat: Number(arg('repeat', '1')),
-  maxTokens: Number(arg('max-tokens', '900')),
-  // MiniCPM5-1B is a reasoning canary: at max_tokens 900 it burned every token on
-  // reasoning_content and returned content="" with finish_reason=length (64 rows, no error).
-  // `/no_think` in the prompt does NOT stop it (reasoning kept growing). What works is the
-  // template kwarg enable_thinking=false (and reasoning_effort=none). Applied identically to every
-  // model in the run and recorded per row, so the comparison is never model-specific.
-  thinking: arg('thinking', 'off'),
-  out: arg('out', 'bench/model-write/out/writer.jsonl')!,
-  smoke: process.argv.includes('--smoke'),
+  baseUrl: flag('base-url', 'http://127.0.0.1:8082/v1'),
+  model: flag('model', 'MiniCPM5-1B-Q4_K_M'),
+  tasks: numFlag('tasks', 8),
+  arms: listFlag('arms', WRITER_ARMS) as WriterArm[],
+  corpora: listFlag('corpus', ['plain', 'hazard']) as ('plain' | 'hazard')[],
+  blocks: listFlag('blocks', ['protocol']) as SamplingBlock[],
+  repeat: numFlag('repeat', 1),
+  maxTokens: numFlag('max-tokens', 900),
+  thinking: flag('thinking', 'off'),
+  out: flag('out', 'bench/model-write/out/writer.jsonl'),
+  smoke: hasFlag('smoke'),
+  gguf: flag('gguf', '') || undefined,
 }
+knownFlags(KNOWN)
 
-for (const a of cfg.arms) if (!WRITER_ARMS.includes(a)) { console.error(`unknown arm: ${a}`); process.exit(1) }
-
-async function chat(body: any): Promise<{ text: string; error?: string; finish?: string | null; reasoning?: number }> {
-  const key = process.env.BENCH_API_KEY ?? process.env.LLM_API_KEY
-  const res = await fetch(`${cfg.baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) },
-    body: JSON.stringify(body),
-  })
-  if (!res.ok) return { text: '', error: `HTTP ${res.status}: ${(await res.text()).slice(0, 300)}` }
-  const j: any = await res.json()
-  const ch = j?.choices?.[0] ?? {}
-  return {
-    text: ch?.message?.content ?? '',
-    finish: ch?.finish_reason ?? null,
-    reasoning: (ch?.message?.reasoning_content ?? '').length,
-  }
+for (const a of cfg.arms) {
+  if (!WRITER_ARMS.includes(a)) throw new Error(`unknown arm: ${a} (known: ${WRITER_ARMS.join(', ')})`)
+}
+for (const b of cfg.blocks) {
+  if (!(b in SAMPLING)) throw new Error(`unknown sampling block: ${b} (known: ${Object.keys(SAMPLING).join(', ')})`)
+}
+for (const c of cfg.corpora) {
+  if (c !== 'plain' && c !== 'hazard') throw new Error(`unknown corpus: ${c} (known: plain, hazard)`)
 }
 
 async function main() {
   const tasks = buildTasks(cfg.tasks, 'plain')
-  const haz = buildTasks(cfg.tasks, 'hazard')
-  const byCorpus: Record<string, typeof tasks> = { plain: tasks, hazard: haz }
+  const byCorpus: Record<string, typeof tasks> = { plain: tasks, hazard: buildTasks(cfg.tasks, 'hazard') }
+  const client = chatClient(cfg.baseUrl)
+  const prov = cfg.gguf ? provenance(cfg.gguf) : null
 
   if (cfg.smoke) {
     for (const arm of cfg.arms) console.log(`\n--- prompt (${arm}, ${ARM_LABEL[arm]}) ---\n${promptFor(tasks[0], arm)}`)
     return
   }
 
-  const rows: any[] = []
+  const rows: unknown[] = []
   let n = 0
   const t0 = Date.now()
   for (const corpus of cfg.corpora) {
@@ -94,20 +85,20 @@ async function main() {
             const body = {
               model: cfg.model,
               messages: [{ role: 'user', content: promptFor(t, arm) }],
-              ...(cfg.thinking === 'off' ? { chat_template_kwargs: { enable_thinking: false }, reasoning_effort: 'none' } : {}),
+              ...(cfg.thinking === 'off' ? NO_THINK : {}),
               max_tokens: cfg.maxTokens,
-              ...SAMPLING[block],
-              ...(block === 'replicate' ? { seed: SAMPLING.replicate.seed! + rep } : {}),
-            }
+              ...samplingFor(block, rep),
+            } satisfies ChatBody
             const s = Date.now()
-            const r = await chat(body)
+            const r = await client.chat(body)
             rows.push({
+              ts: new Date().toISOString(),
               task: t.id, entity: t.entity, arm, corpus, block, rep, model: cfg.model,
               gold: t.gold, input: t.input, raw: r.text, error: r.error ?? null,
-              // truncation must be visible in the data: 64 rows with content="" and no error were
+              // Truncation has to be visible in the data: 64 rows with content="" and no error were
               // the symptom of not recording finish_reason.
-              finish: r.finish ?? null, truncated: r.finish === 'length', reasoning_chars: r.reasoning ?? 0,
-              thinking: cfg.thinking,
+              finish: r.finish ?? null, truncated: r.finish === 'length', reasoning_chars: r.reasoningChars ?? 0,
+              thinking: cfg.thinking, prov,
               chars: r.text.length, ms: Date.now() - s,
             })
             n++
@@ -118,9 +109,13 @@ async function main() {
     }
   }
   console.log(`\n${n} calls in ${((Date.now() - t0) / 1000).toFixed(0)}s`)
-  mkdirSync(dirname(cfg.out), { recursive: true })
-  writeFileSync(cfg.out, rows.map(r => JSON.stringify(r)).join('\n') + '\n')
+  const prior = describeExisting(cfg.out)
+  if (prior) console.log(`replacing previous run: ${prior}`)
+  writeRows(cfg.out, rows)
   console.log(`wrote ${cfg.out}`)
 }
 
-void main()
+void main().catch(e => {
+  console.error(e instanceof Error ? e.message : e)
+  process.exit(1)
+})

@@ -1,33 +1,51 @@
 // SPDX-License-Identifier: Apache-2.0
-// Paired comparison ACROSS runs (different conditions, same design): matched by
-// (format, item, depth, rep, question index). Always uses the current scorer via --rescore,
-// so comparing a run scored before a scorer fix against one scored after is still valid.
-import { readFileSync } from 'node:fs'
-import { grade } from '../lib/answer-score'
-import { mcNemar } from '../lib/stats'
+/**
+ * Paired comparison ACROSS runs (different conditions, same design): matched by
+ * (format, item, depth, rep, question index). Always re-grades from the stored raw text, so
+ * comparing a run recorded before a scorer fix against one recorded after it is still valid.
+ *
+ * Run: npx tsx bench/model-read/pairwise-compare.ts A.jsonl B.jsonl [--format=nobj] [--block=protocol]
+ */
+import { grade } from '../lib/answer-score.ts'
+import { mcNemar } from '../lib/stats.ts'
+import { readRows } from '../lib/jsonl.ts'
+import { flag, knownFlags, positional } from '../lib/cli.ts'
 
-const files = process.argv.slice(2).filter(a => !a.startsWith('--'))
-const fmt = (process.argv.find(a => a.startsWith('--format=')) ?? '--format=nobj').split('=')[1]
-if (files.length !== 2) throw new Error('usage: pairwise.ts A.jsonl B.jsonl --format=nobj')
+interface Row {
+  format: string
+  block: string
+  item: number
+  depth: number
+  rep?: number
+  expected: string[]
+  raw?: string
+  error?: string
+}
+
+const fmt = flag('format', 'nobj')
+const block = flag('block', 'protocol')
+knownFlags(['format', 'block'])
+const files = positional()
+if (files.length !== 2) throw new Error('usage: pairwise-compare.ts A.jsonl B.jsonl --format=nobj')
 
 /** question-level correct flags keyed by `item|depth|rep|idx`, re-graded from raw text */
 function load(f: string): Map<string, boolean> {
   const m = new Map<string, boolean>()
-  for (const line of readFileSync(f, 'utf8').split('\n')) {
-    if (!line.trim()) continue
-    const r = JSON.parse(line)
-    if (r.error || r.format !== fmt || r.block !== 'protocol') continue
+  for (const r of readRows<Row>(f)) {
+    if (r.error || r.format !== fmt || r.block !== block) continue
     const g = grade(r.expected, r.raw ?? '')
-    r.expected.forEach((_: string, idx: number) => m.set(`${r.item}|${r.depth}|${r.rep ?? 0}|${idx}`, g.hits[idx]))
+    r.expected.forEach((_, idx) => m.set(`${r.item}|${r.depth}|${r.rep ?? 0}|${idx}`, g.hits[idx]))
   }
   return m
 }
 
 const [A, B] = files.map(load)
 const keys = [...A.keys()].filter(k => B.has(k))
-const a = keys.map(k => A.get(k)!), b = keys.map(k => B.get(k)!)
+const a = keys.map(k => A.get(k)!)
+const b = keys.map(k => B.get(k)!)
 const m = mcNemar(a, b)
-const pa = 100 * a.filter(Boolean).length / a.length, pb = 100 * b.filter(Boolean).length / b.length
+const pa = (100 * a.filter(Boolean).length) / a.length
+const pb = (100 * b.filter(Boolean).length) / b.length
 console.log(`format=${fmt}  n=${keys.length}`)
 console.log(`  A ${files[0].split('/').pop()}  ${pa.toFixed(1)}%`)
 console.log(`  B ${files[1].split('/').pop()}  ${pb.toFixed(1)}%   diff ${(pb - pa).toFixed(1)} pp`)

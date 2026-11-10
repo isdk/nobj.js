@@ -14,7 +14,7 @@
  *   extra    fields the reader invented that are not in gold
  */
 import { isCorrect } from '../lib/answer-score.ts'
-import type { Reader } from './readers.ts'
+import { rawPresence as valueInText, type Reader, type ReaderCtx } from './readers.ts'
 
 export interface Row {
   raw?: string
@@ -61,10 +61,6 @@ export interface GradeResult {
 export const keyNorm = (k: string) => k.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]/g, '')
 export const norm = (s: string) => s.replace(/^["'`]|["'`]$/g, '').trim().toLowerCase().replace(/\s+/g, ' ')
 export const litEq = (a: string, b: string) => norm(a) === norm(b)
-export const rawPresenceGold = (gold: string, text: string): boolean => {
-  const g = String(gold).trim()
-  return !!g && (text.includes(g) || text.toLowerCase().includes(g.toLowerCase()))
-}
 
 export async function gradeRows(
   rows: Row[],
@@ -84,12 +80,12 @@ export async function gradeRows(
     const cellId = `${r.corpus}|${r.arm}`
 
     const rv = rawPresence.get(cellId) ?? []
-    for (const k of keys) rv.push(rawPresenceGold(gold[k], r.raw ?? ''))
+    for (const g of keys) rv.push(valueInText(gold[g], r.raw ?? ''))
     rawPresence.set(cellId, rv)
 
     // The caller always holds this contract in production (the prompt printed these labels);
     // schema-less readers are diagnostic only.
-    const ctx = { schema: { type: 'object', properties: Object.fromEntries(keys.map(k => [k, { type: 'string' }])) } }
+    const ctx: ReaderCtx = { schema: { type: 'object', properties: Object.fromEntries(keys.map(k => [k, { type: 'string' }])) } }
 
     for (const reader of readers) {
       const id = `${cellId}|${reader.name}`
@@ -101,7 +97,7 @@ export async function gradeRows(
       c.rows++
       if (!res.map) {
         c.rowfail++
-        for (const k of keys) c.hitVector.push(false)
+        for (let i = 0; i < keys.length; i++) c.hitVector.push(false)
       } else {
         const rkeys = Object.keys(res.map)
         const picked: Record<string, string> = {}

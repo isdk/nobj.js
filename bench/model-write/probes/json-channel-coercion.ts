@@ -10,12 +10,17 @@
  *
  * Run: npx tsx bench/model-write/probes/json-channel-coercion.ts bench/model-write/out/writer-1b.jsonl
  */
-import { readFileSync } from 'node:fs'
 import { jsonRepair } from '@isdk/json-repair'
 import { jsonRepairOptionsOf, resolveOptions } from '../../../src/options.ts'
+import { readRows } from '../../lib/jsonl.ts'
+
+interface WriterRow {
+  raw?: string
+  gold?: Record<string, string>
+}
 
 const file = process.argv[2] ?? 'bench/model-write/out/writer-1b.jsonl'
-const rows = readFileSync(file, 'utf-8').split('\n').filter(Boolean).map(l => JSON.parse(l))
+const rows = readRows<WriterRow>(file)
 
 const keyOf = (k: string) => k.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]/g, '')
 /** Same body selection as the parser: fenced code block if present, otherwise the whole text. */
@@ -35,7 +40,9 @@ const VARIANTS: Array<[string, any]> = [
 ]
 
 // The schema the grader builds: every gold label is declared `string` (writer protocol).
-const scored = rows.map(r => ({ gold: r.gold as Record<string, string>, body: bodyOf(r.raw ?? '') })).filter(r => r.body)
+const scored = rows
+  .map(r => ({ gold: r.gold ?? {}, body: bodyOf(r.raw ?? '') }))
+  .filter((r): r is { gold: Record<string, string>; body: string } => r.body !== null)
 console.log(`rows ${rows.length}; rows taking the JSON path (fenced or brace-initial): ${scored.length}`)
 
 for (const [label, opts] of VARIANTS) {
@@ -44,7 +51,7 @@ for (const [label, opts] of VARIANTS) {
   for (const { gold, body } of scored) {
     const schema = { type: 'object', properties: Object.fromEntries(Object.keys(gold).map(k => [k, { type: 'string' }])) }
     let out: any
-    try { out = await jsonRepair(body!, schema, opts) } catch { out = null }
+    try { out = await jsonRepair(body, schema, opts) } catch { out = null }
     const flat = new Map<string, string>()
     if (out && typeof out === 'object') for (const [k, v] of Object.entries(out)) flat.set(keyOf(k), v === null || v === undefined ? '' : String(v))
     for (const [k, want] of Object.entries(gold)) {

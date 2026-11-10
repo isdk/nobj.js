@@ -19,7 +19,7 @@ import { dirname, join } from 'node:path'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const PKG = join(HERE, '..', '..')
 const require_ = createRequire(join(PKG, 'noop.js'))
-const loadYaml: (t: string) => any = require_('js-yaml').load
+const loadYaml = (require_('js-yaml') as typeof import('js-yaml')).load
 
 /**
  * Lazy ESM loading. `@isdk/json-repair` (and therefore src/nobj-parse) pulls in `eld`, which uses
@@ -70,7 +70,11 @@ export type LeafMap = Record<string, string>
 
 export interface ReaderResult { map: LeafMap | null; error?: string }
 
-export interface Reader { name: string; read(text: string): Promise<ReaderResult> }
+/** what a reader may know about the task: the contract the prompt was built from. `nobj_schema` is
+ *  the production path — the caller has a schema, because it is the thing that printed the labels. */
+export interface ReaderCtx { schema: unknown }
+
+export interface Reader { name: string; read(text: string, ctx: ReaderCtx): Promise<ReaderResult> }
 
 const str = (v: any): string => {
   if (v === null || v === undefined) return 'null'
@@ -79,17 +83,11 @@ const str = (v: any): string => {
 }
 
 /**
- * Flatten to leaf keys. Wrapper containers (`record:` / `{"dossier": {...}}`) disappear, which is
- * exactly the tolerance under test: the bench asks for one record, models wrap it in random names.
- * Repeated leaf keys keep the LAST occurrence (a model that restates a field overwrites itself).
+ * Flatten to leaf keys, keeping primitive leaves under their key name. Wrapper containers
+ * (`record:` / `{"dossier": {...}}`) disappear, which is exactly the tolerance under test: the bench
+ * asks for one record, models wrap it in random names. Repeated leaf keys keep the LAST occurrence
+ * (a model that restates a field overwrites itself).
  */
-function flatten(v: any, out: LeafMap = {}): LeafMap {
-  if (Array.isArray(v)) { for (const x of v) flatten(x, out); return out }
-  if (v && typeof v === 'object') { for (const [k, x] of Object.entries(v)) flatten(x, out); return out }
-  return out
-}
-
-/** flatten that also records primitive leaves by their key name (used for array-of-pairs shapes) */
 export function flattenKeys(v: any, out: LeafMap = {}): LeafMap {
   if (Array.isArray(v)) { for (const x of v) flattenKeys(x, out); return out }
   if (v && typeof v === 'object') {
@@ -102,16 +100,18 @@ export function flattenKeys(v: any, out: LeafMap = {}): LeafMap {
   return out
 }
 
-/** Fence removal must tolerate junk after the fence marker: MiniCPM5-1B writes ```france:  as the
- * opening tag, and a fence left in the text makes every strict parser fail on an otherwise valid doc. */
-/** Fence removal must tolerate junk after the fence marker: MiniCPM5-1B writes ```france:  as the
- * opening tag. It must NOT trim the remainder: the model also indents the whole block, and removing
- * the first line's indentation makes an otherwise valid YAML sequence fail on its second entry. */
-const stripFence = (t: string) => t
-  .split('\n')
-  .filter((l, i, a) => !/^\s*```/.test(l) || (i > 0 && /^\s*```\s*$/.test(l) && false))
-  .join('\n')
-  .replace(/^\n+|\n+$/g, '')
+/**
+ * Fence removal. Must tolerate junk after the fence marker (MiniCPM5-1B writes ```france: as the
+ * opening tag), and must NOT re-indent the remainder: models also indent the whole block, and
+ * removing the first line's indentation makes an otherwise valid YAML sequence fail on its second
+ * entry. A fence left in the text makes every strict parser fail on an otherwise valid document.
+ */
+const stripFence = (t: string) =>
+  t
+    .split('\n')
+    .filter(l => !/^\s*```/.test(l))
+    .join('\n')
+    .replace(/^\n+|\n+$/g, '')
 
 /** first balanced {...} or [...] span in the text — a minimal "find the object" pre-reader */
 function firstJsonSpan(t: string): string | null {
@@ -258,4 +258,3 @@ export function rawPresence(gold: string, text: string): boolean {
   return text.includes(g) || text.toLowerCase().includes(g.toLowerCase())
 }
 
-export { flatten }

@@ -32,7 +32,9 @@ async function main() {
     const present = Object.values(GOLD).filter(g => rawPresence(g, sh.text)).length
     cells.push(`${present}/${Object.keys(GOLD).length}`)
     for (const r of READERS) {
-      const res = await r.read(sh.text)
+      // schema-less on purpose: the shapes test text-level tolerance. The schema path is exercised
+      // by report.ts, which passes the contract the prompt was built from.
+      const res = await r.read(sh.text, { schema: {} })
       if (!res.map) { cells.push(`FAIL(${(res.error ?? '?').slice(0, 400).replace(/\n/g, ' | ')})`); continue }
       let hit = 0, wrong = 0
       for (const [k, g] of Object.entries(GOLD)) {
@@ -49,4 +51,7 @@ async function main() {
   console.log('FAIL = reader produced no fields at all')
 }
 
-void main()
+void main().catch(e => {
+  console.error(e instanceof Error ? e.message : e)
+  process.exit(1)
+})

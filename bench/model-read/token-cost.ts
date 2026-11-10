@@ -1,60 +1,88 @@
 // SPDX-License-Identifier: Apache-2.0
-// Token cost per arm, measured with the SERVER's own tokenizer (POST /tokenize).
-// Why: a large part of any "format tax" on small models is representational overhead --
-// how many tokens the same facts occupy, and whether key names fragment into many tokens.
-// This script runs no generation, so it is free to add to any run.
-import { buildCS, CS_ABBREV, CS_CAMEL, CS_CJKSTACK, CS_OPAQUE, CS_PINYIN, CS_RARE, CS_VERBOSE } from './corpus-commonsense-records'
-import { renderSet as renderCS } from './record-set-arms-commonsense'
-import { setKeyMap, setVerboseKeys } from './serialization-arms'
+/**
+ * Token cost per arm, counted by the SERVER's own tokenizer (`POST /tokenize`).
+ *
+ * Why this exists: a large part of any "format tax" on a small model is representational overhead -
+ * how many tokens the same facts occupy, and whether the key names fragment. This script generates
+ * nothing, so it is free to run alongside any run and to re-run after a renderer change.
+ *
+ * Run: npx tsx bench/model-read/token-cost.ts --base-url http://127.0.0.1:8080/v1 --model <id>
+ *        --formats json,yaml,nobj --depths 1,4,7 --items 4 --langs en
+ */
+import { buildCS, useCommonsenseKeyMaps } from './corpus-commonsense-records.ts'
+import { renderSet as renderCS } from './record-set-arms-commonsense.ts'
+import type { FormatName, Lang } from './serialization-arms.ts'
+import { flag, flagOpt, knownFlags, listFlag, numFlag } from '../lib/cli.ts'
+import { printTable } from '../lib/table.ts'
 
-const base = process.argv.find(a => a.startsWith('--base-url='))!.split('=')[1]
+useCommonsenseKeyMaps()
+
+const base = flagOpt('base-url')
+if (!base) throw new Error('token-cost: --base-url is required (it is the only way to get the server tokenizer)')
 // llama-server exposes /tokenize at the root, not under /v1
 const origin = new URL(base).origin
-const model = (process.argv.find(a => a.startsWith('--model=')) ?? '--model=x').split('=')[1]
-const depths = (process.argv.find(a => a.startsWith('--depths=')) ?? '--depths=1,4,7').split('=')[1].split(',').map(Number)
-const items = Number((process.argv.find(a => a.startsWith('--items=')) ?? '--items=4').split('=')[1])
-const fmts = (process.argv.find(a => a.startsWith('--formats=')) ?? '').split('=')[1]
-  ?.split(',').filter(Boolean) as string[]
-const langs = (process.argv.find(a => a.startsWith('--langs=')) ?? '--langs=en').split('=')[1].split(',') as ('en' | 'zh')[]
+const model = flag('model', 'x')
+const depths = listFlag('depths', ['1', '4', '7']).map(Number)
+const items = numFlag('items', 4)
+const fmts = listFlag('formats', []) as FormatName[]
+const langs = listFlag('langs', ['en']) as Lang[]
+knownFlags(['base-url', 'model', 'formats', 'depths', 'items', 'langs'])
+if (!fmts.length) throw new Error('token-cost: --formats is required, e.g. --formats=json,yaml,nobj')
+for (const l of langs) if (l !== 'en' && l !== 'zh') throw new Error(`token-cost: unknown lang ${JSON.stringify(l)}`)
+for (const d of depths) if (!Number.isInteger(d) || d < 1) throw new Error(`token-cost: depth must be a positive integer, got ${d}`)
 
 async function count(text: string): Promise<number> {
   const res = await fetch(`${origin}/tokenize`, {
-    method: 'POST', headers: { 'content-type': 'application/json' },
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ model, content: text, add_special: true }),
   })
   if (!res.ok) throw new Error(`tokenize HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`)
-  const j = await res.json()
-  return (j.tokens ?? []).length
+  const body = (await res.json()) as { tokens?: unknown[] }
+  return (body.tokens ?? []).length
 }
 
-setVerboseKeys(k => CS_VERBOSE[k] ?? `${k}_value`)
-for (const [arm, map] of [['abbrev', CS_ABBREV], ['opaque', CS_OPAQUE], ['camel', CS_CAMEL], ['rare', CS_RARE], ['pinyin', CS_PINYIN], ['cjkstack', CS_CJKSTACK]] as const) setKeyMap(arm, k => map[k] ?? k)
-async function main() {
-const rows: { lang: string, fmt: string, depth: number, tokens: number, chars: number }[] = []
-for (const lang of langs) {
-  for (const depth of depths) {
-    for (let i = 0; i < items; i++) {
-      const cs = buildCS(i + 1, depth, 2, lang)[i]
-      for (const f of fmts) {
-        const text = renderCS(cs, f as never, lang)
-        rows.push({ lang, fmt: f, depth, tokens: await count(text), chars: text.length })
+interface Cell { lang: Lang, fmt: FormatName, depth: number, tokens: number, chars: number }
+
+async function main(): Promise<void> {
+  const rows: Cell[] = []
+  for (const lang of langs) {
+    for (const depth of depths) {
+      for (let i = 0; i < items; i++) {
+        const cs = buildCS(i + 1, depth, 2, lang)[i]
+        for (const f of fmts) {
+          const text = renderCS(cs, f, lang)
+          rows.push({ lang, fmt: f, depth, tokens: await count(text), chars: text.length })
+        }
       }
     }
   }
+
+  const key = (r: Cell) => `${r.lang}/${r.fmt}`
+  interface Agg { tokens: number[]; byDepth: Map<number, number>; chars: number }
+  const agg = new Map<string, Agg>()
+  for (const r of rows) {
+    const a: Agg = agg.get(key(r)) ?? { tokens: [], byDepth: new Map<number, number>(), chars: 0 }
+    a.tokens.push(r.tokens)
+    a.byDepth.set(r.depth, (a.byDepth.get(r.depth) ?? 0) + r.tokens)
+    a.chars += r.chars
+    agg.set(key(r), a)
+  }
+
+  const table = [['arm', 'mean tokens', ...depths.map(d => `d${d}`), 'chars/token']]
+  for (const [k, a] of agg) {
+    const mean = a.tokens.reduce((x, y) => x + y, 0) / a.tokens.length
+    const total = a.tokens.reduce((x, y) => x + y, 0)
+    table.push([
+      k, mean.toFixed(1),
+      ...depths.map(d => String(Math.round((a.byDepth.get(d) ?? 0) / items))),
+      (a.chars / total).toFixed(2),
+    ])
+  }
+  console.log(printTable(table))
 }
-const key = (r: typeof rows[number]) => `${r.lang}/${r.fmt}`
-const agg = new Map<string, { t: number[], d: Record<number, number> }>()
-for (const r of rows) {
-  const a = agg.get(key(r)) ?? { t: [], d: {} }
-  a.t.push(r.tokens); a.d[r.depth] = (a.d[r.depth] ?? 0) + r.tokens
-  agg.set(key(r), a)
-}
-console.log('arm          | mean tokens | d1    d4    d7   | chars/token')
-for (const [k, a] of agg) {
-  const mean = a.t.reduce((x, y) => x + y, 0) / a.t.length
-  const ds = [1, 4, 7].map(d => String(Math.round((a.d[d] ?? 0) / items)).padEnd(6)).join(' ')
-  const chars = rows.filter(r => key(r) === k).reduce((x, y) => x + y.chars, 0) / a.t.reduce((x, y) => x + y, 0)
-  console.log(`${k.padEnd(13)}| ${mean.toFixed(1).padStart(11)} | ${ds}| ${chars.toFixed(2)}`)
-}
-}
-void main()
+
+void main().catch(e => {
+  console.error(e instanceof Error ? e.message : e)
+  process.exit(1)
+})

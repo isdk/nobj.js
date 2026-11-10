@@ -1,51 +1,45 @@
 // SPDX-License-Identifier: Apache-2.0
-// Writer-side grading: apply every reader to every stored raw output, score at FIELD level.
-// Nothing is re-run: readers are pure functions over `raw`, so a reader change is a re-grade.
-//
-// Metrics (per corpus x writer arm x reader):
-//   recall%  fields recovered with the correct literal value
-//   wrong%   field present but value differs (silent coercion shows up HERE, not as a failure)
-//   miss%    field absent from the reader's value
-//   fail%    reader produced no value at all (row level)
-//   extra%   fields the reader invented that are not in gold (fabrication by the reader)
-//   raw%     gold value appears somewhere in the text (upper bound for any reader)
-// recall% and recall%sem differ when a reader coerces a value that is "equivalent" but not literal
-// (`no` -> `false`); the strict column is the transcription contract, the sem column forgives it.
-
-import { readFileSync } from 'node:fs'
+/**
+ * Write-side report: apply every reader to every stored raw model reply and score at FIELD level.
+ * Nothing is re-run — readers are pure functions over `raw`, so changing a reader or the scorer is a
+ * re-grade, not a re-run of the model.
+ *
+ * Metrics (per corpus x writer arm x reader):
+ *   recall%  fields recovered with the correct literal value
+ *   sem%     also correct under the judge-free equivalence rule (forgives `no` -> `false`)
+ *   byValue% value recovered under a RENAMED field (a value-keyed reader would still find it)
+ *   wrong%   field present but value differs (silent coercion shows up HERE, not as a failure)
+ *   miss%    field absent from the reader's value
+ *   fail%    reader produced no value at all (row level)
+ *   extra    fields the reader invented that are not in gold (fabrication by the reader)
+ *   raw%     gold value appears somewhere in the text (upper bound for any reader)
+ *
+ * Run: npx tsx bench/model-write/report.ts bench/model-write/out/writer-1b.jsonl [...]
+ *      --ref=<reader> (default json_strict) --show=N (print N misses per cell) --keyexact=1
+ */
 import { READERS } from './readers.ts'
 import { gradeRows, type Row } from './field-score.ts'
-import { isCorrect } from '../lib/answer-score.ts'
 import { mcNemar, wilsonStr } from '../lib/stats.ts'
+import { readMany } from '../lib/jsonl.ts'
+import { printTable } from '../lib/table.ts'
+import { flag, hasFlag, knownFlags, numFlag, positional } from '../lib/cli.ts'
 
-const arg = (n: string, d?: string) => {
-  const eq = process.argv.find(a => a.startsWith(`--${n}=`))
-  if (eq) return eq.slice(n.length + 3)
-  const i = process.argv.indexOf(`--${n}`)
-  return i >= 0 ? process.argv[i + 1] : d
-}
-const files = process.argv.slice(2).filter(a => !a.startsWith('--'))
-const REF = arg('ref', 'json_strict')
-const SHOW = Number(arg('show', '0'))
-
+const files = positional()
+const REF = flag('ref', 'json_strict')
+const SHOW = numFlag('show', 0)
 /**
  * Field identity: the model is never told the exact key spelling, so `Capital`, `capital`,
- * `official_language` and `officialLanguage` all denote the same field. Identity is therefore
- * decided on a NORMALIZED key (case-folded, separators dropped). `--keyexact=1` switches back to
- * byte-exact keys; the difference between the two is itself a result (how many outputs rename
- * fields vs lose them).
+ * `official_language` and `officialLanguage` all denote the same field. Identity is decided on a
+ * NORMALIZED key (case-folded, separators dropped) by the scorer; `--keyexact=1` switches back to
+ * byte-exact keys. The gap between the two is itself a result: how many outputs rename a field vs
+ * lose it.
  */
-const KEYEXACT = process.argv.includes('--keyexact=1')
-const kmatch = (goldKey: string, readKey: string) => KEYEXACT ? goldKey === readKey : keyNorm(goldKey) === keyNorm(readKey)
-const norm = (s: string) => s.replace(/^["'`]|["'`]$/g, '').trim().toLowerCase().replace(/\s+/g, ' ')
-const litEq = (a: string, b: string) => norm(a) === norm(b)
-
-
+const KEYEXACT = hasFlag('keyexact')
+knownFlags(['ref', 'show', 'keyexact'])
 
 async function main() {
-  const rows: Row[] = []
-  for (const f of files) for (const line of readFileSync(f, 'utf8').split('\n')) if (line.trim()) rows.push(JSON.parse(line))
-  if (!rows.length) { console.error('no rows'); return }
+  const rows = readMany<Row>(files)
+  if (!rows.length) throw new Error(`no rows read from: ${files.join(' ') || '(no input file given)'}`)
 
   const { cells, rawPresence, misses } = await gradeRows(rows, READERS, { keyexact: KEYEXACT })
   const pct = (x: number, n: number) => (n ? (100 * x) / n : 0)
@@ -62,13 +56,25 @@ async function main() {
     for (const rn of readerNames) {
       const c = cells.get(`${g}|${rn}`)
       if (!c) continue
-      const m = rn === REF ? '(reference)' : (() => { const x = mcNemar(c.hitVector, refVec); return `${x.b_only}/${x.c_only} z=${x.z === null ? '-' : x.z.toFixed(2)} ${x.note}` })()
-      body.push([rn, wilsonStr(c.hit, c.fields), pct(c.sem, c.fields).toFixed(1), pct(c.byValue, c.fields).toFixed(1),
-        pct(c.wrong, c.fields).toFixed(1), pct(c.missing, c.fields).toFixed(1), pct(c.rowfail, c.rows).toFixed(1), String(c.extra), m])
+      const paired = rn === REF
+        ? '(reference)'
+        : (() => {
+            const x = mcNemar(c.hitVector, refVec)
+            return `${x.b_only}/${x.c_only} z=${x.z === null ? '-' : x.z.toFixed(2)} ${x.note}`
+          })()
+      body.push([
+        rn,
+        wilsonStr(c.hit, c.fields),
+        pct(c.sem, c.fields).toFixed(1),
+        pct(c.byValue, c.fields).toFixed(1),
+        pct(c.wrong, c.fields).toFixed(1),
+        pct(c.missing, c.fields).toFixed(1),
+        pct(c.rowfail, c.rows).toFixed(1),
+        String(c.extra),
+        paired,
+      ])
     }
-    const w = head.map((h, i) => Math.max(h.length, ...body.map(r => r[i].length)))
-    console.log(head.map((h, i) => h.padEnd(w[i])).join(' | '))
-    for (const r of body) console.log(r.map((c, i) => c.padEnd(w[i])).join(' | '))
+    console.log(printTable([head, ...body]))
     const rv = rawPresence.get(g) ?? []
     console.log(`raw presence (upper bound for any reader): ${pct(rv.filter(Boolean).length, rv.length).toFixed(1)}% over ${rv.length} fields`)
   }
@@ -86,4 +92,7 @@ async function main() {
   }
 }
 
-void main()
+void main().catch(e => {
+  console.error(e instanceof Error ? e.message : e)
+  process.exit(1)
+})

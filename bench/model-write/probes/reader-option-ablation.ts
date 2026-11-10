@@ -9,12 +9,12 @@
  *
  * Run: npx tsx bench/model-write/probes/reader-option-ablation.ts bench/model-write/out/writer-1b.jsonl
  */
-import { readFileSync } from 'node:fs'
 import { flattenKeys, nobjParse, type Reader, type ReaderCtx } from '../readers.ts'
-import { gradeRows, recallPct, type Row } from '../field-score.ts'
+import { gradeRows, recallPct, type Cell, type Row } from '../field-score.ts'
+import { readRows } from '../../lib/jsonl.ts'
 
 const file = process.argv[2] ?? 'bench/model-write/out/writer-1b.jsonl'
-const rows: Row[] = readFileSync(file, 'utf-8').split('\n').filter(Boolean).map(l => JSON.parse(l))
+const rows = readRows<Row>(file)
 
 const VARIANTS: Array<[string, Record<string, unknown>]> = [
   ['full (production default)', {}],
@@ -26,7 +26,7 @@ const VARIANTS: Array<[string, Record<string, unknown>]> = [
   ['core-0.1 (all tolerances off)', { profile: 'core-0.1' }],
 ]
 
-const results: Array<{ label: string; cells: Map<string, { cell: string; hit: number; fields: number; wrong: number; extra: number }>; total: number }> = []
+const results: Array<{ label: string; cells: Map<string, Cell>; total: number }> = []
 const NObjParseNext = await nobjParse()
 for (const [label, opts] of VARIANTS) {
   const reader: Reader[] = [{
@@ -34,12 +34,12 @@ for (const [label, opts] of VARIANTS) {
     read: async (text: string, ctx: ReaderCtx) => {
       const v = await NObjParseNext(text, ctx.schema, { profile: 'full', ...opts })
       const map = v && typeof v === 'object' ? flattenKeys(v) : undefined
-      return map && Object.keys(map).length ? { map } : { error: 'reader produced no fields' }
+      return map && Object.keys(map).length ? { map } : { map: null, error: 'reader produced no fields' }
     },
   }]
   const { cells } = await gradeRows(rows, reader)
   const list = [...cells.values()]
-  results.push({ label, cells, total: Math.round(list.reduce((s, c) => s + recallPct(c as never), 0) * 10) / 10 })
+  results.push({ label, cells, total: Math.round(list.reduce((s, c) => s + recallPct(c), 0) * 10) / 10 })
 }
 
 const base = results[0]
@@ -48,7 +48,7 @@ console.log(`rows: ${rows.length} (same recorded model output for every variant,
 // them: a fix inside that library can flip a conclusion (ISSUES I-22 did exactly that).
 {
   const { createRequire } = await import('node:module')
-  const req = createRequire(new URL('../../package.json', import.meta.url))
+  const req = createRequire(new URL('../../../package.json', import.meta.url))
   const { readFileSync, statSync } = await import('node:fs')
   const { join, dirname } = await import('node:path')
   // package.json is not in the library's "exports" map, so reach it by path from the resolved entry.
@@ -68,7 +68,7 @@ console.log('|---|' + results.map(() => '---').join('|') + '|')
 for (const cid of [...new Set(cellIds)]) {
   const row = results.map(r => {
     const c = r.cells.get(`${cid}|probe`)
-    return c ? recallPct(c as never).toFixed(1) : '-'
+    return c ? recallPct(c).toFixed(1) : '-'
   })
   console.log(`| ${cid} | ${row.join(' | ')} |`)
 }

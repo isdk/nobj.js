@@ -9,8 +9,9 @@
  *
  * Run: npx tsx bench/model-write/probes/whole-line-quote-rule.ts bench/model-write/out/quote-2b-v6.jsonl [...]
  */
-import { readFileSync } from 'node:fs'
 import { nobjParse } from '../readers.ts'
+import { readRows } from '../../lib/jsonl.ts'
+import { positional } from '../../lib/cli.ts'
 
 const collapse = (s: string) => s.replace(/\s+/g, ' ').trim()
 
@@ -37,16 +38,26 @@ async function nobjModule() {
 }
 
 const NObjParseNext = await nobjParse()
-const files = process.argv.slice(2)
-if (!files.length) { console.error('usage: i23-potential.ts <rows.jsonl> [...]'); process.exit(1) }
+const files = positional()
+if (!files.length) {
+  console.error('usage: whole-line-quote-rule.ts <rows.jsonl> [...]')
+  process.exit(1)
+}
+
+interface Row {
+  raw?: string
+  gold?: Record<string, string> | string
+}
 
 for (const file of files) {
-  const rows = readFileSync(file, 'utf-8').split('\n').filter(Boolean).map(l => JSON.parse(l))
-  const labels = typeof rows[0].gold === 'string' ? null : Object.keys(rows[0].gold ?? {})
+  const rows = readRows<Row>(file)
+  const first = rows[0] ?? {}
+  const labels = typeof first.gold === 'string' ? null : Object.keys(first.gold ?? {})
   const schema = labels
     ? { type: 'object', properties: Object.fromEntries(labels.map((k: string) => [k, { type: 'string' }])) }
     : { type: 'object', properties: { notice_text: { type: 'string', name: 'Notice text' } } }
-  const goldOf = (r: any): string | undefined => labels ? r.gold[labels.find((k: string) => /notice/i.test(k)) ?? labels[0]] : r.gold
+  const goldOf = (r: Row): string =>
+    labels ? String((r.gold as Record<string, string>)[labels.find((k: string) => /notice/i.test(k)) ?? labels[0]] ?? '') : String(r.gold ?? '')
 
   let before = 0, after = 0, touched = 0
   for (const r of rows) {
@@ -57,8 +68,8 @@ for (const file of files) {
       const k = Object.keys(v).find(k => /notice/i.test(k))
       return k ? String((v as any)[k]) : undefined
     }
-    const a = await flat(r.raw)
-    const unw = await unwrapLineQuotes(r.raw)
+    const a = await flat(r.raw ?? '')
+    const unw = await unwrapLineQuotes(r.raw ?? '')
     if (unw !== r.raw) touched++
     const b = await flat(unw)
     if (a !== undefined && collapse(a) === collapse(gold)) before++
