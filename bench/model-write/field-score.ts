@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * The single writer-side scorer. `grade.ts` (the report) and `switch-ablation.ts` (option ablation)
+ * The single writer-side scorer. `report.ts` (the report) and `probes/reader-option-ablation.ts`
  * both call this, so a number cannot mean one thing in one script and another thing in another -
  * the failure class we have been recording all along (two implementations of the same check drifting).
  *

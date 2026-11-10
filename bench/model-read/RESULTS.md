@@ -2,6 +2,17 @@
 
 # 试点结果（2026-11-07，canary tier = 本地 llama.cpp）
 
+> **文件名说明**：本文件是逐轮的实验记录，其中的脚本名是**当时**的名字，没有跟着改名一起改（改了就不
+> 能对照当时的日志）。套件现在按测量对象命名：`bench/nobj-stringify` → `bench/model-read`，
+> `run.ts` → `collect.ts`，`score.ts` → `../lib/answer-score.ts`，`stats.ts` → `../lib/stats.ts`，
+> `meta.ts` → `../lib/gguf-metadata.ts`（CLI `gguf-provenance.ts`），`tokens.ts` → `token-cost.ts`，
+> `dumpfmt.ts` → `ppl-message-dump.ts`，`convppl.ts` → `ppl-key-conventions.ts`，`repair.ts` →
+> `reader-upper-bound.ts`，`failcases.ts` → `failure-cases.ts`，`validate.ts` → `yaml-validity-gate.ts`，
+> `pairwise.ts` → `pairwise-compare.ts`，`payloads.ts` / `records.ts` / `cs.ts` / `commonsense.ts` /
+> `csrender.ts` / `render.ts` → `corpus-synthetic.ts` / `corpus-near-miss-records.ts` /
+> `corpus-commonsense-records.ts` / `corpus-commonsense-facts.ts` / `record-set-arms-commonsense.ts` /
+> `serialization-arms.ts`。当前名称见 `README.md` §2。
+
 模型：`qwen3.8-flash-next-iq3_s`（本地 llama.cpp，n_ctx 262144），`temperature=0`，judge-free 判分。
 
 ## 1) 单记录、纯深度阶梯（`--depths 1,4,7 --items 3`，54 次调用）

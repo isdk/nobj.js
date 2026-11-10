@@ -14,7 +14,8 @@
  *   - the colon is followed by at least one space and content, or ends the line (empty value);
  *   - a pure number (`14`, `3.14`) is never a key, and a candidate containing `://` is not a key.
  *
- * Measured on real model replies (`bench/nobj-parser/keyshape.py`, 2076 lines): recall 87.3% vs 51.9%
+ * Measured on real model replies (`bench/model-write/probes/field-label-detectors.py`, 2076 lines):
+ * recall 87.3% vs 51.9%
  * for the old no-space grammar, and 0 prose misfires over the 205 lines of the conformance corpus.
  *
  * Two colon shapes on purpose, and they are NOT the same question:

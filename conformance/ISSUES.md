@@ -113,7 +113,7 @@ README 写：「Passing `undefined` or `{}` as `schema` is the "infer it from th
 那本来就是文本。所以"无 schema + 多词键 → 返回文本"是**正确语义**，不是 bug。实验分析阶段可以随便测无 schema，
 但**不能把它当作部署路径来批评实现**。
 
-实测边界（`bench/nobj-parser/dbg4.ts`）：
+实测边界（当时的复现脚本 `dbg4.ts` 已删除；下表摘录保留，行为现由 `test/nobj-parse.fieldlabel.test.ts` 固定）：
 
 | 输入 | 无 schema | **有 schema（声明该显示名）** |
 |---|---|---|
@@ -166,7 +166,7 @@ README 写：「Passing `undefined` or `{}` as `schema` is the "infer it from th
 
 机制（`src/nobj-parse.ts:205-228`）：`displayNameToKey[propSchema.name || key] = key`，匹配只按 display name 做。
 
-`bench/nobj-parser/dbg8.ts`（schema: `official_language{name:'Official language'}`）：
+当时的复现脚本 `dbg8.ts` 已删除，行为现由 `test/nobj-parse.keyname.test.ts` / `test/nobj-parse.fieldlabel.test.ts` 固定（schema: `official_language{name:'Official language'}`）：
 
 | 模型写的键 | 结果 |
 |---|---|
@@ -198,7 +198,7 @@ README 写：「Passing `undefined` or `{}` as `schema` is the "infer it from th
 
 ## I-11（2026-11-08 实测）未声明的 `key:` 行被**吞进上一个值**（值无边界）
 
-`bench/nobj-parser/dbg9.ts`：
+当时的复现脚本 `dbg9.ts` 已删除；该边界现由 `test/nobj-tolerance.test.ts` 固定（declared-only vs any-field-line 两种边界规则）：
 
 | 输入 | 输出 |
 |---|---|
@@ -231,7 +231,7 @@ if (line.indent === baseIndent && (isDirective || i > maxKnownLineIdx)
 
 **负责人裁决（2026-11-08）：nobj 应当按 schema 声明的类型来**——类型保护本身已验证有效
 （`type:'string'` 下 `yes→"yes"`、`0644→"0644"`、`null→"null"`、`N/A→"N/A"`、`119→"119"`，
-整块 ``` 包裹也保持，见 `dbg6.ts`）。剩下的 wrong 全是 I-11 的边界问题，不是类型问题。
+整块 ``` 包裹也保持，见 `test/nobj-model-output.test.ts`）。剩下的 wrong 全是 I-11 的边界问题，不是类型问题。
 
 ## 附：写侧观察到的模型行为（不是 NObj 缺陷，供规范参考）
 
@@ -241,7 +241,7 @@ if (line.indent === baseIndent && (isDirective || i > maxKnownLineIdx)
   → 值本身"看起来像垃圾"会让小模型放弃结构。是否要"按 schema 顺序定位取值"的容忍，属于**实验后再决定**的规范决策（负责人：先实验分析，不提前实现）。
 
 
-## I-12（2026-11-08 实测，最小复现 `bench/nobj-parser/dbg12.ts`）**JSON 形态里"含空格的键"被错切**
+## I-12（2026-11-08 实测，最小复现现由 `test/nobj-parse.keyname.test.ts` 固定）**JSON 形态里"含空格的键"被错切**
 
 | 输入（schema 已声明这些键） | `full` | `core-0.1` |
 |---|---|---|
@@ -289,7 +289,7 @@ if (line.indent === baseIndent && (isDirective || i > maxKnownLineIdx)
 是 P2 想要的东西：按构造统计的实现间分歧率，第一条就落在键形上。
 
 **负责人提出的键形谓词**（行首；冒号前非空格且是英文/有意义的中文、不是符号；冒号后至少一个空格再有内容）
-在真实模型输出上离线测过（`bench/nobj-parser/keyshape.py`，168 行原始回复 / 2076 行；判定标准="该行是否以 gold 标签开头"）：
+在真实模型输出上离线测过（`bench/model-write/probes/field-label-detectors.py`，168 行原始回复 / 2076 行；判定标准="该行是否以 gold 标签开头"）：
 
 | 检测器 | TP | FP | FN | 精确率 | 召回率 |
 |---|---|---|---|---|---|
@@ -307,7 +307,7 @@ B2 的 FP 例：`- country: France` 小写别名），所以三个精确率都�
 
 ## I-15（实验方法学，不是解析器缺陷）**提示措辞本身是首要失败通道**
 
-`bench/nobj-parser/multiline-hint-test.ts`（7 写法 × 提不提格式名 × 是否给占位例子，n=8/格，两个 reader 计分）发现：
+写侧措辞实验（原 `multiline-hint-test.ts`，脚本已删除；7 写法 × 提不提格式名 × 是否给占位例子，n=8/格，两个 reader 计分，条件与结论全在 `bench/model-write/README.md` P0 一节）发现：
 
 - **换一种等价说法，2B 从 100% 掉到 0%**（`quoted` 条款改写前后）。语义相同，效应消失。
 - 指令句会被**字面化进输出**：`Start your reply with the first name.` → 输出 `First name: First name`，随后原样回显数据块。
@@ -352,7 +352,7 @@ B2 的 FP 例：`- country: France` 小写别名），所以三个精确率都�
 实现细节：`additionalProperties` 决定保留与否（`matchedSchema` 为 null 正是"不许未声明键"），
 边界与保留**分开**，这正是之前把两者混在一个 gate 里导致"夹在中间的未声明键被吞"的根源。
 
-写侧实测（同一批 64 条模型回复，只换开关；`bench/nobj-parser/grade.ts out/writer-1b.jsonl`，8 格合计）：
+写侧实测（同一批 64 条模型回复，只换开关；`npx tsx bench/model-write/report.ts bench/model-write/out/writer-1b.jsonl`，8 格合计）：
 
 | reader | recall | 错误值 | 碎片字段 |
 |---|---|---|---|
@@ -371,7 +371,7 @@ B2 的 FP 例：`- country: France` 小写别名），所以三个精确率都�
 解析侧事实（`NObjParseNext`，无需新代码）：双引号、**单引号都会剥离**；`\"` 转义能正确还原；
 **引号不配对不修**（`Note: "closed` → 值里留一个 `"`）；渲染器 `stringifyNObj` 目前**总是**双引号 + 转义内部 `"`。
 
-写侧实验（`bench/nobj-parser/quote-form-test.ts`，1B，n=6/格，两 reader 计分）：
+写侧实验（`bench/model-write/long-value-quoting.ts`，1B，n=6/格，两 reader 计分）：
 提示因子 = 值只含 `'` / 只含 `"` / 两者都含；写法 = 双引号 / 按内容翻转引号（不转义）/ 缩进块 / 一行不引号。
 
 | 值类别 | 双引号 | 翻转引号 | 缩进块 | 一行 |
@@ -382,7 +382,7 @@ B2 的 FP 例：`- country: France` 小写别名），所以三个精确率都�
 
 转义产出率 **0.0 次/条**：模型不写反斜杠，`flip` 规则也不被遵循（除了"两者都含"这一类歪打正着）。
 
-**但这轮结论还不能用来改代码**，因为 fid 里混进了三个提示污染（与 `multiline-hint-test.ts` 同一类）：
+**但这轮结论还不能用来改代码**，因为 fid 里混进了三个提示污染（与 P0 措辞实验同一类）：
 提示里的模板片段 `NAME: VALUE` 被当成字段名输出（`NAME: SQU-0`）、整行大写化（`THE FARMER'S MARKET CLOSE…`，还带拼写损坏）、
 以及 `Site: :sq-0` 这种冒号噪声。下一轮必须：提示里不出现 `X: Y` 形状、打分增加大小写不敏感对照、n≥12，
 否则测的是抄写与漂移，不是引号策略。裁决建议：在那轮之前不动 `textify`/`stringifyNObj` 的引号策略。
@@ -555,7 +555,8 @@ bench 侧对同一批模型输出的重打分也无变化。单测 19 files / 48
 这条本来就有歧义，保留为探针）。
 
 方法教训（进论文方法学附录）：**消融表必须打印第三方依赖的版本与构建时间**，
-否则一次依赖修复会让上一版结论以"已发表数字"的形式留着。`switch-ablation.ts` 现在会打印
+否则一次依赖修复会让上一版结论以"已发表数字"的形式留着。消融探针
+（`bench/model-write/probes/reader-option-ablation.ts`，原名 `switch-ablation.ts`）会打印
 `dependency: @isdk/json-repair <version>, entry mtime <iso>`。
 
 ## I-12 状态更新（2026-11-09 重测）：**已解决**（json-repair 修复后）
@@ -624,17 +625,17 @@ export function jsonRepairOptionsOf(options: ResolvedNObjOptions): JsonRepairOpt
 `tol-007` 从探针转为**判定用例**（期望 `{}`）；`"Notice text": value`（只引号包住标签）仍然是字段，
 因为被引号包住的是键、不是整行。两实现现在都返回 `{}`，语料零分歧。
 
-实验侧的验证（`bench/nobj-parser/quote-form-test.ts`，见 `PROMPT=v7`）：把措辞改成靠近后训练表达的形状
+实验侧的验证（`bench/model-write/long-value-quoting.ts`，见 `PROMPT=v7`）：把措辞改成靠近后训练表达的形状
 （`"Notice text": "<...>"` 这类）并把"要抄的句子"放最前，**1B 的 indent 臂从 0 涨到 91.7 fid**，
 2B 的 oneline/jsonish 到 **100.0**——原先归给"reader 不容忍"的失败几乎全部消失。
-曾经提出的"整行引号 + 语法门"容忍（`bench/nobj-parser/i23-potential.ts`）**不实现**，脚本保留作为裁决依据：
+曾经提出的"整行引号 + 语法门"容忍（现 `bench/model-write/probes/whole-line-quote-rule.ts`）**不实现**，探针保留作为裁决依据：
 它能 +47% 相对恢复，但那是在替错误提示词擦屁股。
 
 提案（待裁决，已按"复用语法"收窄）：**只有当引号内部本身是字段形状时才剥整行引号** —— 用现成的
 `lineLooksLikeField`（I-14 的键语法）做门，条件是 `行首引号 + 内部是 `label:` 形状 + 行尾是同种引号`。
 不加门会连 JSON 行一起吃掉（`"Capital": "Berlin"` 首尾都是引号），加门后 writer 语料 **0/64 行被触碰**。
 
-实测收益（`bench/nobj-parser/i23-potential.ts`，只改预处理、重解析、重评分）：
+实测收益（`bench/model-write/probes/whole-line-quote-rule.ts`，只改预处理、重解析、重评分）：
 
 | 记录集 | 含整行引号的行 | 精确恢复字段：现产 → 加 I-23 容忍 |
 |---|---|---|
@@ -644,7 +645,7 @@ export function jsonRepairOptionsOf(options: ResolvedNObjOptions): JsonRepairOpt
 | `writer-1b.jsonl` | 0/64 (0.0%) | 无变化（证明门没有副作用） |
 
 
-## I-25（实验结果）提示结构因子：块顺序、续写缩进单位、逐字模板天花板（`bench/nobj-parser/README.md` P4）
+## I-25（实验结果）提示结构因子：块顺序、续写缩进单位、逐字模板天花板（`bench/model-write/README.md` P4）
 
 fid%（每格 n=36，`temperature=0, seed=42, thinking off`）：
 
@@ -666,7 +667,7 @@ fid%（每格 n=36，`temperature=0, seed=42, thinking off`）：
 
 ## I-26（新发现，待裁决）伪 JSON / 围栏通道**绕过** NObj 的值层；`coerceTypes` 也救不了声明为 string 的数字
 
-实测（`bench/nobj-parser/coerce-probe.ts bench/nobj-parser/out/writer-1b.jsonl`，40/64 行走 JSON 通道）：
+实测（`npx tsx bench/model-write/probes/json-channel-coercion.ts bench/model-write/out/writer-1b.jsonl`，40/64 行走 JSON 通道）：
 ```
 mapped today (keyMatching:true, aggressive)   exact 272/640 | 非字符串值 8 | 造出的键 56
 + keyMatching:false                           exact 208/640                        （I-24 映射在此语料 +64 精确字段）

@@ -5,7 +5,7 @@
    "id": "tol-001",
    "profile": "full",
    "title": "a ```json fence is unwrapped and parsed as JSON",
-   "source": "ISSUES I-15 (fences: 'extract' is the default); model habit F1 in bench/nobj-parser/README.md",
+   "source": "ISSUES I-15 (fences: 'extract' is the default); model habit F1 in bench/model-write/README.md",
    "ruling": "Some post-trained models always wrap output in a fence. The fence is formatting, not content.",
    "schema": {
     "type": "object",
@@ -28,7 +28,7 @@
    "id": "tol-002",
    "profile": "full",
    "title": "a fence tagged with a made-up language still yields the NObj body",
-   "source": "measured model output habit (`bench/nobj-parser` F1: the model wrote ```france)",
+   "source": "measured model output habit (`bench/model-write` F1: the model wrote ```france)",
    "ruling": "An unknown fence tag is not a reason to fail: the fence markers are dropped and the body is parsed as NObj.",
    "schema": {
     "type": "object",
@@ -129,7 +129,7 @@
    "id": "tol-007",
    "profile": "core-0.1",
    "title": "A line wrapped in one pair of quotes is a string, not a field",
-   "source": "measured 2026-11-09 in bench/nobj-parser/quote-form-test.ts v5 (56/144 rows at 2B had this shape)",
+   "source": "measured 2026-11-09 in bench/model-write/long-value-quoting.ts PROMPT=v5 (56/144 rows at 2B had this shape)",
    "ruling": "Owner ruling 2026-11-09 (I-23): no tolerance here - quoted content keeps string semantics. A quoted LABEL (`\"Notice text\": Italian`) is still a field, since only the key is quoted. The writer-side fix is the prompt, not the reader.",
    "expected": {},
    "schema": {

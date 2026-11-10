@@ -5,7 +5,7 @@
  * Turning the whole `core-0.1` profile on lifted writer-side recall from 387.5 to 506.3 summed over
  * the 8 cells - higher than the production `full` profile. The sign is surprising, so it is
  * decomposed: each tolerance switch is turned off ONE AT A TIME on `full`, over the same recorded
- * output, with the same scorer (`grade-lib.ts`). Nothing here changes the library.
+ * output, with the same scorer (`../field-score.ts`). Nothing here changes the library.
  *
  * Run: npx tsx bench/model-write/probes/reader-option-ablation.ts bench/model-write/out/writer-1b.jsonl
  */

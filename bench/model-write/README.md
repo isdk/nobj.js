@@ -3,7 +3,7 @@
 **这里测的是 parser。** 模型写文本，解析侧负责把它变回结构；"如何分析、如何纠错"全部在这个目录里。
 （读序列化文本、回答问题是另一个目录：`bench/model-read`。）
 
-## P0 提示措辞实验（`multiline-hint-test.ts`，2026-11-08）
+## P0 提示措辞实验（原 `multiline-hint-test.ts`；一次性脚本已删，条件与结论完整保留在本节，2026-11-08）
 
 因子：`form`(7 种长值写法) × `mention`(提示里提不提我们的名字) × `example`(只给条款 / 条款+占位内容例子)，
 n=8/格，`temperature=0, seed=42, thinking off`，同一输出用**两个 reader** 打分（`schema` = 生产路径，`clean` = 强制边界+值清理）。
@@ -38,11 +38,14 @@ fid%（解析后的 Note 完全等于 gold）摘要：
 > （`RESULTS.md` "reader upper bound"）。所以"自然输出 + 宽容读取"这条主张只能在**写侧**检验：
 > 模型自由地写，reader 负责把它变成值。
 
-## P1 值里含引号（`quote-form-test.ts`）：提示版本账本 + 每版测到了什么
+## P1 值里含引号（`long-value-quoting.ts`）：提示版本账本 + 每版测到了什么
 
-提示版本可选：`PROMPT=v3|v5|v6|v7 npx tsx bench/model-write/long-value-quoting.ts`（默认 v7），版本名写进每一行。
-三版提示全文在 `quote-form-test.ts` 的 `PROMPT_VERSION` / `FORM_INSTRUCTION` / `SHAPE_LINE` 三处，
-`DUMP=1` 打印。**同一写法换一版措辞能把一格从 97.2 打到 11.1**——所以任何引用数字都必须带 `PROMPT=`。
+提示版本可选：`PROMPT=v3|v5|v6|v7|v7r|v8 npx tsx bench/model-write/long-value-quoting.ts`（默认 v7），版本名写进每一行。
+提示全文在 `long-value-quoting.ts` 的 `PROMPT_VERSION` / `FORM_INSTRUCTION` / `SHAPE_LINE` 三处，`DUMP=1` 打印。
+**写法（form）是按提示版本定义的**：`v7` 只定义 `dq/flip/indent/oneline/jsonish`，`indent4/indentT/verbatim` 属于
+`v8`。以前 `FORMS` 默认跑全部 8 个写法，未定义的写法会拿到**空白写法条款**（= 一个没写规则的对照组）却照常入库；
+现在默认只跑该版本定义过的写法，显式要一个未定义的写法会直接报错，`DUMP=1` 还会打印被跳过的写法。
+**同一写法换一版措辞能把一格从 97.2 打到 11.1**——所以任何引用数字都必须带 `PROMPT=`。
 
 `n = 12` 条有意义语料（遗产步道站点 +  invented 告示句，只能逐字抄）× 3 个引号类别（只含 `'` / 只含 `"` / 两者都含）× 4 种写法 = 144 次调用/模型。
 写法 `dq`=双引号+转义、`flip`=按内容换引号种类（禁转义）、`indent`=冒号后空、下一行缩进两格、`oneline`=同行不加引号。
@@ -70,7 +73,7 @@ NObj 对这种整行引号的字段行返回 `{}`（一个字段都没有）—�
 换成别的类型（"顾头不顾腚"）。修的是提示词：v7 用后训练常见形状 + 数据放最前，
 2B oneline/jsonish 100.0、1B indent 91.7，这种形状基本不再出现。
 Python core 原先会把 `"Notice text: value"` 认成键（值里还留孤立引号），已按裁决修成"整行引号不是字段行"，
-`tol-007` 转为判定用例。曾提出的 reader 容忍（`i23-potential.ts`，+47% 相对）**不实现**，脚本留着做证据。同一条输出里只要出现整行引号，该字段必丢：
+`tol-007` 转为判定用例。曾提出的 reader 容忍（现 `probes/whole-line-quote-rule.ts`，+47% 相对）**不实现**，探针留着做证据。同一条输出里只要出现整行引号，该字段必丢：
 2B v5 **56/144 行**、1B v3 **26/144 行**是这个形状。1B 侧 v5 全灭是模板回显（`<the notice>` 被抄），
 1B 只有在 v3 那种"不给形状、只说怎么写"的措辞下才有信号（`flip` 38.9）。
 
@@ -106,7 +109,7 @@ fid%：
 - **逐字模板给出 reader 的天花板**：2B 三臂全 100.0 —— 只要模型输出与目标一致，reader 对 `"Key": "value"`、引号包裹、`\"` 转义都能精确还原，之前所有损失都是**遵从度**损失。1B 连照抄都不稳（22.2–80.6），且它会把 `"Notice text":` 的标签引号**自己抹掉**写成 `Notice text: "..."`（0/36 逐字匹配）——模型会把形状往自己的后训练习惯归一化，这正是"提示要贴着模型习惯写"的证据。
 - **greedy 也不是全确定**：同一措辞同一档位两次跑，35/36 行 raw 完全一致，1 行不同（`both` 类第 11 条），一格能差 ~3 pp（v7 indent@2B：88.9 vs 86.1）。引用数字要带文件与重跑次数，配对比较用 McNemar。
 
-## P5 JSON 通道的类型与多余键（`coerce-probe.ts`，2026-11-09，不占 GPU）
+## P5 JSON 通道的类型与多余键（`probes/json-channel-coercion.ts`，2026-11-09，不占 GPU）
 
 ```
 npx tsx bench/model-write/probes/json-channel-coercion.ts bench/model-write/out/writer-1b.jsonl
@@ -124,12 +127,12 @@ npx tsx bench/model-write/probes/json-channel-coercion.ts bench/model-write/out/
 模型写 `"Population in millions": 12` 而 schema 声明 `string` 时返回**数字 12**，`coerceTypes` 也拦不住（它不做 number→string）。
 同一值走行解析通道则保持文本 `"12"` —— 走哪条通道决定类型，这恰好打在 NObj "schema 定类型、拒绝静默转型"的卖点上。
 
-## P3 开关消融（`switch-ablation.ts`）：先记录依赖身份，否则结论会被依赖修复翻掉
+## P3 开关消融（`probes/reader-option-ablation.ts`）：先记录依赖身份，否则结论会被依赖修复翻掉
 
 ```
 npx tsx bench/model-write/probes/reader-option-ablation.ts bench/model-write/out/writer-1b.jsonl
 ```
-同一批 64 行模型输出、同一个评分器（`grade-lib.ts` 是唯一实现），每次只改一个开关。输出头部打印
+同一批 64 行模型输出、同一个评分器（`field-score.ts` 是唯一实现），每次只改一个开关。输出头部打印
 `dependency: @isdk/json-repair <版本> + entry mtime`，因为**这张表曾经被依赖 bug 完全翻错**：
 
 | 变体 | 8 格 recall 合计 | vs full 默认 |
@@ -146,10 +149,11 @@ npx tsx bench/model-write/probes/reader-option-ablation.ts bench/model-write/out
 修好之后围栏+修复路径反而比关掉围栏高 18.7。单行引号 JSON `{"Capital": "Berlin", "Official language": "Italian"}`
 现在也解析正确；不带引号的 `{ Capital: Berlin, Official language: Italian }` 仍会把后半截并进值里。）
 
-`bench/model-write/i22-repro.ts` 一条命令复现该 case（含 `extractCodeBlock` 返回**装箱 String**带 `.lang`
-这一事实：把它原样传给 `jsonRepair` 与传原始字符串结果相同，参数不是问题）。
+当时的复现脚本 `i22-repro.ts` 已删（它是一次性定位用）。留意的两条事实：`extractCodeBlock` 返回的是**装箱 String**
+带 `.lang`，把它原样传给 `jsonRepair` 与传原始字符串结果相同 → 参数不是问题；真正翻错结论的是依赖版本，
+所以现在 `probes/reader-option-ablation.ts` 每次都在头部打印依赖身份。
 
-## P2 四个开关的写侧收益（`grade.ts out/writer-1b.jsonl`，8 格合计）
+## P2 四个开关的写侧收益（`report.ts out/writer-1b.jsonl`，8 格合计）
 
 `nobj_schema` 默认 387.5 / 错误值 68.9 → 加 `boundaries: 'any-field-line'` 后 **412.5 / 43.9**（16 条吞并全消、25 个字段恢复；碎片 176 → 224）。
 `line_clean`（额外清 JSON 残渣）569.0 / 0.0 —— 剩余差距是残渣清理，不是边界。
@@ -199,7 +203,7 @@ npx tsx bench/model-write/probes/reader-option-ablation.ts bench/model-write/out
 
 - 输入固定：一条 CS 档案（值故意反常识，France 的首都 = Berlin），臂之间只有**指令**不同。
   反常识值保证模型必须**抄写**而不是回忆，gold 值因此精确可知，**不需要 judge**。
-- 写臂（`tasks.ts`）：`json` / `yaml` / `nobj` / `freeform`（"用什么排版都行"）。
+- 写臂（`writer-tasks.ts`）：`json` / `yaml` / `nobj` / `freeform`（"用什么排版都行"）。
 - 语料（`corpus`）：
   - `plain`：普通值。
   - `hazard`：把若干槽位换成会被静默改写的标量（`0644`、`null`、`yes`、`no`、`119`、`N/A`）。
@@ -220,19 +224,29 @@ npx tsx bench/model-write/probes/reader-option-ablation.ts bench/model-write/out
 5. **思考开关是协议字段，不是 per-model 小动作**：`chat_template_kwargs:{enable_thinking:false}`
    （+ `reasoning_effort:'none'`），每行记录 `thinking`。提示词里加 `/no_think` **无效**（reasoning 仍 3.7k 字符）。
 6. reader 只吃 `raw`，从不重新调用模型：换 reader = 重新评分，不重跑（这条纪律在写侧基准一开始就救了一次）。
+7. `--smoke` 只打印提示、**不写文件**；真跑会先打印被覆盖文件的行数与设计（`../lib/jsonl.ts` 的 `describeExisting()`）。
 
 ## 3. 文件
 
 | 文件 | 作用 |
 |---|---|
-| `tasks.ts` | 任务构建：输入记录、写臂指令、gold 标签-值、`hazard` 覆盖表 |
-| `run.ts` | 采集原始输出（含 `finish`/`truncated`/`reasoning_chars`/`thinking`） |
-| `readers.ts` | reader 套件：`json_strict` / `json_extract` / `json_repair` / `yaml` / `nobj` / `nobj_core` / `regex_line` |
-| `grade.ts` | 字段级评分 + 配对 McNemar（同一批输出、不同 reader，天然配对） |
-| `selftest.ts` | **不占 GPU 的自检**：12 种合成模型输出形态（伪 JSON、markdown 表、围栏、换行长值、全角冒号……）跑全部 reader。任何 reader 改动先跑这个 |
-| `dbg.ts` / `dbg2.ts` / `dbg3.ts` | 定位失败机制：单条输出喂 reader / NObj 推断行为矩阵 / 逐行前缀定位 YAML 报错行 |
-| `thinkprobe.ts` | 推理模型 token 消耗探针（思考开关选型） |
+| `writer-tasks.ts` | 任务构建：输入记录、写臂指令、gold 标签-值、`hazard` 覆盖表 |
+| `collect.ts` | 采集原始输出（含 `finish`/`truncated`/`reasoning_chars`/`thinking`）。采样与思考开关来自 `../lib/sampling.ts`，客户端来自 `../lib/llm.ts`（失败**返回**不抛） |
+| `readers.ts` | reader 套件：`json_strict` / `json_extract` / `json_repair` / `yaml` / `nobj` / `nobj_core` / `nobj_schema` / `nobj_schema_core` / `nobj_bounded` / `regex_line` / `line_clean` |
+| `field-score.ts` | **唯一的**字段级评分实现（`report.ts` 与所有探针共用）。键名默认归一，`--keyexact=1` 才按字节 |
+| `report.ts` | 离线报告：每 reader 的 recall / wrong / extra、对参照 reader 的配对 McNemar、raw-presence 上限、`--show=N` 打印未命中原文 |
+| `reader-selftest.ts` | **不占 GPU 的自检**：12 种合成模型输出形态（伪 JSON、markdown 表、围栏、换行长值、全角冒号……）跑全部 reader。任何 reader 改动先跑这个 |
+| `long-value-quoting.ts` | P1/P4 的提示版本实验（`PROMPT=` × `FORMS=`，含 `DUMP=1` / `RESCORE=<file>`） |
+| `probes/reader-option-ablation.ts` | P3 开关消融（带依赖身份） |
+| `probes/json-channel-coercion.ts` | P5 JSON 通道类型/多余键 |
+| `probes/whole-line-quote-rule.ts` | I-23 候选容忍的实测（不实现，留证据） |
+| `probes/field-label-detectors.py` | 键形谓词 A/B/B2 在真实回复上的精确率/召回率（ISSUES I-10/I-21 证据） |
+| `../lib/` | 两个套件共用：`cli.ts`（选项）、`jsonl.ts`（坏行报 `file:line`）、`llm.ts`、`sampling.ts`、`stats.ts`、`table.ts`、`gguf-metadata.ts` |
 | `package.json` | `{"type":"module"}`：见下面"加载方式" |
+
+**一次性 `dbg*.ts` 已删除**（`dbg.ts`…`dbg13.ts`、`dbgk.ts`、`cls12.ts`、`f56.ts`、`thinkprobe.ts`、
+`i22-repro.ts`、`multiline-hint-test.ts`）。它们的结论都在本文与 `conformance/ISSUES.md` 里；要复查行为请跑
+`reader-selftest.ts` 和 `test/nobj-model-output.test.ts`（后者把写侧数字依赖的模型输出形态钉成单元测试）。
 
 ## 4. 加载参考实现的坑（必须记住）
 
@@ -269,7 +283,7 @@ npx tsx bench/model-write/report.ts bench/model-write/out/writer-1b.jsonl --keye
 | F3 | 多词显示名键 `Official language:` | YAML 可以；JSON 需要引号 | **有 schema 即可**；无 schema 按语义返回文本（I-7 裁决） |
 | F4 | 长值换行到下一行 | YAML 整条记录报错（16 字段全丢） | 未处理：值被当成下一个键或丢弃 ← 可修 |
 | F5 | 键名整批丢失，只留值序列 | 全部 reader 0 | **只在 `nobj` 臂 + hazard 语料出现，8/8 行**（plain 同臂正常）→ 值太"垃圾"会让小模型丢掉结构；按序定位的容忍**暂不实现**（见 §7 边界） |
-| F6 | `no` / `0644` / `null` / `119` 裸标量 | YAML 静默改写（`no→false`、`0644→八进制`） | **schema 声明 `string` 时全部保持原样**（`dbg6.ts`）。写侧 40 个 wrong 全是 I-11（值吞掉不认识的 `key:` 行），不是类型污染 |
+| F6 | `no` / `0644` / `null` / `119` 裸标量 | YAML 静默改写（`no→false`、`0644→八进制`） | **schema 声明 `string` 时全部保持原样**（`test/nobj-model-output.test.ts`）。写侧 40 个 wrong 全是 I-11（值吞掉不认识的 `key:` 行），不是类型污染 |
 | F7 | `---` 文档起始行 | 无害 | 无 schema 时使推断放弃（有 schema 时待测）I-8 |
 
 ## 7. 提示词暗示预算（hint budget）——评测轴（不是 parser 需求）
@@ -293,7 +307,7 @@ parser 的行为改动只能来自实验之后的分析总结，不来自阶梯�
 ## 7. 下一步（按优先级）
 
 1. **实现 I-7 的修复**：`full` profile 下允许 schema-less 推断接受"字母+数字+空格"的显示名键
-   （带歧义防护），并补 conformance 用例。修完直接重跑 `grade.ts` 就能看到 NObj 行的变化——
+   （带歧义防护），并补 conformance 用例。修完直接重跑 `report.ts` 就能看到 NObj 行的变化——
    这是"基准驱动规范演进"的完整闭环，也是论文的主轴。
 2. 加 reader：`nobj + schema`（把输入标签当 schema 传入）作为对照，量化 schema 能补回多少。
 3. 模型分层：2B/4B 重跑，看模型层能否补偿（读侧已证明规模能补偿大部分格式效应）。
