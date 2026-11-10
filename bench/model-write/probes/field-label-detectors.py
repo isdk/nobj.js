@@ -1,5 +1,20 @@
-import json, re, sys, itertools
-FILES = ['out/writer-1b.jsonl', 'out/cont-1b.jsonl', 'out/cont-2b.jsonl']
+# SPDX-License-Identifier: Apache-2.0
+"""
+Key-shape detector comparison on REAL model replies (the evidence behind ISSUES I-10 / I-21).
+
+Three candidate predicates for "this line is a field line":
+  A   - the generic key regex the parser used to use (key body contains no spaces)
+  B   - the owner's rule: strict line start, no bullet/heading prefix
+  B2  - B, but allowing NObj member prefixes (`- `, `# `, `1. `)
+Ground truth: the line starts with one of that row's gold labels.
+
+Run: python3 bench/model-write/probes/field-label-detectors.py [jsonl...]
+     (default: the writer + continuation runs in bench/model-write/out)
+"""
+import json, os, re, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FILES = sys.argv[1:] or [os.path.join(HERE, '..', 'out', n) for n in ('writer-1b.jsonl', 'cont-1b.jsonl', 'cont-2b.jsonl')]
 LABELS = {'writer': None, 'cont': ['Country', 'Capital', 'Highest mountain', 'Note']}
 A = re.compile(r'^[ \t]*(?:[-*][ \t]+|#+[ \t]+|\d+[.][ \t]+)?([^\s:：\n]{1,64}?)\s*[:：]')
 BODY = r'[\w][\w \-]{0,62}'

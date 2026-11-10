@@ -29,8 +29,10 @@
  *          npx tsx bench/model-write/long-value-quoting.ts
  * Dump:  DUMP=1 npx tsx bench/model-write/long-value-quoting.ts   (prints the prompts, calls nothing)
  */
-import { readFileSync, writeFileSync } from 'node:fs'
 import { wilsonStr } from '../lib/stats.ts'
+import { readRows, writeRows } from '../lib/jsonl.ts'
+import { chatClient } from '../lib/llm.ts'
+import { NO_THINK, SAMPLING } from '../lib/sampling.ts'
 import { nobjParse } from './readers.ts'
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:8082/v1'
@@ -93,17 +95,14 @@ const ITEMS: Record<QuoteClass, Array<[string, string]>> = {
 }
 
 type Form = 'dq' | 'flip' | 'indent' | 'indent4' | 'indentT' | 'oneline' | 'jsonish' | 'verbatim'
-// FORMS=dq,oneline lets a tier run only the arms that produce signal there (1B: the escaping arms
-// collapse and waste calls); the condition is still recorded per row.
 const ALL_FORMS: Form[] = ['dq', 'flip', 'indent', 'indent4', 'indentT', 'oneline', 'jsonish', 'verbatim']
-const FORMS: Form[] = (process.env.FORMS ? process.env.FORMS.split(',').map(x => x.trim()) : ALL_FORMS) as Form[]
-for (const f of FORMS) if (!ALL_FORMS.includes(f)) throw new Error(`unknown FORMS entry: ${f}`)
-// v4 states the OUTPUT SHAPE literally, with a placeholder in angle brackets (no real content to
-// copy). v3 showed that a prompt without a stated shape makes models write the value with no field
-// name at all (2B: `missing` 97.2 in dq, 100 in flip), which the earlier v2 wording avoided.
-type PromptVersion = 'v3' | 'v5' | 'v6' | 'v7' | 'v7r' | 'v8'
+// Prompt versions are recorded per row, and the wording is pinned here, so any published number can
+// be traced to the exact text that produced it. Each version exists because the previous one measured
+// something wrong (see the ledger on FORM_INSTRUCTION below).
+const PROMPTS = ['v3', 'v5', 'v6', 'v7', 'v7r', 'v8'] as const
+type PromptVersion = (typeof PROMPTS)[number]
 const PROMPT_VERSION = (process.env.PROMPT ?? 'v7') as PromptVersion
-if (!['v3', 'v5', 'v6', 'v7', 'v7r', 'v8'].includes(PROMPT_VERSION)) throw new Error(`unknown PROMPT=${PROMPT_VERSION}`)
+if (!PROMPTS.includes(PROMPT_VERSION)) throw new Error(`unknown PROMPT=${PROMPT_VERSION}`)
 
 /** The exact line(s) each form is supposed to produce - used by v8 (verbatim ceiling control) and by
  *  the indent arms, where the indentation unit is part of the convention under test. */
@@ -136,7 +135,7 @@ function targetFor(notice: string, form: Form, indentUnit = '  '): string {
  */
 const v7SHAPES: Record<Form, string> = { dq: 'Notice text: "<the notice>"', flip: 'Notice text: \'<the notice>\'', indent: 'Notice text:', indent4: 'Notice text:', indentT: 'Notice text:', oneline: 'Notice text: <the notice>', jsonish: '"Notice text": "<the notice>"', verbatim: '<the line>' }
 
-const FORM_INSTRUCTION: Record<PromptVersion, Record<Form, string>> = {
+const FORM_INSTRUCTION: Record<PromptVersion, Partial<Record<Form, string>>> = {
   v3: {
     dq: 'Put the notice inside double quotes, and write a backslash before every double quote that is part of the notice.',
     flip: 'Put the notice inside quotes. Use the quote character that does not appear inside the notice. Do not use a backslash.',
@@ -184,7 +183,7 @@ const FORM_INSTRUCTION: Record<PromptVersion, Record<Form, string>> = {
   },
 }
 
-const SHAPE_LINE: Record<PromptVersion, Record<Form, string>> = {
+const SHAPE_LINE: Record<PromptVersion, Partial<Record<Form, string>>> = {
   v3: { dq: '', flip: '', indent: '', oneline: '' },
   v5: { dq: 'Notice text: <the notice>', flip: 'Notice text: <the notice>', indent: 'Notice text:', oneline: 'Notice text: <the notice>' },
   v6: { dq: 'Notice text: "<the notice>"', flip: 'Notice text: \'<the notice>\'', indent: 'Notice text:', oneline: 'Notice text: <the notice>' },
@@ -193,35 +192,50 @@ const SHAPE_LINE: Record<PromptVersion, Record<Form, string>> = {
   v8: { dq: '', flip: '', indent: '', indent4: '', indentT: '', oneline: '', jsonish: '', verbatim: '' },
 }
 
+// A prompt version defines only some forms (v3 predates the indent-unit and jsonish arms). Asking a
+// version for a form it never defined is a configuration error, not an empty instruction.
+function instr(version: PromptVersion, form: Form): string {
+  const s = FORM_INSTRUCTION[version][form]
+  if (s === undefined) throw new Error(`prompt ${version} defines no instruction for form ${form}`)
+  return s
+}
+function shape(version: PromptVersion, form: Form): string {
+  const s = SHAPE_LINE[version][form]
+  if (s === undefined) throw new Error(`prompt ${version} defines no shape line for form ${form}`)
+  return s
+}
+
+// FORMS=dq,oneline lets a tier run only the arms that produce signal there (1B: the escaping arms
+// collapse and waste calls); the condition is still recorded per row.
+// Default: the forms THIS prompt version defines. A version predates some forms (v3 has no indent
+// arms, v7 has no tab/4-space/verbatim arms), and running such a form used to print an instruction
+// line that was empty string - the model then got no quoting rule and the row still counted.
+const FORMS: Form[] = (process.env.FORMS ? process.env.FORMS.split(',').map(x => x.trim()) : ALL_FORMS.filter(defined)) as Form[]
+function defined(f: Form): boolean {
+  return FORM_INSTRUCTION[PROMPT_VERSION][f] !== undefined && SHAPE_LINE[PROMPT_VERSION][f] !== undefined
+}
+for (const f of FORMS) {
+  if (!ALL_FORMS.includes(f)) throw new Error(`unknown FORMS entry: ${f}`)
+  if (!defined(f)) throw new Error(`FORMS=${f}: prompt ${PROMPT_VERSION} defines no instruction for it (defined: ${ALL_FORMS.filter(defined).join(',')})`)
+}
+
 function promptFor(_site: string, notice: string, form: Form): string {
   if (PROMPT_VERSION === 'v3')
-    return ['Write one line that starts with: Notice text:', `Copy this notice word for word: ${notice}`, FORM_INSTRUCTION.v3[form], 'Write only that line.'].join('\n')
+    return ['Write one line that starts with: Notice text:', `Copy this notice word for word: ${notice}`, instr('v3', form), 'Write only that line.'].join('\n')
   if (PROMPT_VERSION === 'v7')
-    return ['Copy this notice word for word:', notice, '', 'Write it in exactly this form, and write nothing else:', SHAPE_LINE.v7[form], FORM_INSTRUCTION.v7[form]].join('\n')
+    return ['Copy this notice word for word:', notice, '', 'Write it in exactly this form, and write nothing else:', shape('v7', form), instr('v7', form)].join('\n')
   // v7r = the v7 wording with the two blocks swapped. It isolates ORDER, which v5 vs v7 mixed with
   // wording, and small models are known to weight the end of a prompt differently.
   if (PROMPT_VERSION === 'v7r')
-    return ['Write it in exactly this form, and write nothing else:', SHAPE_LINE.v7[form], FORM_INSTRUCTION.v7[form], '', 'Copy this notice word for word:', notice].join('\n')
+    return ['Write it in exactly this form, and write nothing else:', shape('v7', form), instr('v7', form), '', 'Copy this notice word for word:', notice].join('\n')
   // v8 = verbatim ceiling: the exact target line(s) are shown, so the only thing left to measure is
   // how much fidelity the model + reader keep. Any fid shortfall here is NOT an instruction problem.
   if (PROMPT_VERSION === 'v8')
     return ['Copy these lines exactly as they are, and write nothing else:', targetFor(notice, form)].join('\n')
-  return ['Write one line in this form:', SHAPE_LINE[PROMPT_VERSION][form], '', 'Copy this notice word for word:', notice, '', FORM_INSTRUCTION[PROMPT_VERSION][form]].join('\n')
+  return ['Write one line in this form:', shape(PROMPT_VERSION, form), '', 'Copy this notice word for word:', notice, '', instr(PROMPT_VERSION, form)].join('\n')
 }
 
-async function chat(prompt: string) {
-  const body: any = {
-    model: MODEL,
-    messages: [{ role: 'user', content: prompt }],
-    temperature: 0, top_p: 1, seed: 42, max_tokens: MAXTOK,
-    chat_template_kwargs: { enable_thinking: false },
-    reasoning_effort: 'none',
-  }
-  const r = await fetch(`${BASE}/chat/completions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
-  const j: any = await r.json()
-  const ch = j?.choices?.[0]
-  return { raw: ch?.message?.content ?? '', finish: ch?.finish_reason ?? 'unknown', reasoning: (ch?.message?.reasoning_content ?? '').length }
-}
+const client = chatClient(BASE)
 
 const SCHEMA = {
   type: 'object',
@@ -242,25 +256,71 @@ function tokenF1(a: string, b: string) {
   return p + q === 0 ? 0 : (2 * p * q) / (p + q)
 }
 
+/** one stored call: the row is the measurement, everything printed is derived from it */
+interface QuoteRow {
+  quoteClass: QuoteClass
+  form: Form
+  item: number
+  site: string
+  gold: string
+  promptVersion: PromptVersion
+  copiedExample: boolean
+  echoPrompt: boolean
+  target?: string
+  rawMirrorsTarget?: boolean
+  fid: boolean
+  fidCi: boolean
+  quoteDebris: boolean
+  tokenF1: number
+  siteOk: boolean
+  missing: boolean
+  extraFields: number
+  echoDelims: boolean
+  backslashes: number
+  truncated: boolean
+  finish: string | null
+  reasoning_chars: number
+  thinking: string
+  protocol: string
+  raw: string
+  parsed: Record<string, any> | null
+}
+
+const P = (x: unknown): string | undefined => (x === undefined || x === null ? undefined : String(x))
+
 async function main() {
   if (DUMP) {
-        for (const f of FORMS) { const [ds, dg] = ITEMS.both[0]; console.log(`\n================ form=${f} ================\n`); console.log(promptFor(ds, dg, f)) }
+    console.log(`# PROMPT=${PROMPT_VERSION} forms=${FORMS.join(',')}`)
+    const skipped = ALL_FORMS.filter(f => !defined(f))
+    if (skipped.length) console.log(`# not defined by ${PROMPT_VERSION}: ${skipped.join(',')} (set PROMPT=v8 to run them)`)
+    for (const f of FORMS) {
+      const [site, notice] = ITEMS.both[0]
+      console.log(`\n================ form=${f} ================\n`)
+      console.log(promptFor(site, notice, f))
+    }
     return
   }
   if (RESCORE) {
-    report(JSON.parse(`[]`).concat(...readFileSync(RESCORE, 'utf-8').split('\n').filter(Boolean).map(l => JSON.parse(l))))
+    report(readRows<QuoteRow>(RESCORE))
     return
   }
   const NObjParseNext = await nobjParse()
-  const rows: any[] = []
+  const rows: QuoteRow[] = []
   for (const quoteClass of Object.keys(ITEMS) as QuoteClass[]) {
     for (const form of FORMS) {
       for (let i = 0; i < ITEMS[quoteClass].length; i++) {
         const [site, gold] = ITEMS[quoteClass][i]
-        const { raw, finish, reasoning } = await chat(promptFor(site, gold, form))
-        const parsed: any = await NObjParseNext(raw, SCHEMA, { profile: 'full' })
-        const got: string | undefined = parsed?.notice_text ?? parsed?.Notice_text ?? parsed?.Notice ?? undefined
-        const gotSite: string | undefined = parsed?.site_name ?? parsed?.Site_name ?? undefined
+        const r = await client.chat({
+          model: MODEL,
+          messages: [{ role: 'user', content: promptFor(site, gold, form) }],
+          max_tokens: MAXTOK,
+          ...NO_THINK,
+          ...SAMPLING.protocol,
+        })
+        const raw = r.text
+        const parsed = (await NObjParseNext(raw, SCHEMA, { profile: 'full' })) as Record<string, any> | null
+        const got: string | undefined = P(parsed?.notice_text) ?? P(parsed?.Notice_text) ?? P(parsed?.Notice)
+        const gotSite: string | undefined = P(parsed?.site_name) ?? P(parsed?.Site_name)
         const fid = got !== undefined && collapse(got) === collapse(gold)
         const fidCi = got !== undefined && collapse(got).toLowerCase() === collapse(gold).toLowerCase()
         const quoteDebris = got !== undefined && !fid && stripQuotes(got) === stripQuotes(gold)
@@ -277,7 +337,7 @@ async function main() {
           extraFields: parsed ? Object.keys(parsed).filter(k => !/site|notice/i.test(k)).length : 0,
           echoDelims: got !== undefined && /[\u00ab\u00bb]/.test(got),
           backslashes: (raw.match(/\\/g) ?? []).length,
-          truncated: finish === 'length', finish, reasoning_chars: reasoning,
+          truncated: r.finish === 'length', finish: r.finish ?? null, reasoning_chars: r.reasoningChars ?? 0,
           thinking: 'off', protocol: 'temperature=0,top_p=1,seed=42',
           raw, parsed,
         })
@@ -285,13 +345,13 @@ async function main() {
       }
     }
   }
-  writeFileSync(OUT, rows.map(r => JSON.stringify(r)).join('\n') + '\n')
+  writeRows(OUT, rows)
   console.log(`\n\nwrote ${rows.length} rows -> ${OUT}\n`)
 
   report(rows)
 }
 
-function report(rows: any[]) {
+function report(rows: QuoteRow[]) {
   const pct = (x: number, n: number) => (n ? (100 * x) / n : 0)
   const cell = (f: Form, c: QuoteClass) => rows.filter(r => r.form === f && r.quoteClass === c)
   const classes = Object.keys(ITEMS) as QuoteClass[]
@@ -300,10 +360,10 @@ function report(rows: any[]) {
   for (const f of FORMS) {
     const all = rows.filter(r => r.form === f)
     const cells = classes.map(c => { const g = cell(f, c); return `${pct(g.filter(r => r.fid).length, g.length).toFixed(1)} [${wilsonStr(g.filter(r => r.fid).length, g.length)}]` })
-    const n = (k: string) => pct(all.filter((r: any) => r[k]).length, all.length)
+    const n = (k: keyof QuoteRow) => pct(all.filter(r => r[k]).length, all.length)
     console.log(`| ${f} | ${cells.join(' | ')} | ${n('fid').toFixed(1)} | ${n('fidCi').toFixed(1)} | ${(all.reduce((s, r) => s + r.tokenF1, 0) / all.length).toFixed(2)} | ${n('missing').toFixed(1)} | ${n('echoDelims').toFixed(1)} | ${n('copiedExample').toFixed(1)} | ${n('quoteDebris').toFixed(1)} | ${(all.reduce((s, r) => s + r.backslashes, 0) / all.length).toFixed(2)} | ${n('truncated').toFixed(1)} |`)
   }
-  const tagLeak = rows.filter(r => /<\/record>/.test((r.parsed?.notice_text ?? '') + ''))
+  const tagLeak = rows.filter(r => /<\/record>/.test(String(r.parsed?.notice_text ?? '') + ''))
   console.log(`\nvalue swallowed the closing tag </record>: ${pct(tagLeak.length, rows.length).toFixed(1)}% of rows`)
   console.log('\npooled by quote class (all forms):')
   for (const c of Object.keys(ITEMS) as QuoteClass[]) {
@@ -314,4 +374,7 @@ function report(rows: any[]) {
   for (const f of FORMS) { const g = rows.filter(r => r.form === f); console.log(`  ${f}: ${pct(g.filter(r => r.fid).length, g.length).toFixed(1)} / ${pct(g.filter(r => r.fidCi).length, g.length).toFixed(1)}`) }
 }
 
-void main()
+void main().catch(e => {
+  console.error(e instanceof Error ? e.message : e)
+  process.exit(1)
+})
