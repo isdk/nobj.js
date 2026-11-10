@@ -91,7 +91,8 @@ function main() {
   for (const f of files) {
     const src = readFileSync(join(EXAMPLES_DIR, f), 'utf-8');
     const meta = parseMeta(src);
-    const title = (/^# (.+)$/m.exec(src) ?? [, ''])[1];
+    const heading = /^# (.+)$/m.exec(src);
+    const title = heading ? heading[1] : '';
     const secs = splitSections(src);
     const get = (n: string) => secs.find(s => s.name.toLowerCase() === n.toLowerCase());
     const textSec = get('Text');
