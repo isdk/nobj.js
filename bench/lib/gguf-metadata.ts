@@ -61,7 +61,7 @@ export function readGgufMeta(path: string, maxBytes = 16 << 20): GgufMeta {
       case 6: v = buf.readFloatLE(off); break
       case 7: v = buf.readUInt8(off) !== 0; break
       case 10: v = Number(buf.readBigUInt64LE(off)); break
-      case 11: v = Number(buf.readInt64LE(off)); break
+      case 11: v = Number(buf.readBigInt64LE(off)); break
       case 12: v = buf.readDoubleLE(off); break
       default: throw new Error(`unhandled type ${t}`)
     }
@@ -81,7 +81,7 @@ export function readGgufMeta(path: string, maxBytes = 16 << 20): GgufMeta {
   }
   const sampling: Record<string, number> = {}
   for (const [k, v] of Object.entries(keys)) if (k.startsWith('general.sampling.')) sampling[k] = Number(v)
-  return { version, nKV, keys, sampling: Object.keys(sampling).length ? sampling : undefined }
+  return { version, nTensors, nKV, keys, sampling: Object.keys(sampling).length ? sampling : undefined }
 }
 
 /** provenance fields worth pinning in a paper table */

@@ -14,6 +14,8 @@
     // 这些目录里查找，会报 TS2688（Cannot find type definition file ...）。
     // 测试文件是显式 import { describe, it, expect } from 'vitest' 的，
     // 所以不需要注入 vitest/globals，只要 node 的 types（conformance 用 node:fs）。
+    // bench/ 也进 program（见 include）：基准脚本调用了 src 的 API，改了签名却没改调用处
+    // 应该在 typecheck 时炸，而不是在下一次跑基准（几小时 GPU）时才炸。
     "types": ["node"],
     // 这份只做类型检查，产物由 tsup + tsconfig.release.json 生成
     "noEmit": true,
@@ -24,6 +26,6 @@
     "skipLibCheck": true,
     "noUnusedLocals": true
   },
-  "include": ["src/**/*", "test/**/*", "conformance/**/*.ts"],
+  "include": ["src/**/*", "test/**/*", "conformance/**/*.ts", "bench/**/*.ts"],
   "exclude": ["node_modules", "dist", "web", "docs"]
 }
