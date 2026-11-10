@@ -20,10 +20,14 @@
 - **不交给 prettier 的东西**：`examples/`（`extract-examples.ts` 的输入，围栏里的 JSON 会被压成一行 →
   等于改判据本身）、`conformance/cases/`（手排判据，缩进各文件不一，重排会淹没“改了哪条”）、
   `conformance/REPORT.*` 与 `conformance/results-*.json`（生成物）、`bench/**/out/`（基准原始证据）。
-- **TS 目前不在 prettier 也不在 eslint 的管辖内**：`eslint.config.mjs` 没有 TS parser，`eslint .` 只解析
-  `.js/.mjs/.cjs`，所以对 `src/**` 与 `bench/**/*.mts` 是**假绿**。TS 的正确性由 `pnpm run typecheck`
-  （含 `bench/**/*.mts`）与 `pnpm run test` 保证。要让 lint 真正管到 TS，需要接 `@antfu/eslint-config`
-  （取舍见 `../mailbox/eslint.config.mjs` 里的注释）并单独做一次风格收敛提交——不要在功能提交里顺手做。
+- **lint 现在真读 TS**：`eslint.config.mjs` 用 `@antfu/eslint-config`，src / test / conformance / bench
+  下的 72 个 TS 文件都在射程内（旧配置没有 TS parser，对它们是假绿）。层的选择跟 mailbox 一致：
+  stylistic、regexp、unicorn、imports、jsonc、yaml、markdown 均关，perfectionist/jsdoc/node/import/e18e
+  整组关（理由写在配置里）。`no-console` 按目录分级：bench/conformance/test 可以打印（stdout 就是它们的
+  产出），`src/` 不行。
+- **故意没人管的只有 TS 排版**：prettier 不碰 TS，stylistic 也关。现有代码是 ~110 列、单引号、无分号的
+  一致风格，开任何一边都会先产生几千行纯排版 diff。TS 的正确性由 `pnpm run typecheck`（含 bench）
+  与 `pnpm run test` 保证。要改排版就先加 `pnpm run format:ts` 做一次独立提交，不要把它塞进功能提交。
 
 ## 许可与授权（重要）
 
