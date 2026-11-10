@@ -87,7 +87,7 @@ reason: The user states they are feeling bad, indicating a need for emotional su
     // For this test case, the value is single item "emotional support", so it should work if it treats it as 1 item array or we might need to adjust expectation/parser.
     // Let's assume for now we want ['emotional support']
 
-    let result = await NObjParseNext(text, schema);
+    const result = await NObjParseNext(text, schema);
     expect(result).toMatchObject({
       intent: 'express emotional distress',
       categories: ['emotional support', 'distress'],
@@ -113,7 +113,7 @@ reason: The user states they are feeling bad, indicating a need for emotional su
     // For this test case, the value is single item "emotional support", so it should work if it treats it as 1 item array or we might need to adjust expectation/parser.
     // Let's assume for now we want ['emotional support']
 
-    let result = await NObjParseNext(text, schema);
+    const result = await NObjParseNext(text, schema);
     expect(result).toMatchObject({
       intent: 'express emotional distress',
       categories: ['emotional support', 'distress'],
@@ -133,7 +133,7 @@ reason: The user states they are feeling bad, indicating a need for emotional su
         reason: { type: 'string' }
       }
     };
-    let result = await NObjParseNext(text, schema);
+    const result = await NObjParseNext(text, schema);
     expect(result).toMatchObject({
       "user intent": 'express emotional distress',
       categories: ['emotional support'],

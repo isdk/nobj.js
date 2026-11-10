@@ -84,7 +84,7 @@ describe('NObjParseNext skipDirectives', () => {
     expect(result.Name).toBe('Alice');
     expect(result.Other).toBe('important');
     // $source should be ignored and not appear in result even with additionalProperties: true
-    expect(result['$source']).toBeUndefined();
+    expect(result.$source).toBeUndefined();
   });
 
   it('should skip properties with aliases (name field in schema) and directives', async () => {
@@ -538,7 +538,7 @@ describe('NObjParseNext skipDirectives', () => {
     };
     const result = await NObjParseNext(text, schema);
     expect(result.source).toBe('real value');
-    expect(result['$source']).toBeUndefined();
+    expect(result.$source).toBeUndefined();
   });
 
   it('should recognize directives with complex values and symbols', async () => {
@@ -667,7 +667,7 @@ describe('NObjParseNext skipDirectives', () => {
     };
     const result = await NObjParseNext(text, schema);
     expect(result.datasource).toBe('my_db');
-    expect(result['$source']).toBeUndefined();
+    expect(result.$source).toBeUndefined();
   });
 
   it('should handle complex mixed markdown list with directives', async () => {
@@ -753,7 +753,7 @@ describe('NObjParseNext skipDirectives', () => {
     // Without a colon, it's just a line of text, not a key.
     // Since it's before any key, it might be ignored or handled as root noise.
     expect(result.Name).toBe('Alice');
-    expect(result['$source']).toBeUndefined();
+    expect(result.$source).toBeUndefined();
   });
 
 });

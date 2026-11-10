@@ -231,7 +231,7 @@ describe('NObjParseNext (Edge Cases & Advanced Scenarios)', () => {
   });
 
   it('should handle empty array with code block', async () => {
-    let result = await NObjParseNext("```yaml\nitems: []\n```", {
+    const result = await NObjParseNext("```yaml\nitems: []\n```", {
       type: 'object',
       properties: { items: { type: 'array', items: { type: 'object'} } }
     })
@@ -239,7 +239,7 @@ describe('NObjParseNext (Edge Cases & Advanced Scenarios)', () => {
   });
 
   it('should handle yaml code block', async () => {
-    let result = await NObjParseNext("```yaml\nitems: >\n  Good\n\n  haha\n```", {
+    const result = await NObjParseNext("```yaml\nitems: >\n  Good\n\n  haha\n```", {
       type: 'object',
       properties: { items: { type: 'string'} }
     })
