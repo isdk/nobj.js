@@ -36,7 +36,8 @@ async function main() {
       // by report.mts, which passes the contract the prompt was built from.
       const res = await r.read(sh.text, { schema: {} })
       if (!res.map) { cells.push(`FAIL(${(res.error ?? '?').slice(0, 400).replace(/\n/g, ' | ')})`); continue }
-      let hit = 0, wrong = 0
+      let hit = 0
+      let wrong = 0
       for (const [k, g] of Object.entries(GOLD)) {
         const got = res.map[k]
         if (got === undefined) continue

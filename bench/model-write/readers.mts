@@ -119,7 +119,8 @@ function firstJsonSpan(t: string): string | null {
   const open = s.search(/[[{]/)
   if (open < 0) return null
   const stack: string[] = []
-  let inStr = false, esc = false
+  let inStr = false
+  let esc = false
   for (let i = open; i < s.length; i++) {
     const c = s[i]
     if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue }

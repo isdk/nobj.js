@@ -36,7 +36,8 @@ export function slope(xs: number[], ys: number[]): number | null {
 /** McNemar on paired binary outcomes; normal approximation on discordant pairs.
  *  Pairing is by row, so both suites get this for free — no independence assumption. */
 export function mcNemar(a: boolean[], b: boolean[]): { b_only: number; c_only: number; z: number | null; note: string } {
-  let b_only = 0, c_only = 0
+  let b_only = 0
+  let c_only = 0
   for (let i = 0; i < Math.min(a.length, b.length); i++) {
     if (a[i] && !b[i]) b_only++
     else if (!a[i] && b[i]) c_only++

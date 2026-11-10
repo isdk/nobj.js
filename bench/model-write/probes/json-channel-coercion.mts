@@ -46,7 +46,10 @@ const scored = rows
 console.log(`rows ${rows.length}; rows taking the JSON path (fenced or brace-initial): ${scored.length}`)
 
 for (const [label, opts] of VARIANTS) {
-  let exact = 0, total = 0, typeDamaged = 0, invented = 0
+  let exact = 0
+  let total = 0
+  let typeDamaged = 0
+  let invented = 0
   const examples: string[] = []
   for (const { gold, body } of scored) {
     const schema = { type: 'object', properties: Object.fromEntries(Object.keys(gold).map(k => [k, { type: 'string' }])) }

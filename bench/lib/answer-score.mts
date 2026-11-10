@@ -76,9 +76,11 @@ export function isCorrect(expected: string, candidate: string | undefined): bool
     const nums = (c.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number)
     if (nums.length === 1 && Math.abs(nums[0] - en) < 1e-9) return true
   }
-  const eb = asBool(expected), cb = asBool(c)
+  const eb = asBool(expected)
+  const cb = asBool(c)
   if (eb !== null && cb !== null) return eb === cb
-  const e = normalize(zhToDigits(expected)), cc = normalize(zhToDigits(c))
+  const e = normalize(zhToDigits(expected))
+  const cc = normalize(zhToDigits(c))
   if (e === cc) return true
   if (e.length >= 3 && cc.includes(e) && cc.length <= e.length + 40) return true
   // numeric answers must not be padded into a longer wrong answer

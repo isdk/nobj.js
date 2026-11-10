@@ -246,13 +246,15 @@ const collapse = (s: string) => s.replace(/\s+/g, ' ').trim()
 const stripQuotes = (s: string) => s.replace(/["'\u201c\u201d\u2018'\\\u00ab\u00bb]/g, '').replace(/\s+/g, ' ').trim()
 const words = (s: string) => collapse(s).toLowerCase().replace(/[^\p{L}\p{N}'\s]/gu, ' ').split(/\s+/).filter(Boolean)
 function tokenF1(a: string, b: string) {
-  const x = words(a), y = words(b)
+  const x = words(a)
+  const y = words(b)
   const bag = new Map<string, number>()
   for (const w of x) bag.set(w, (bag.get(w) ?? 0) + 1)
   let inter = 0
   for (const w of y) { const n = bag.get(w) ?? 0; if (n > 0) { inter++; bag.set(w, n - 1) } }
   if (!x.length || !y.length) return 0
-  const p = inter / y.length, q = inter / x.length
+  const p = inter / y.length
+  const q = inter / x.length
   return p + q === 0 ? 0 : (2 * p * q) / (p + q)
 }
 

@@ -59,7 +59,9 @@ for (const file of files) {
   const goldOf = (r: Row): string =>
     labels ? String((r.gold as Record<string, string>)[labels.find((k: string) => /notice/i.test(k)) ?? labels[0]] ?? '') : String(r.gold ?? '')
 
-  let before = 0, after = 0, touched = 0
+  let before = 0
+  let after = 0
+  let touched = 0
   for (const r of rows) {
     const gold = goldOf(r)
     const flat = async (t: string) => {

@@ -84,11 +84,11 @@ export function renderSet(rs: RecordSet, fmt: FormatName, lang: Lang = 'en'): st
     case 'yaml_hazard':
       // canonical YAML block sequence: `- ` on the first line of each entry
       return `${lang === 'zh' ? '订单' : 'orders'}:\n${parts.map((p, k) => seqEntry(fmt === 'yaml_hazard' ? p.replace(/&rec\b/g, `&rec${k}`).replace(/\*rec\b/g, `*rec${k}`) : p, '  ')).join('\n')}`
+    // the key-name arms hold the structure fixed and change only the labels, so the set-level
+    // shape is NObj's; render() applies the per-arm key map
     case 'nobj':
     case 'nobj_snake':
     case 'nobj_verbose':
-    // the key-name arms hold the structure fixed and change only the labels, so the set-level shape
-    // is NObj's; render() applies the per-arm key map
     case 'nobj_abbrev':
     case 'nobj_opaque':
     case 'nobj_camel':
