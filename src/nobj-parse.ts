@@ -312,7 +312,7 @@ function parseObject(lines: TextLine[], schema: any, options: ResolvedNObjOption
       const dynamicKey = match[3];
       const skipDirectives = getSkipDirectives(options);
       let isDirective = skipDirectives.includes(dynamicKey) || skippedNames.includes(dynamicKey);
-      let matchedSchema: any = undefined;
+      let matchedSchema: any;
 
       if (!isDirective) {
         // Try patternProperties

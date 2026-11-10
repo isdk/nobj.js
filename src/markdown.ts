@@ -13,7 +13,7 @@
  * Field labels are additionally tolerated with emphasis by the key matchers themselves
  * (`key-matching.ts`, `field-label.ts`), so `**key:** value` binds even when `emphasis: 'keep'`.
  */
-import { type MarkdownEmphasisMode, type MarkdownFenceMode, type NObjOptions } from './options'
+import type { MarkdownEmphasisMode, MarkdownFenceMode, NObjOptions } from './options'
 
 /** Options of {@link removeMarkdown}. Same vocabulary as `NObjOptions`. */
 export interface MarkdownOptions {
