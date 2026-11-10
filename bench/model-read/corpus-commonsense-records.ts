@@ -5,7 +5,7 @@
 
 import { chunk, type Fact, type Leaf } from './corpus-synthetic'
 import { CS_ENTITIES, CS_FACTS, CS_PRIOR, type CSFact } from './corpus-commonsense-facts'
-import type { Lang } from './serialization-arms'
+import { setKeyMap, setVerboseKeys, type Lang } from './serialization-arms'
 
 export interface CSRecordSet {
   depth: number
@@ -103,7 +103,6 @@ export function buildCS(items: number, depth: number, decoys: number, lang: Lang
   const facts = CS_FACTS.map(asFact)
   for (let i = 0; i < items; i++) {
     const groups = chunk(facts, depth)
-    const containers = ['record', 'detail', 'shipping', 'billing', 'audit', 'misc', 'extra', 'deep'].slice(0, Math.max(0, depth - 1))
     const mkRecord = (r: number): Leaf[] => {
       const leaves: Leaf[] = []
       const ent = CS_ENTITIES[(i + r) % CS_ENTITIES.length]
@@ -130,13 +129,7 @@ export function buildCS(items: number, depth: number, decoys: number, lang: Lang
     const questions = target.filter(l => l.fact.key !== 'country').map(l => {
       const cs = CS_FACTS.find(x => x.key === l.fact.key)!
       const ent = CS_ENTITIES[i % CS_ENTITIES.length]
-      const gold = cs.gold
-        ? (() => {
-            const idx = cs.pool.findIndex(x => (lang === 'zh' ? x.zh : x.en) === String(l.value))
-            const [en, zh] = cs.gold![idx].split('|')
-            return lang === 'zh' ? zh : en
-          })()
-        : String(l.value)
+      const gold = goldFor(cs, String(l.value), lang)
       const q = (lang === 'zh' ? cs.qZh : cs.qEn).replaceAll('{e}', lang === 'zh' ? ent.zh : ent.en)
       return {
         q: ask(qstyle, q, lang === 'zh' ? ent.zh : ent.en, l.fact.key, lang),
@@ -150,4 +143,32 @@ export function buildCS(items: number, depth: number, decoys: number, lang: Lang
     })
   }
   return out
+}
+
+/**
+ * The answer a question expects. For a `gold` fact (capital, language, currency) the corpus stores
+ * the public name of each pool value, so the question can be checked against something a model may
+ * know; the value itself stays prior-violating. A missing table entry is a corpus bug, so it throws.
+ */
+function goldFor(cs: CSFact, value: string, lang: Lang): string {
+  if (!cs.gold) return value
+  const idx = cs.pool.findIndex(x => (lang === 'zh' ? x.zh : x.en) === value)
+  const pair = idx >= 0 ? cs.gold[idx]?.split('|') : undefined
+  if (!pair) throw new Error(`corpus: no gold name for ${cs.key}=${JSON.stringify(value)}`)
+  return lang === 'zh' ? pair[1] : pair[0]
+}
+
+/**
+ * The key-style arms (`nobj_abbrev`, `nobj_opaque`, ...) get their key maps from the corpus, not
+ * from the renderer. Every entry point must call this: `nobj_verbose` once ran with the renderer's
+ * `${key}_value` fallback and silently measured a suffix arm instead of a self-explanatory-name arm
+ * (RESULTS.md bug #6).
+ */
+export function useCommonsenseKeyMaps(): void {
+  setVerboseKeys(k => CS_VERBOSE[k] ?? `${k}_value`)
+  const maps: Array<[string, Record<string, string>]> = [
+    ['abbrev', CS_ABBREV], ['opaque', CS_OPAQUE], ['camel', CS_CAMEL],
+    ['rare', CS_RARE], ['pinyin', CS_PINYIN], ['cjkstack', CS_CJKSTACK],
+  ]
+  for (const [arm, map] of maps) setKeyMap(arm, k => map[k] ?? k)
 }

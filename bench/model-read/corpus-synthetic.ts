@@ -174,3 +174,28 @@ export function answerOf(l: Leaf): string {
   if (typeof l.value === 'boolean') return l.value ? 'yes' : 'no'
   return String(l.value)
 }
+
+/**
+ * Chinese question templates, keyed by fact key. They live next to the corpus because they name its
+ * keys; `serialization-arms.ts` keeps the English templates and takes this map as a parameter.
+ */
+export const QUESTIONS_ZH: Record<string, string> = {
+  customer_name: '客户姓名是谁？',
+  order_id: '订单号是多少？',
+  total: '总金额是多少？',
+  units: '有多少件？',
+  shipped: '发货了吗？',
+  ship_date: '发货日期是哪天？',
+  carrier: '使用哪家承运商？',
+  note: '备注写了什么？',
+  invoice_no: '发票号是多少？',
+  currency: '使用哪种币种？',
+  weight_kg: '重量是多少公斤？',
+  eta: '预计到达日期是哪天？',
+  warehouse: '在哪个仓库？',
+  payment_terms: '付款条件是什么？',
+  contact: '联系人是谁？',
+  priority: '优先级是哪一档？',
+  damaged: '有多少件破损？',
+  region: '目的地区域是哪里？',
+}

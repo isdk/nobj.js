@@ -46,14 +46,6 @@ export function buildRecordSets(items: number, depth: number, decoys: number, nF
   return out
 }
 
-const ZH: Record<string, string> = {
-  customer_name: '客户姓名', order_id: '订单号', total: '总金额', units: '件数',
-  shipped: '发货状态', ship_date: '发货日期', carrier: '承运商', note: '备注',
-  invoice_no: '发票号', currency: '币种', weight_kg: '重量', eta: '预计到达',
-  warehouse: '仓库', payment_terms: '付款条件', contact: '联系人', priority: '优先级',
-  damaged: '破损数量', region: '目的地区域',
-}
-
 export function bindQuestions(rs: RecordSet, lang: Lang): { q: string; expected: string }[] {
   const a = rs.anchor
   const av = answerOf(a)
@@ -92,13 +84,23 @@ export function renderSet(rs: RecordSet, fmt: FormatName, lang: Lang = 'en'): st
     case 'yaml_hazard':
       // canonical YAML block sequence: `- ` on the first line of each entry
       return `${lang === 'zh' ? '订单' : 'orders'}:\n${parts.map((p, k) => seqEntry(fmt === 'yaml_hazard' ? p.replace(/&rec\b/g, `&rec${k}`).replace(/\*rec\b/g, `*rec${k}`) : p, '  ')).join('\n')}`
-    case 'nobj_verbose':
-    case 'nobj_snake':
     case 'nobj':
+    case 'nobj_snake':
+    case 'nobj_verbose':
+    // the key-name arms hold the structure fixed and change only the labels, so the set-level shape
+    // is NObj's; render() applies the per-arm key map
+    case 'nobj_abbrev':
+    case 'nobj_opaque':
+    case 'nobj_camel':
+    case 'nobj_rare':
+    case 'nobj_pinyin':
+    case 'nobj_cjkstack':
       // NObj's natural idiom for a record list: a labeled block per record, no list markers
       return parts.map((p, k) => `${rs.containerLabel(k, lang)}:\n${indent(p, '  ')}`).join('\n')
     case 'prose':
       return parts.map((p, k) => (lang === 'zh' ? `第 ${k + 1} 条记录。${p}` : `Record ${k + 1}. ${p}`)).join('\n\n')
+    default:
+      throw new Error(`renderSet: format ${fmt} has no multi-record rendering`)
   }
 }
 
