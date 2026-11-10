@@ -13,8 +13,9 @@ conformance/results-*.json
 # 基准原始证据（JSONL 行、load 探针输出）—— 只读，不改写
 bench/**/out/
 
-# conformance 判据数据：缩进是 1 空格还是 2 空格各文件不一，且每条用例是一段完整判据。
-# 重排会把"改了哪条判据"淹没在整文件 diff 里，所以不交给 prettier（改判据时要看得见判据本身）。
+# conformance 判据数据：缩进是 1 空格还是 2 空格各文件不一，且每条用例是一段完整判据（其中
+# 20-doc-examples.json 还是 examples/ 的生成物）。重排会把"改了哪条判据"淹没在整文件 diff 里，
+# 所以不交给 prettier：改判据时要看得见判据本身。
 conformance/cases/
 
 # 规范示例：examples/nobj/*.md 是 conformance 语料的**输入**（extract-examples.ts），
