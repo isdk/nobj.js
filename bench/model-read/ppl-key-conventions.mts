@@ -5,8 +5,8 @@
 // so the model has seen every value and entity; only the key naming is unusual.
 // Output: one file per key style, for llama-perplexity.
 import { writeFileSync } from 'node:fs'
-import { CS_ENTITIES, CS_FACTS, CS_PRIOR } from './corpus-commonsense-facts'
-import { CS_ABBREV, CS_CAMEL, CS_OPAQUE, CS_VERBOSE } from './corpus-commonsense-records'
+import { CS_ENTITIES, CS_FACTS, CS_PRIOR } from './corpus-commonsense-facts.mts'
+import { CS_ABBREV, CS_CAMEL, CS_OPAQUE, CS_VERBOSE } from './corpus-commonsense-records.mts'
 
 const MAPS: Record<string, Record<string, string>> = {
   snake: {}, display: {}, verbose: CS_VERBOSE, abbrev: CS_ABBREV, opaque: CS_OPAQUE, camel: CS_CAMEL,

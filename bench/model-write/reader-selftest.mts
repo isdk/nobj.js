@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Reader-suite self test (no GPU): synthetic model-like outputs with known gold fields.
 // Run this before spending GPU time: a reader bug would silently become a "result".
-//   npx tsx bench/model-write/reader-selftest.ts
-import { READERS, rawPresence } from './readers.ts'
-import { isCorrect } from '../lib/answer-score.ts'
+//   npx tsx bench/model-write/reader-selftest.mts
+import { READERS, rawPresence } from './readers.mts'
+import { isCorrect } from '../lib/answer-score.mts'
 
 const GOLD: Record<string, string> = {
   capital: 'Berlin', language: 'Italian', currency: '0644', flag: 'no', continent: 'yes', animal: 'null',
@@ -33,7 +33,7 @@ async function main() {
     cells.push(`${present}/${Object.keys(GOLD).length}`)
     for (const r of READERS) {
       // schema-less on purpose: the shapes test text-level tolerance. The schema path is exercised
-      // by report.ts, which passes the contract the prompt was built from.
+      // by report.mts, which passes the contract the prompt was built from.
       const res = await r.read(sh.text, { schema: {} })
       if (!res.map) { cells.push(`FAIL(${(res.error ?? '?').slice(0, 400).replace(/\n/g, ' | ')})`); continue }
       let hit = 0, wrong = 0

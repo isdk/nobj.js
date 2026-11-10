@@ -2,21 +2,21 @@
 /**
  * Write-side collector: the model transcribes a record under a layout instruction.
  *
- * Raw text is ALWAYS stored; readers are applied offline by report.ts, so changing a reader or the
+ * Raw text is ALWAYS stored; readers are applied offline by report.mts, so changing a reader or the
  * scorer never re-runs the model. That rule is what saved the read-side bench after three scorer
  * bugs: the measurement and the interpretation are separate artifacts.
  *
- * Run: npx tsx bench/model-write/collect.ts --base-url http://127.0.0.1:8082/v1 \
+ * Run: npx tsx bench/model-write/collect.mts --base-url http://127.0.0.1:8082/v1 \
  *        --model MiniCPM5-1B-Q4_K_M --arms nobj,yaml,json --corpus plain,hazard \
  *        --out bench/model-write/out/writer-1b.jsonl
  *      --smoke prints the prompts and calls nothing.
  */
-import { ARM_LABEL, buildTasks, promptFor, WRITER_ARMS, type WriterArm } from './writer-tasks.ts'
-import { NO_THINK, SAMPLING, samplingFor, type SamplingBlock } from '../lib/sampling.ts'
-import { chatClient, type ChatBody } from '../lib/llm.ts'
-import { describeExisting, writeRows } from '../lib/jsonl.ts'
-import { provenance } from '../lib/gguf-metadata.ts'
-import { flag, hasFlag, knownFlags, listFlag, numFlag } from '../lib/cli.ts'
+import { ARM_LABEL, buildTasks, promptFor, WRITER_ARMS, type WriterArm } from './writer-tasks.mts'
+import { NO_THINK, SAMPLING, samplingFor, type SamplingBlock } from '../lib/sampling.mts'
+import { chatClient, type ChatBody } from '../lib/llm.mts'
+import { describeExisting, writeRows } from '../lib/jsonl.mts'
+import { provenance } from '../lib/gguf-metadata.mts'
+import { flag, hasFlag, knownFlags, listFlag, numFlag } from '../lib/cli.mts'
 
 interface Cfg {
   baseUrl: string

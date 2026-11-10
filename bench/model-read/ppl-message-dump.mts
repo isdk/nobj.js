@@ -5,14 +5,14 @@
  * model saw in training" - a convention-distance measure, not an accuracy measure. Cheap: no
  * generation happens here.
  *
- * Run: npx tsx bench/model-read/ppl-message-dump.ts --formats json,yaml,nobj,prose --langs en,zh
+ * Run: npx tsx bench/model-read/ppl-message-dump.mts --formats json,yaml,nobj,prose --langs en,zh
  *        [--items=4] [--depth=4]  -> /tmp/ppl-<lang>-<fmt>.txt
  */
 import { writeFileSync } from 'node:fs'
-import { buildCS, useCommonsenseKeyMaps } from './corpus-commonsense-records.ts'
-import { renderSet as renderCS } from './record-set-arms-commonsense.ts'
-import type { FormatName, Lang } from './serialization-arms.ts'
-import { knownFlags, listFlag, numFlag } from '../lib/cli.ts'
+import { buildCS, useCommonsenseKeyMaps } from './corpus-commonsense-records.mts'
+import { renderSet as renderCS } from './record-set-arms-commonsense.mts'
+import type { FormatName, Lang } from './serialization-arms.mts'
+import { knownFlags, listFlag, numFlag } from '../lib/cli.mts'
 
 useCommonsenseKeyMaps()
 

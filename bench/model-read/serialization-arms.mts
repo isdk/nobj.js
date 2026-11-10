@@ -6,7 +6,7 @@
 // lang='zh' swaps *keys* into CJK (and questions, see run.ts). Values stay as generated —
 // the CJK claim under test is "CJK keys/labels are understood", not "CJK values".
 
-import type { Fact, Leaf, PayloadItem } from './corpus-synthetic'
+import type { Fact, Leaf, PayloadItem } from './corpus-synthetic.mts'
 
 export type FormatName = 'json' | 'xml' | 'yaml' | 'yaml_hazard' | 'nobj' | 'nobj_snake' | 'nobj_verbose'
   | 'nobj_abbrev' | 'nobj_opaque' | 'nobj_camel' | 'nobj_rare' | 'nobj_pinyin' | 'nobj_cjkstack' | 'prose'

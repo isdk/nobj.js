@@ -4,8 +4,8 @@
 // Depth is manipulated on the target record only; decoys stay flat, so the fact count
 // across depths is constant.
 
-import { answerOf, buildItems, type Fact, type Leaf } from './corpus-synthetic'
-import { render, type FormatName, type Lang } from './serialization-arms'
+import { answerOf, buildItems, type Fact, type Leaf } from './corpus-synthetic.mts'
+import { render, type FormatName, type Lang } from './serialization-arms.mts'
 
 export interface RecordSet {
   depth: number

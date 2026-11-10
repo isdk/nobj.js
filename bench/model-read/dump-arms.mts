@@ -4,14 +4,14 @@
  * arms differ the way README.md says they do. This is the cheap self-check that RESULTS.md bug #6
  * asks for ("a rendering hook must be injected at the entry point, and every arm gets one dump").
  *
- * Run: npx tsx bench/model-read/dump-arms.ts [1,3,6] [--cs]
+ * Run: npx tsx bench/model-read/dump-arms.mts [1,3,6] [--cs]
  *      --cs renders the commonsense corpus (multi-record dossiers) instead of the synthetic payload.
  */
-import { buildItems } from './corpus-synthetic.ts'
-import { buildCS, useCommonsenseKeyMaps } from './corpus-commonsense-records.ts'
-import { renderSet as renderCS } from './record-set-arms-commonsense.ts'
-import { FORMATS, render } from './serialization-arms.ts'
-import { hasFlag, knownFlags, positional } from '../lib/cli.ts'
+import { buildItems } from './corpus-synthetic.mts'
+import { buildCS, useCommonsenseKeyMaps } from './corpus-commonsense-records.mts'
+import { renderSet as renderCS } from './record-set-arms-commonsense.mts'
+import { FORMATS, render } from './serialization-arms.mts'
+import { hasFlag, knownFlags, positional } from '../lib/cli.mts'
 
 knownFlags(['cs'])
 if (hasFlag('cs')) useCommonsenseKeyMaps()

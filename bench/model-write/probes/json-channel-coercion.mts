@@ -8,11 +8,11 @@
  * repair library instead of by the schema, and NObj's "schema declares the type, so text is kept"
  * guarantee is bypassed. This probe measures that on recorded model output: no GPU needed.
  *
- * Run: npx tsx bench/model-write/probes/json-channel-coercion.ts bench/model-write/out/writer-1b.jsonl
+ * Run: npx tsx bench/model-write/probes/json-channel-coercion.mts bench/model-write/out/writer-1b.jsonl
  */
 import { jsonRepair } from '@isdk/json-repair'
 import { jsonRepairOptionsOf, resolveOptions } from '../../../src/options.ts'
-import { readRows } from '../../lib/jsonl.ts'
+import { readRows } from '../../lib/jsonl.mts'
 
 interface WriterRow {
   raw?: string

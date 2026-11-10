@@ -1,29 +1,29 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * Read-side collector: the model READS a serialized record and answers fixed questions about it.
- * Judge-free scoring (bench/lib/answer-score.ts), one row per call, raw text always stored.
+ * Judge-free scoring (bench/lib/answer-score.mts), one row per call, raw text always stored.
  *
  * See README.md for the protocol clauses (canary/floor tier, constant answer format, greedy
  * protocol block, paired design).
  *
- * Run: npx tsx bench/model-read/collect.ts --base-url http://127.0.0.1:8080/v1 --model <id> \
+ * Run: npx tsx bench/model-read/collect.mts --base-url http://127.0.0.1:8080/v1 --model <id> \
  *        --formats yaml,json,nobj --depths 1,4,7 --items 2 --facts 8 --lang en \
  *        --out bench/model-read/out/pilot.jsonl
  *      --smoke prints one prompt per arm and calls nothing.
  */
-import { answerOf, buildItems, QUESTIONS_ZH, type PayloadItem } from './corpus-synthetic.ts'
-import { bindQuestions, buildRecordSets, renderSet } from './corpus-near-miss-records.ts'
-import { buildCS, useCommonsenseKeyMaps, type QStyle } from './corpus-commonsense-records.ts'
-import { renderSet as renderCS } from './record-set-arms-commonsense.ts'
-import { FORMATS, questions, render, type FormatName, type Lang } from './serialization-arms.ts'
-import { provenance } from '../lib/gguf-metadata.ts'
-import { grade } from '../lib/answer-score.ts'
-import { slope, wilson } from '../lib/stats.ts'
-import { printTable } from '../lib/table.ts'
-import { describeExisting, writeRows } from '../lib/jsonl.ts'
-import { chatClient } from '../lib/llm.ts'
-import { NO_THINK, SAMPLING, samplingFor, type SamplingBlock } from '../lib/sampling.ts'
-import { flag, hasFlag, knownFlags, listFlag, numFlag } from '../lib/cli.ts'
+import { answerOf, buildItems, QUESTIONS_ZH, type PayloadItem } from './corpus-synthetic.mts'
+import { bindQuestions, buildRecordSets, renderSet } from './corpus-near-miss-records.mts'
+import { buildCS, useCommonsenseKeyMaps, type QStyle } from './corpus-commonsense-records.mts'
+import { renderSet as renderCS } from './record-set-arms-commonsense.mts'
+import { FORMATS, questions, render, type FormatName, type Lang } from './serialization-arms.mts'
+import { provenance } from '../lib/gguf-metadata.mts'
+import { grade } from '../lib/answer-score.mts'
+import { slope, wilson } from '../lib/stats.mts'
+import { printTable } from '../lib/table.mts'
+import { describeExisting, writeRows } from '../lib/jsonl.mts'
+import { chatClient } from '../lib/llm.mts'
+import { NO_THINK, SAMPLING, samplingFor, type SamplingBlock } from '../lib/sampling.mts'
+import { flag, hasFlag, knownFlags, listFlag, numFlag } from '../lib/cli.mts'
 
 // the key-style arms take their key maps from the corpus; without them `nobj_verbose` silently
 // measures the renderer's `${key}_value` fallback (RESULTS.md bug #6)

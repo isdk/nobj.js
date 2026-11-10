@@ -8,11 +8,11 @@
  * the positional score, the information was in the reply but attached to the wrong question - that
  * gap is a binding failure, not a reading failure.
  *
- * Run: npx tsx bench/model-read/reader-upper-bound.ts bench/model-read/out/*.jsonl [--block=protocol]
+ * Run: npx tsx bench/model-read/reader-upper-bound.mts bench/model-read/out/*.jsonl [--block=protocol]
  */
-import { grade, isCorrect } from '../lib/answer-score.ts'
-import { readRows } from '../lib/jsonl.ts'
-import { flag, knownFlags, positional } from '../lib/cli.ts'
+import { grade, isCorrect } from '../lib/answer-score.mts'
+import { readRows } from '../lib/jsonl.mts'
+import { flag, knownFlags, positional } from '../lib/cli.mts'
 
 interface Row {
   format: string

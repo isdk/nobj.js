@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * The single writer-side scorer. `report.ts` (the report) and `probes/reader-option-ablation.ts`
+ * The single writer-side scorer. `report.mts` (the report) and `probes/reader-option-ablation.mts`
  * both call this, so a number cannot mean one thing in one script and another thing in another -
  * the failure class we have been recording all along (two implementations of the same check drifting).
  *
@@ -13,8 +13,8 @@
  *   rowfail  reader returned no value map at all
  *   extra    fields the reader invented that are not in gold
  */
-import { isCorrect } from '../lib/answer-score.ts'
-import { rawPresence as valueInText, type Reader, type ReaderCtx } from './readers.ts'
+import { isCorrect } from '../lib/answer-score.mts'
+import { rawPresence as valueInText, type Reader, type ReaderCtx } from './readers.mts'
 
 export interface Row {
   raw?: string

@@ -13,9 +13,9 @@
 //    as corruption, not as a parse failure. That is the difference between "parses more" and
 //    "parses right".
 
-import { buildCS } from '../model-read/corpus-commonsense-records.ts'
-import { render } from '../model-read/serialization-arms.ts'
-import type { Leaf } from '../model-read/corpus-synthetic.ts'
+import { buildCS } from '../model-read/corpus-commonsense-records.mts'
+import { render } from '../model-read/serialization-arms.mts'
+import type { Leaf } from '../model-read/corpus-synthetic.mts'
 
 export type WriterArm = 'json' | 'yaml' | 'nobj' | 'freeform'
 export const WRITER_ARMS: WriterArm[] = ['json', 'yaml', 'nobj', 'freeform']

@@ -7,11 +7,11 @@
  * re-parse with the production reader, re-score. Nothing about the model changes, so the delta is
  * attributable to the one parser tolerance.
  *
- * Run: npx tsx bench/model-write/probes/whole-line-quote-rule.ts bench/model-write/out/quote-2b-v6.jsonl [...]
+ * Run: npx tsx bench/model-write/probes/whole-line-quote-rule.mts bench/model-write/out/quote-2b-v6.jsonl [...]
  */
-import { nobjParse } from '../readers.ts'
-import { readRows } from '../../lib/jsonl.ts'
-import { positional } from '../../lib/cli.ts'
+import { nobjParse } from '../readers.mts'
+import { readRows } from '../../lib/jsonl.mts'
+import { positional } from '../../lib/cli.mts'
 
 const collapse = (s: string) => s.replace(/\s+/g, ' ').trim()
 
@@ -40,7 +40,7 @@ async function nobjModule() {
 const NObjParseNext = await nobjParse()
 const files = positional()
 if (!files.length) {
-  console.error('usage: whole-line-quote-rule.ts <rows.jsonl> [...]')
+  console.error('usage: whole-line-quote-rule.mts <rows.jsonl> [...]')
   process.exit(1)
 }
 

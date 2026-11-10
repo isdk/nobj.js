@@ -3,11 +3,11 @@
  * Sanity gate for the paper: the YAML arms must be *legitimate YAML*, not strawmen. If a YAML arm
  * does not parse, every "the model failed on YAML" number derived from it is about our renderer.
  *
- * Run: npx tsx bench/model-read/yaml-validity-gate.ts
+ * Run: npx tsx bench/model-read/yaml-validity-gate.mts
  */
 import { load } from 'js-yaml'
-import { buildItems } from './corpus-synthetic.ts'
-import { render } from './serialization-arms.ts'
+import { buildItems } from './corpus-synthetic.mts'
+import { render } from './serialization-arms.mts'
 
 for (const d of [1, 3, 6]) {
   for (const f of ['yaml', 'yaml_hazard'] as const) {

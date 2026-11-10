@@ -8,7 +8,7 @@
  *                measure the noise floor (within-cell SD) of each arm.
  *
  * A third block ("whatever the checkpoint recommends") cannot be used yet: the checkpoints in this
- * lab carry no `general.sampling.*` keys (see bench/lib/gguf-metadata.ts) and llama.cpp does not
+ * lab carry no `general.sampling.*` keys (see bench/lib/gguf-metadata.mts) and llama.cpp does not
  * apply them anyway, so it has to be passed explicitly and recorded.
  */
 export type SamplingBlock = 'protocol' | 'replicate'

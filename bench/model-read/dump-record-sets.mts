@@ -4,10 +4,10 @@
  * question/answer pairs each payload yields. Use it to check that a format's record separator is
  * what you think it is before paying for model calls.
  *
- * Run: npx tsx bench/model-read/dump-record-sets.ts
+ * Run: npx tsx bench/model-read/dump-record-sets.mts
  */
-import { bindQuestions, buildRecordSets, renderSet } from './corpus-near-miss-records.ts'
-import { FORMATS } from './serialization-arms.ts'
+import { bindQuestions, buildRecordSets, renderSet } from './corpus-near-miss-records.mts'
+import { FORMATS } from './serialization-arms.mts'
 
 for (const d of [1, 4]) {
   for (const f of FORMATS) {

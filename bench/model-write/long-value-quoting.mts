@@ -26,14 +26,14 @@
  * n = 12 items per class, one call per (class, form, item) => 3 classes x 4 forms x 12 = 144 calls.
  *
  * Run:   BASE=http://127.0.0.1:8082/v1 MODEL=MiniCPM5-1B-Q4_K_M OUT=out/quote-1b-v2.jsonl \
- *          npx tsx bench/model-write/long-value-quoting.ts
- * Dump:  DUMP=1 npx tsx bench/model-write/long-value-quoting.ts   (prints the prompts, calls nothing)
+ *          npx tsx bench/model-write/long-value-quoting.mts
+ * Dump:  DUMP=1 npx tsx bench/model-write/long-value-quoting.mts   (prints the prompts, calls nothing)
  */
-import { wilsonStr } from '../lib/stats.ts'
-import { readRows, writeRows } from '../lib/jsonl.ts'
-import { chatClient } from '../lib/llm.ts'
-import { NO_THINK, SAMPLING } from '../lib/sampling.ts'
-import { nobjParse } from './readers.ts'
+import { wilsonStr } from '../lib/stats.mts'
+import { readRows, writeRows } from '../lib/jsonl.mts'
+import { chatClient } from '../lib/llm.mts'
+import { NO_THINK, SAMPLING } from '../lib/sampling.mts'
+import { nobjParse } from './readers.mts'
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:8082/v1'
 const MODEL = process.env.MODEL ?? 'MiniCPM5-1B-Q4_K_M'

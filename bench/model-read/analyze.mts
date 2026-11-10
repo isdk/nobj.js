@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Read-side statistics over the JSONL that collect.ts produced.
+ * Read-side statistics over the JSONL that collect.mts produced.
  *
  * Collection is expensive (GPU) and analysis is cheap and re-runnable, so they are separate entry
  * points: a scorer fix is `--rescore=1` over stored rows, never a re-run of the model.
@@ -9,13 +9,13 @@
  * Pairing: the same (model, lang, arm, item, depth, block, facts) probed in different formats is a
  * paired design -> McNemar on discordant pairs. Unpaired t-tests would throw away most of the power.
  *
- * Run: npx tsx bench/model-read/analyze.ts [files...] [--blocks=protocol,replicate]
+ * Run: npx tsx bench/model-read/analyze.mts [files...] [--blocks=protocol,replicate]
  *        [--arm=bind|all] [--ref=<format>] [--maxitem=N] [--rescore=1]
  */
-import { mcNemar, slope, wilsonStr } from '../lib/stats.ts'
-import { grade } from '../lib/answer-score.ts'
-import { outFiles, readMany } from '../lib/jsonl.ts'
-import { flag, flagOpt, hasFlag, knownFlags, numFlag, positional } from '../lib/cli.ts'
+import { mcNemar, slope, wilsonStr } from '../lib/stats.mts'
+import { grade } from '../lib/answer-score.mts'
+import { outFiles, readMany } from '../lib/jsonl.mts'
+import { flag, flagOpt, hasFlag, knownFlags, numFlag, positional } from '../lib/cli.mts'
 
 interface Row {
   model: string

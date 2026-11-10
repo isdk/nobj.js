@@ -14,15 +14,15 @@
  *   extra    fields the reader invented that are not in gold (fabrication by the reader)
  *   raw%     gold value appears somewhere in the text (upper bound for any reader)
  *
- * Run: npx tsx bench/model-write/report.ts bench/model-write/out/writer-1b.jsonl [...]
+ * Run: npx tsx bench/model-write/report.mts bench/model-write/out/writer-1b.jsonl [...]
  *      --ref=<reader> (default json_strict) --show=N (print N misses per cell) --keyexact=1
  */
-import { READERS } from './readers.ts'
-import { gradeRows, type Row } from './field-score.ts'
-import { mcNemar, wilsonStr } from '../lib/stats.ts'
-import { readMany } from '../lib/jsonl.ts'
-import { printTable } from '../lib/table.ts'
-import { flag, hasFlag, knownFlags, numFlag, positional } from '../lib/cli.ts'
+import { READERS } from './readers.mts'
+import { gradeRows, type Row } from './field-score.mts'
+import { mcNemar, wilsonStr } from '../lib/stats.mts'
+import { readMany } from '../lib/jsonl.mts'
+import { printTable } from '../lib/table.mts'
+import { flag, hasFlag, knownFlags, numFlag, positional } from '../lib/cli.mts'
 
 const files = positional()
 const REF = flag('ref', 'json_strict')

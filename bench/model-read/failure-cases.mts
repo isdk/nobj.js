@@ -3,15 +3,15 @@
  * Failure-case archaeology: which FACTS and which ANSWERS produce the format differences. Aggregate
  * accuracy cannot be improved; per-answer evidence can.
  *
- * Run: npx tsx bench/model-read/failure-cases.ts bench/model-read/out/*.jsonl
+ * Run: npx tsx bench/model-read/failure-cases.mts bench/model-read/out/*.jsonl
  *        [--block=protocol] [--arm=bind] [--a=nobj] [--b=yaml] [--corpus=synthetic|cs]
  *        [--exclude=note,...] [--show=12] [--rescore=1]
  */
-import { buildRecordSets } from './corpus-near-miss-records.ts'
-import { buildCS } from './corpus-commonsense-records.ts'
-import { grade } from '../lib/answer-score.ts'
-import { readRows } from '../lib/jsonl.ts'
-import { flag, hasFlag, knownFlags, numFlag, positional } from '../lib/cli.ts'
+import { buildRecordSets } from './corpus-near-miss-records.mts'
+import { buildCS } from './corpus-commonsense-records.mts'
+import { grade } from '../lib/answer-score.mts'
+import { readRows } from '../lib/jsonl.mts'
+import { flag, hasFlag, knownFlags, numFlag, positional } from '../lib/cli.mts'
 
 interface Row {
   model: string
@@ -73,7 +73,7 @@ if (!rows.length) {
   process.exit(1)
 }
 
-/** leaf order for (item, depth) — must match collect.ts's payload construction */
+/** leaf order for (item, depth) — must match collect.mts's payload construction */
 function keysFor(item: number, depth: number, nFacts: number): string[] {
   if (corpus === 'cs') return buildCS(item + 1, depth, 1, 'en')[item].questions.map(q => q.factKey)
   return buildRecordSets(item + 1, depth, 1, nFacts)[item].records[0].map(l => l.fact.key)

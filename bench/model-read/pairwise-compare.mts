@@ -4,12 +4,12 @@
  * (format, item, depth, rep, question index). Always re-grades from the stored raw text, so
  * comparing a run recorded before a scorer fix against one recorded after it is still valid.
  *
- * Run: npx tsx bench/model-read/pairwise-compare.ts A.jsonl B.jsonl [--format=nobj] [--block=protocol]
+ * Run: npx tsx bench/model-read/pairwise-compare.mts A.jsonl B.jsonl [--format=nobj] [--block=protocol]
  */
-import { grade } from '../lib/answer-score.ts'
-import { mcNemar } from '../lib/stats.ts'
-import { readRows } from '../lib/jsonl.ts'
-import { flag, knownFlags, positional } from '../lib/cli.ts'
+import { grade } from '../lib/answer-score.mts'
+import { mcNemar } from '../lib/stats.mts'
+import { readRows } from '../lib/jsonl.mts'
+import { flag, knownFlags, positional } from '../lib/cli.mts'
 
 interface Row {
   format: string
@@ -26,7 +26,7 @@ const fmt = flag('format', 'nobj')
 const block = flag('block', 'protocol')
 knownFlags(['format', 'block'])
 const files = positional()
-if (files.length !== 2) throw new Error('usage: pairwise-compare.ts A.jsonl B.jsonl --format=nobj')
+if (files.length !== 2) throw new Error('usage: pairwise-compare.mts A.jsonl B.jsonl --format=nobj')
 
 /** question-level correct flags keyed by `item|depth|rep|idx`, re-graded from raw text */
 function load(f: string): Map<string, boolean> {

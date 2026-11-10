@@ -2,16 +2,17 @@
 
 # 试点结果（2026-11-07，canary tier = 本地 llama.cpp）
 
-> **文件名说明**：本文件是逐轮的实验记录，其中的脚本名是**当时**的名字，没有跟着改名一起改（改了就不
-> 能对照当时的日志）。套件现在按测量对象命名：`bench/nobj-stringify` → `bench/model-read`，
-> `run.ts` → `collect.ts`，`score.ts` → `../lib/answer-score.ts`，`stats.ts` → `../lib/stats.ts`，
-> `meta.ts` → `../lib/gguf-metadata.ts`（CLI `gguf-provenance.ts`），`tokens.ts` → `token-cost.ts`，
-> `dumpfmt.ts` → `ppl-message-dump.ts`，`convppl.ts` → `ppl-key-conventions.ts`，`repair.ts` →
-> `reader-upper-bound.ts`，`failcases.ts` → `failure-cases.ts`，`validate.ts` → `yaml-validity-gate.ts`，
-> `pairwise.ts` → `pairwise-compare.ts`，`payloads.ts` / `records.ts` / `cs.ts` / `commonsense.ts` /
-> `csrender.ts` / `render.ts` → `corpus-synthetic.ts` / `corpus-near-miss-records.ts` /
-> `corpus-commonsense-records.ts` / `corpus-commonsense-facts.ts` / `record-set-arms-commonsense.ts` /
-> `serialization-arms.ts`。当前名称见 `README.md` §2。
+> **文件名说明**：本文件是逐轮的实验记录，其中的脚本名（以及正文里的命令行）是**当时**的名字，
+> 没有跟着改名一起改（改了就不能对照当时的日志；直接复制会报找不到文件）。
+> 套件现在按测量对象命名：`bench/nobj-stringify` → `bench/model-read`，
+> `run.ts` → `collect.mts`，`score.ts` → `../lib/answer-score.mts`，`stats.ts` → `../lib/stats.mts`，
+> `meta.ts` → `../lib/gguf-metadata.mts`（CLI `gguf-provenance.mts`），`tokens.ts` → `token-cost.mts`，
+> `dumpfmt.ts` → `ppl-message-dump.mts`，`convppl.ts` → `ppl-key-conventions.mts`，`repair.ts` →
+> `reader-upper-bound.mts`，`failcases.ts` → `failure-cases.mts`，`validate.ts` → `yaml-validity-gate.mts`，
+> `pairwise.ts` → `pairwise-compare.mts`，`payloads.ts` / `records.ts` / `cs.ts` / `commonsense.ts` /
+> `csrender.ts` / `render.ts` → `corpus-synthetic.mts` / `corpus-near-miss-records.mts` /
+> `corpus-commonsense-records.mts` / `corpus-commonsense-facts.mts` / `record-set-arms-commonsense.mts` /
+> `serialization-arms.mts`。当前名称见 `README.md` §2。
 
 模型：`qwen3.8-flash-next-iq3_s`（本地 llama.cpp，n_ctx 262144），`temperature=0`，judge-free 判分。
 
@@ -54,8 +55,8 @@
 ```bash
 tsx bench/model-read/dump.ts 1,4,7          # 只看处理组，不花模型调用
 tsx bench/model-read/validate.ts            # YAML 处理组合法性
-tsx bench/model-read/collect.ts --smoke         # 1 次调用冒烟
-tsx bench/model-read/collect.ts --base-url http://127.0.0.1:8080/v1 \
+tsx bench/model-read/collect.mts --smoke         # 1 次调用冒烟
+tsx bench/model-read/collect.mts --base-url http://127.0.0.1:8080/v1 \
   --model qwen3.8-flash-next-iq3_s --formats json,xml,yaml,yaml_hazard,nobj,prose \
   --depths 1,4,7 --items 3 --lang en --out bench/model-read/out/pilot-en.jsonl
 # 加干扰与绑定：--records 3
@@ -119,7 +120,7 @@ prose 94.4 ｜ yaml 92.6 ｜ nobj 90.7 ｜ json 88.9 ｜ xml 86.4 ｜ **yaml_haz
 # 一个 router server，按档位加载
 bash bench/model-read/ladder.sh MiniCPM5-1B-Q4_K_M.gguf Qwen3.5-2B-Q4_K_M.gguf Ministral-3-3B-Reasoning-2512-Q4_K_M.gguf
 # 统计（不重跑模型）
-npx tsx bench/model-read/analyze.ts bench/model-read/out/<tier>.jsonl --blocks=protocol,replicate --arm=bind
+npx tsx bench/model-read/analyze.mts bench/model-read/out/<tier>.jsonl --blocks=protocol,replicate --arm=bind
 # 每个 checkpoint 的出处与作者声明采样
 npx tsx bench/model-read/meta.ts ~/.local/share/ai/brain/<file>.gguf
 ```
@@ -191,11 +192,11 @@ ROCm 后端在 gfx1103 上：FA over K/V 被禁用 + 今天 3 次 GPU 复位（`
 ## 5. 复现
 
 ```bash
-npx tsx bench/model-read/collect.ts --base-url http://127.0.0.1:8081/v1 --models T --corpus cs \
+npx tsx bench/model-read/collect.mts --base-url http://127.0.0.1:8081/v1 --models T --corpus cs \
   --formats json,xml,yaml,yaml_hazard,nobj,nobj_snake,prose --depths 1,4,7 --items 4 --records 3 \
   --blocks protocol,replicate --repeat 2 --lang en --out bench/model-read/out/fixed-en-cpu.jsonl
-npx tsx bench/model-read/collect.ts ... --corpus cs --leak ...           # 泄漏对照
-npx tsx bench/model-read/analyze.ts out/fixed-en-cpu.jsonl --blocks=protocol --arm=cs
+npx tsx bench/model-read/collect.mts ... --corpus cs --leak ...           # 泄漏对照
+npx tsx bench/model-read/analyze.mts out/fixed-en-cpu.jsonl --blocks=protocol --arm=cs
 npx tsx bench/model-read/failcases.ts out/fixed-en-cpu.jsonl --corpus=cs --arm=cs --block=protocol --rescore=1
 ```
 
@@ -203,7 +204,7 @@ npx tsx bench/model-read/failcases.ts out/fixed-en-cpu.jsonl --corpus=cs --arm=c
 
 # 第四轮：把"不作答"和"答错"分开之后，结论变了
 
-判分新增两个口径（`score.ts` 复述识别 + `analyze.ts --rescore=1`）：
+判分新增两个口径（`score.ts` 复述识别 + `analyze.mts --rescore=1`）：
 `acc%` = 全部问题上的准确率（保守）；`acc|ans` = 只在**真的作答**的问题上算；`noans%` = 没有可用答案的比例
 （答案行缺失，或**把问题原样复述一遍**）。复述判定经过验证：zh 臂里被标记的行 **100% 以问号结尾**，
 关键词误伤 0 例（`nobj 90/135, yaml 105/135, nobj_snake 75/135, prose 0/135`）。
@@ -309,7 +310,7 @@ PPL 被"重复性"主导。改进方向（未做）：单文档 PPL + 只对分�
 `--qstyle fieldref` 已用 `--smoke` 验证问题文本确实是 "what is written in the field \`capital\`?"；
 JSONL 新增 `qstyle` 与 `questions[]` 字段供审计。）
 
-用 `analyze.ts --maxitem=2` 把两次 `--items` 不同的跑限制到**同一 payload 子集**（items 0–2，n=135，同一判分器）：
+用 `analyze.mts --maxitem=2` 把两次 `--items` 不同的跑限制到**同一 payload 子集**（items 0–2，n=135，同一判分器）：
 
 | 条件 | nobj（显示名键） | nobj_snake | nobj_verbose（自解释长键） | 极差 |
 |---|---|---|---|---|

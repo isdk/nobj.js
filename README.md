@@ -129,8 +129,8 @@ for the direction:
 
 | Directory | Question | How |
 |---|---|---|
-| `bench/model-read/` | can a model **read** serialized structure? (format, nesting depth, key naming, question wording, model size, language) | `npx tsx bench/model-read/collect.ts …` → `analyze.ts` (Wilson CI + paired McNemar, `--rescore=1` after any scorer change) |
-| `bench/model-write/` | can our reader recover what a model **wrote**? (fences, pseudo-JSON, hazards, value boundaries, continuation conventions) | `npx tsx bench/model-write/collect.ts …` records model output once, then `report.ts` / `probes/reader-option-ablation.ts` re-score the *same* rows offline |
+| `bench/model-read/` | can a model **read** serialized structure? (format, nesting depth, key naming, question wording, model size, language) | `npx tsx bench/model-read/collect.mts …` → `analyze.mts` (Wilson CI + paired McNemar, `--rescore=1` after any scorer change) |
+| `bench/model-write/` | can our reader recover what a model **wrote**? (fences, pseudo-JSON, hazards, value boundaries, continuation conventions) | `npx tsx bench/model-write/collect.mts …` records model output once, then `report.mts` / `probes/reader-option-ablation.mts` re-score the *same* rows offline |
 
 Both are judge-free (gold spans, not model votes), record their condition in every output row, and keep
 a bug ledger (`bench/*/README.md`, `RESULTS.md`) because several conclusions were produced by benchmark

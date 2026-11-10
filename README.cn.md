@@ -117,8 +117,8 @@ pnpm run conformance:all     # 同上，但跳过语料生成检查（改完 src
 
 | 目录 | 问什么 | 怎么跑 |
 |---|---|---|
-| `bench/model-read/` | 模型能不能**读**序列化结构（格式、嵌套深度、键名、问法、模型规模、语言） | `npx tsx bench/model-read/collect.ts …` → `analyze.ts`（Wilson CI + 配对 McNemar；改过评分器必须 `--rescore=1`） |
-| `bench/model-write/` | 我们的读侧能不能恢复模型**写出来**的东西（围栏、伪 JSON、危险标量、值边界、续写约定） | `npx tsx bench/model-write/collect.ts …` 只录一次模型输出，之后 `report.ts` / `probes/reader-option-ablation.ts` 离线重评**同一批**行 |
+| `bench/model-read/` | 模型能不能**读**序列化结构（格式、嵌套深度、键名、问法、模型规模、语言） | `npx tsx bench/model-read/collect.mts …` → `analyze.mts`（Wilson CI + 配对 McNemar；改过评分器必须 `--rescore=1`） |
+| `bench/model-write/` | 我们的读侧能不能恢复模型**写出来**的东西（围栏、伪 JSON、危险标量、值边界、续写约定） | `npx tsx bench/model-write/collect.mts …` 只录一次模型输出，之后 `report.mts` / `probes/reader-option-ablation.mts` 离线重评**同一批**行 |
 
 两边都是无裁判评分（金 span，不投票），每行输出都写入自己的实验条件，并各自维护 bug 账本
 （`bench/*/README.md`、`RESULTS.md`）——已经有几个结论是被基准自身的 bug 造出来的。依赖 `@isdk/json-repair`

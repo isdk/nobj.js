@@ -352,7 +352,7 @@ B2 的 FP 例：`- country: France` 小写别名），所以三个精确率都�
 实现细节：`additionalProperties` 决定保留与否（`matchedSchema` 为 null 正是"不许未声明键"），
 边界与保留**分开**，这正是之前把两者混在一个 gate 里导致"夹在中间的未声明键被吞"的根源。
 
-写侧实测（同一批 64 条模型回复，只换开关；`npx tsx bench/model-write/report.ts bench/model-write/out/writer-1b.jsonl`，8 格合计）：
+写侧实测（同一批 64 条模型回复，只换开关；`npx tsx bench/model-write/report.mts bench/model-write/out/writer-1b.jsonl`，8 格合计）：
 
 | reader | recall | 错误值 | 碎片字段 |
 |---|---|---|---|
@@ -371,7 +371,7 @@ B2 的 FP 例：`- country: France` 小写别名），所以三个精确率都�
 解析侧事实（`NObjParseNext`，无需新代码）：双引号、**单引号都会剥离**；`\"` 转义能正确还原；
 **引号不配对不修**（`Note: "closed` → 值里留一个 `"`）；渲染器 `stringifyNObj` 目前**总是**双引号 + 转义内部 `"`。
 
-写侧实验（`bench/model-write/long-value-quoting.ts`，1B，n=6/格，两 reader 计分）：
+写侧实验（`bench/model-write/long-value-quoting.mts`，1B，n=6/格，两 reader 计分）：
 提示因子 = 值只含 `'` / 只含 `"` / 两者都含；写法 = 双引号 / 按内容翻转引号（不转义）/ 缩进块 / 一行不引号。
 
 | 值类别 | 双引号 | 翻转引号 | 缩进块 | 一行 |
@@ -556,7 +556,7 @@ bench 侧对同一批模型输出的重打分也无变化。单测 19 files / 48
 
 方法教训（进论文方法学附录）：**消融表必须打印第三方依赖的版本与构建时间**，
 否则一次依赖修复会让上一版结论以"已发表数字"的形式留着。消融探针
-（`bench/model-write/probes/reader-option-ablation.ts`，原名 `switch-ablation.ts`）会打印
+（`bench/model-write/probes/reader-option-ablation.mts`，原名 `switch-ablation.ts`）会打印
 `dependency: @isdk/json-repair <version>, entry mtime <iso>`。
 
 ## I-12 状态更新（2026-11-09 重测）：**已解决**（json-repair 修复后）
@@ -625,17 +625,17 @@ export function jsonRepairOptionsOf(options: ResolvedNObjOptions): JsonRepairOpt
 `tol-007` 从探针转为**判定用例**（期望 `{}`）；`"Notice text": value`（只引号包住标签）仍然是字段，
 因为被引号包住的是键、不是整行。两实现现在都返回 `{}`，语料零分歧。
 
-实验侧的验证（`bench/model-write/long-value-quoting.ts`，见 `PROMPT=v7`）：把措辞改成靠近后训练表达的形状
+实验侧的验证（`bench/model-write/long-value-quoting.mts`，见 `PROMPT=v7`）：把措辞改成靠近后训练表达的形状
 （`"Notice text": "<...>"` 这类）并把"要抄的句子"放最前，**1B 的 indent 臂从 0 涨到 91.7 fid**，
 2B 的 oneline/jsonish 到 **100.0**——原先归给"reader 不容忍"的失败几乎全部消失。
-曾经提出的"整行引号 + 语法门"容忍（现 `bench/model-write/probes/whole-line-quote-rule.ts`）**不实现**，探针保留作为裁决依据：
+曾经提出的"整行引号 + 语法门"容忍（现 `bench/model-write/probes/whole-line-quote-rule.mts`）**不实现**，探针保留作为裁决依据：
 它能 +47% 相对恢复，但那是在替错误提示词擦屁股。
 
 提案（待裁决，已按"复用语法"收窄）：**只有当引号内部本身是字段形状时才剥整行引号** —— 用现成的
 `lineLooksLikeField`（I-14 的键语法）做门，条件是 `行首引号 + 内部是 `label:` 形状 + 行尾是同种引号`。
 不加门会连 JSON 行一起吃掉（`"Capital": "Berlin"` 首尾都是引号），加门后 writer 语料 **0/64 行被触碰**。
 
-实测收益（`bench/model-write/probes/whole-line-quote-rule.ts`，只改预处理、重解析、重评分）：
+实测收益（`bench/model-write/probes/whole-line-quote-rule.mts`，只改预处理、重解析、重评分）：
 
 | 记录集 | 含整行引号的行 | 精确恢复字段：现产 → 加 I-23 容忍 |
 |---|---|---|
@@ -667,7 +667,7 @@ fid%（每格 n=36，`temperature=0, seed=42, thinking off`）：
 
 ## I-26（新发现，待裁决）伪 JSON / 围栏通道**绕过** NObj 的值层；`coerceTypes` 也救不了声明为 string 的数字
 
-实测（`npx tsx bench/model-write/probes/json-channel-coercion.ts bench/model-write/out/writer-1b.jsonl`，40/64 行走 JSON 通道）：
+实测（`npx tsx bench/model-write/probes/json-channel-coercion.mts bench/model-write/out/writer-1b.jsonl`，40/64 行走 JSON 通道）：
 ```
 mapped today (keyMatching:true, aggressive)   exact 272/640 | 非字符串值 8 | 造出的键 56
 + keyMatching:false                           exact 208/640                        （I-24 映射在此语料 +64 精确字段）

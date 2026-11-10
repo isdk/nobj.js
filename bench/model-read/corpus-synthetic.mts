@@ -177,7 +177,7 @@ export function answerOf(l: Leaf): string {
 
 /**
  * Chinese question templates, keyed by fact key. They live next to the corpus because they name its
- * keys; `serialization-arms.ts` keeps the English templates and takes this map as a parameter.
+ * keys; `serialization-arms.mts` keeps the English templates and takes this map as a parameter.
  */
 export const QUESTIONS_ZH: Record<string, string> = {
   customer_name: '客户姓名是谁？',

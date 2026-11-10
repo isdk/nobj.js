@@ -3,9 +3,9 @@
 // Values are category-plausible but PRIOR-VIOLATING, and every record names its entity,
 // so binding a field to the right record requires reading the message.
 
-import { chunk, type Fact, type Leaf } from './corpus-synthetic'
-import { CS_ENTITIES, CS_FACTS, CS_PRIOR, type CSFact } from './corpus-commonsense-facts'
-import { setKeyMap, setVerboseKeys, type Lang } from './serialization-arms'
+import { chunk, type Fact, type Leaf } from './corpus-synthetic.mts'
+import { CS_ENTITIES, CS_FACTS, CS_PRIOR, type CSFact } from './corpus-commonsense-facts.mts'
+import { setKeyMap, setVerboseKeys, type Lang } from './serialization-arms.mts'
 
 export interface CSRecordSet {
   depth: number

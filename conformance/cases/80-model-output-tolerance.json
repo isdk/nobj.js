@@ -129,7 +129,7 @@
    "id": "tol-007",
    "profile": "core-0.1",
    "title": "A line wrapped in one pair of quotes is a string, not a field",
-   "source": "measured 2026-11-09 in bench/model-write/long-value-quoting.ts PROMPT=v5 (56/144 rows at 2B had this shape)",
+   "source": "measured 2026-11-09 in bench/model-write/long-value-quoting.mts PROMPT=v5 (56/144 rows at 2B had this shape)",
    "ruling": "Owner ruling 2026-11-09 (I-23): no tolerance here - quoted content keeps string semantics. A quoted LABEL (`\"Notice text\": Italian`) is still a field, since only the key is quoted. The writer-side fix is the prompt, not the reader.",
    "expected": {},
    "schema": {

@@ -20,7 +20,7 @@ for M in "$@"; do
   curl -s -X POST "http://127.0.0.1:$PORT/models/load" -H 'content-type: application/json' \
     -d "{\"model\":\"$name\"}" > "$OUT/load-$name.json"; head -c 200 "$OUT/load-$name.json"; echo
   for i in $(seq 1 180); do curl -s -m 3 "http://127.0.0.1:$PORT/health" | grep -q '"status":"ok"' && break; sleep 2; done
-  npx tsx bench/model-read/collect.ts --base-url "http://127.0.0.1:$PORT/v1" --models "$name" --gguf "$BRAIN/$M" $GRID --out "$OUT/$name.jsonl" 2>&1 | grep -vE "^\[[ 0-9]+\]"
+  npx tsx bench/model-read/collect.mts --base-url "http://127.0.0.1:$PORT/v1" --models "$name" --gguf "$BRAIN/$M" $GRID --out "$OUT/$name.jsonl" 2>&1 | grep -vE "^\[[ 0-9]+\]"
   curl -s -X POST "http://127.0.0.1:$PORT/models/unload" -H 'content-type: application/json' -d "{\"model\":\"$name\"}" >/dev/null
   sleep 2
 done

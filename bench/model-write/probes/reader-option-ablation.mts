@@ -5,13 +5,13 @@
  * Turning the whole `core-0.1` profile on lifted writer-side recall from 387.5 to 506.3 summed over
  * the 8 cells - higher than the production `full` profile. The sign is surprising, so it is
  * decomposed: each tolerance switch is turned off ONE AT A TIME on `full`, over the same recorded
- * output, with the same scorer (`../field-score.ts`). Nothing here changes the library.
+ * output, with the same scorer (`../field-score.mts`). Nothing here changes the library.
  *
- * Run: npx tsx bench/model-write/probes/reader-option-ablation.ts bench/model-write/out/writer-1b.jsonl
+ * Run: npx tsx bench/model-write/probes/reader-option-ablation.mts bench/model-write/out/writer-1b.jsonl
  */
-import { flattenKeys, nobjParse, type Reader, type ReaderCtx } from '../readers.ts'
-import { gradeRows, recallPct, type Cell, type Row } from '../field-score.ts'
-import { readRows } from '../../lib/jsonl.ts'
+import { flattenKeys, nobjParse, type Reader, type ReaderCtx } from '../readers.mts'
+import { gradeRows, recallPct, type Cell, type Row } from '../field-score.mts'
+import { readRows } from '../../lib/jsonl.mts'
 
 const file = process.argv[2] ?? 'bench/model-write/out/writer-1b.jsonl'
 const rows = readRows<Row>(file)

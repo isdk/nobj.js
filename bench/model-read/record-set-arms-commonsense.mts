@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Render a CSRecordSet with the same arm definitions as records.ts (the list marker itself
 // is part of the treatment: YAML uses a `- ` sequence, NObj uses labelled blocks).
-import { render, type FormatName, type Lang } from './serialization-arms'
-import type { CSRecordSet } from './corpus-commonsense-records'
+import { render, type FormatName, type Lang } from './serialization-arms.mts'
+import type { CSRecordSet } from './corpus-commonsense-records.mts'
 
 const CONT_ZH: Record<string, string> = { record: '记录', detail: '明细', shipping: '运输', billing: '账务', audit: '审计', misc: '其他', extra: '附加', deep: '深层' }
 

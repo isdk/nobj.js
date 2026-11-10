@@ -6,14 +6,14 @@
  * how many tokens the same facts occupy, and whether the key names fragment. This script generates
  * nothing, so it is free to run alongside any run and to re-run after a renderer change.
  *
- * Run: npx tsx bench/model-read/token-cost.ts --base-url http://127.0.0.1:8080/v1 --model <id>
+ * Run: npx tsx bench/model-read/token-cost.mts --base-url http://127.0.0.1:8080/v1 --model <id>
  *        --formats json,yaml,nobj --depths 1,4,7 --items 4 --langs en
  */
-import { buildCS, useCommonsenseKeyMaps } from './corpus-commonsense-records.ts'
-import { renderSet as renderCS } from './record-set-arms-commonsense.ts'
-import type { FormatName, Lang } from './serialization-arms.ts'
-import { flag, flagOpt, knownFlags, listFlag, numFlag } from '../lib/cli.ts'
-import { printTable } from '../lib/table.ts'
+import { buildCS, useCommonsenseKeyMaps } from './corpus-commonsense-records.mts'
+import { renderSet as renderCS } from './record-set-arms-commonsense.mts'
+import type { FormatName, Lang } from './serialization-arms.mts'
+import { flag, flagOpt, knownFlags, listFlag, numFlag } from '../lib/cli.mts'
+import { printTable } from '../lib/table.mts'
 
 useCommonsenseKeyMaps()
 
