@@ -27,10 +27,10 @@
   产出），`src/` 不行。
 - **故意没人管的只有 TS 排版**：prettier 不碰 TS，stylistic 也关。现有代码是 ~110 列、单引号、无分号的
   一致风格，开任何一边都会先产生几千行纯排版 diff。TS 的正确性由 `pnpm run typecheck`（含 bench）
-  与 `pnpm run test` 保证。要改排版就先加 `pnpm run format:ts` 做一次独立提交，不要把它塞进功能提交。
+  与 `pnpm run test` 保证。要改排版就先新增一条 TS 排版脚本（现在只有管 md/json 的 `pnpm run format`），单独一次提交，不要把它塞进功能提交。
 
 ## 许可与授权（重要）
 
 - 本包采用 **Apache-2.0**；每个源文件需带 `SPDX-License-Identifier: Apache-2.0` 文件头。
 - 贡献以 **DCO**（`Signed-off-by:`）证明你有权提交。
-- **未来重新授权条款**：贡献即视为授予本包维护者"在后续主版本将本包整体或部分内容转为其他 OSI 许可"的权利（用于"开源上一代"策略，见 `wiki/license-arch.cn.md` §3.1）。此条款必须在接受任何贡献之前生效。
+- **未来重新授权条款**：贡献即视为授予本包维护者"在后续主版本将本包整体或部分内容转为其他 OSI 许可"的权利（用于"开源上一代"策略，见 `../../programable-prompt-engine/wiki/license-arch.cn.md` §3.1）。此条款必须在接受任何贡献之前生效。

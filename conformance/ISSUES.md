@@ -39,7 +39,7 @@
 2. `core` 加 CJK 布尔词（对第三方实现负担小，但要定义词表与语言判定）；
 3. `core` 取消一切"猜测式"布尔词典，只认 `true/false`，其余交契约层报违例（最保守，也最可移植）。
 
-## I-2 ✅已裁决（D5） 「无 schema 的推断模式」文档、实现、语料三者不一致
+## I-2 ✅已裁决（D5） 「无 schema 的推断模式」文档、实现、语料三者不一致（数字截至 2026-11-07，75a9bc7；当前值见 `conformance/REPORT.md`）
 
 README 写：「Passing `undefined` or `{}` as `schema` is the "infer it from the text" loose mode」。实测（`profile: 'full'`）：
 
@@ -55,7 +55,7 @@ README 写：「Passing `undefined` or `{}` as `schema` is the "infer it from th
 
 要做：规范里写清「哪些 schema 形状触发推断」（`undefined` / `{}` / `{type:'object'}` / `{type:'array'}` 各是什么行为，是否对称），再补语料。
 
-## I-3 ✅已修（D5 顺带） 无 schema 模式下往返性质**被破坏**（论文措辞必须限定）
+## I-3 ✅已修（D5 顺带） 无 schema 模式下往返性质**被破坏**（论文措辞必须限定）（数字截至 2026-11-07，75a9bc7；当前值见 `conformance/REPORT.md`）
 
 ```
 { "Name": "Alice" }  --parse(no schema)-->  {"Name":"Alice"}
@@ -77,7 +77,7 @@ README 写：「Passing `undefined` or `{}` as `schema` is the "infer it from th
 - 补一个便宜的独立性证据：对两份代码跑重复代码检测（`jscpd` 之类）并把结果写进 `REPORT.md`；
 - 若要 TS 侧第二实现，正确做法是**零依赖的 `nobj-core`**（不得 import `@isdk/ai-tool` / `@isdk/json-repair`）——这顺带解掉 B1（核心解析器目前无法独立构建/测试/发布）。
 
-## I-5 ✅已补 CJK 语料的 CJK 覆盖太薄
+## I-5 ✅已补 CJK 语料的 CJK 覆盖太薄（数字截至 2026-11-07，75a9bc7；当前值见 `conformance/REPORT.md`）
 
 40 条里含 CJK 的只有 2 条，而 core 的宣称里明确写着「CJK keys and values」。要么补到 ≥30 条，要么把该宣称降级。
 
@@ -269,7 +269,7 @@ if (line.indent === baseIndent && (isDirective || i > maxKnownLineIdx)
 2. 或者明确规范：**一行只允许一个字段**，JSON 单行多字段属于不在 NObj 语法范围内的输入（那就该干净地拒绝/降级，而不是产出污染值）；
 3. 或者 fastpath 条件放宽：文本以 `{` 开头就尝试 JSON 解析（含空格键的合法 JSON 走 fastpath，非法的再降级）。
 
-## I-13（已实现 + 已修）档位收口：别名归一化属 `full`；**写侧原来忽略档位**
+## I-13（已实现 + 已修）档位收口：别名归一化属 `full`；**写侧原来忽略档位**（数字截至 2026-11-09，a326f30；当前值见 `conformance/REPORT.md`）
 
 按裁决把标签归一化收成 `full`：`propertyKeyInfos` 在 `core-0.1` 只用**字面 canonical 键**（`name` 与归一化都不参与），
 `full` 才用 canonical + display + 归一化模式；`knownKeyNames` 也随之分档（core 精确比较，full 归一化比较）。
@@ -318,7 +318,7 @@ B2 的 FP 例：`- country: France` 小写别名），所以三个精确率都�
 
 规范含义：任何"某种写法更好/更难"的结论都必须绑定**逐字提示文本**（版本号 + 原文入附录），并把**改写敏感性**作为报告项。
 
-## I-14（已实现，两侧一致）键形规则：什么算一个键
+## I-14（已实现，两侧一致）键形规则：什么算一个键（数字截至 2026-11-09，a326f30；当前值见 `conformance/REPORT.md`）
 
 裁决落地（2026-11-08）：**未声明键的"发现"用严格键形**——标签 1–3 个词（任何文字的字母/数字/`_`/`-`/`$`），
 **冒号紧跟标签**（前面不能有空格），ASCII 冒号后必须有空格再有内容（全角 `：` 可以紧贴值：`首都：柏林`），
@@ -342,7 +342,7 @@ B2 的 FP 例：`- country: France` 小写别名），所以三个精确率都�
 - 写侧实测：键形规则本身对这 64 条模型回复 **零增益**（recall 387.5 → 387.5）。
   它的价值是**跨实现一致性**（下面 I-15 之前 6 条 py 分歧全部来自键形未规范）而不是字段回收。
 
-## I-15（已实现）四个功能开关，不是新档位
+## I-15（已实现）四个功能开关，不是新档位（数字截至 2026-11-10，ce6fe6a；当前值见 `conformance/REPORT.md`）
 
 按裁决把容忍度做成**具体功能开关**（默认值 = 现状，不加 preset、不加统一 resolver）：
 `keyNames: 'literal' | 'normalized'`（默认按档位：core 字面 / full 归一化）、
@@ -404,7 +404,7 @@ B2 的 FP 例：`- country: France` 小写别名），所以三个精确率都�
 
 同一类 bug 第二次出现（第一次是 bench 的 CLI `--x=y` 静默失效）。共同点：**条件/步骤不写进产物，失败就不留痕迹**。
 
-## I-18（裁决：我实现错了一次，测试期望被我改成迁就实现，已回滚）强调标记分层
+## I-18（裁决：我实现错了一次，测试期望被我改成迁就实现，已回滚）强调标记分层（数字截至 2026-11-09，a326f30；当前值见 `conformance/REPORT.md`）
 
 **我犯的方法错误**：为了让"字符串值原样"这条我自拟的规则跑通，我把 `test/nobj-parse.removeMarkdown.test.ts`
 里 5 条既有断言改成了新行为（`**Bold Text**` → `**Bold Text**`、`Note: **Please execute this**` → 保留 `**`）。
@@ -433,7 +433,7 @@ B2 的 FP 例：`- country: France` 小写别名），所以三个精确率都�
 当前状态：单测 20 files / 496 passed；语料 139 条，`nobj-ref` 133 判定通过 / 0 失败 / 6 探针，
 `nobj-py` 67 判定通过 / 0 失败 / 72 探针 / 69 跳过；3 条分歧全是待裁决探针本身。
 
-## I-19（结构与命名）新功能单独成文件；类型名要能脱离上下文读懂
+## I-19（结构与命名）新功能单独成文件；类型名要能脱离上下文读懂（数字截至 2026-11-09，a326f30；当前值见 `conformance/REPORT.md`）
 
 要求：新增功能单独成文件（KISS），类型名精确（类型出现在 import 里时没有任何上下文），
 `FenceMode` 之类的名字不合格。拆分后：
@@ -484,7 +484,7 @@ bench 侧对同一批模型输出的重打分也无变化。单测 19 files / 48
   `emphasis:'keep'`、`pseudoJson:'repair'`、`emptyValue:'drop'`、`fillMissing:false`），
   并断言幂等、断言 core 是显式 opt-in（`profile:'core-0.1'` 下 display name 不绑定、渲染写 canonical key）。
 
-## I-21（待裁决）`fences` / `pseudoJson` 在 core-0.1 里也是默认开的，和我之前的文档矛盾
+## I-21（待裁决）`fences` / `pseudoJson` 在 core-0.1 里也是默认开的，和我之前的文档矛盾（数字截至 2026-11-09，a326f30；当前值见 `conformance/REPORT.md`）
 
 我此前在 I-15 写"伪 JSON 走修复通道是 full 特性"，并计划"补一条 core 反向测试：core 里不得把伪 JSON 当 JSON"。
 实测（`dist/index.mjs`，同一 schema `{Name:string}`）：
@@ -513,7 +513,7 @@ bench 侧对同一批模型输出的重打分也无变化。单测 19 files / 48
 
 我倾向 A（core 保持可独立复现的字节预测行为，容错集中在 full），但这会改变 core 档位的既有行为，等你定。
 
-## I-21（已按方案 A 实现）模型输出容错属于 full；core-0.1 字面取文
+## I-21（已按方案 A 实现）模型输出容错属于 full；core-0.1 字面取文（数字截至 2026-11-09，a326f30；当前值见 `conformance/REPORT.md`）
 
 裁决 A 落地：`resolveOptions` 里
 `fences = options.fences ?? (isCore ? 'off' : 'extract')`、`pseudoJson = options.pseudoJson ?? (isCore ? 'off' : 'repair')`、
@@ -697,7 +697,7 @@ mapped today (keyMatching:true, aggressive)   exact 272/640 | 非字符串值 8 
 
 提案（等你裁决）：JSON 通道拿到结果后**同样过一遍 `adjustResolvedNObjValue`**（值层统一），并把 `additionalProperties: false → additionalProperties: 'remove'` 加入映射（实测造出的键 56 → 0，精确字段数不变）。`coerceTypes` 是否映射需要先在 json-repair 侧确认语义（当前它对"声明 string 的 JSON 数字"不做转换）。
 
-## I-27（已修复）报告把一条用例数两遍，而且对过期结果照常放行
+## I-27（已修复）报告把一条用例数两遍，而且对过期结果照常放行（数字截至 2026-11-11，bc3ca5c；当前值见 `conformance/REPORT.md`）
 
 三件事同时成立时，"0 divergences" 就不再是证据：
 
@@ -734,7 +734,7 @@ runner 漏报用例即报错、交叉分歧只按交集计、输出无时间戳�
 现存 3 条探针都是 `full`，`nobj-py` 直接 skip → 它们的 `DIVERGENCE_PROBE` 标签是历史记录，
 今天不构成跨实现分歧。
 
-## I-28（已修复）第二实现会**静默少判**：没 schema 就当不支持
+## I-28（已修复）第二实现会**静默少判**：没 schema 就当不支持（数字截至 2026-11-11，5816d5d；当前值见 `conformance/REPORT.md`）
 
 三处都在 `conformance/py/nobj_core.py` 的 runner 里，共同后果是"两个实现判的不是同一份语料"，
 而报告照样显示 0 分歧：
@@ -772,7 +772,7 @@ runner 漏报用例即报错、交叉分歧只按交集计、输出无时间戳�
 顺带（同一动机）：`test/nobj-roundtrip.test.ts` 改用 `conformance/corpus.ts`，
 删掉第三份 `x-sep` 复活逻辑复制。
 
-## I-29（已修复）三条探针结案，外加两处"比较语义"分歧；语料本身开始被检查
+## I-29（已修复）三条探针结案，外加两处"比较语义"分歧；语料本身开始被检查（数字截至 2026-11-11，5cc2995；当前值见 `conformance/REPORT.md`）
 
 **探针裁决**（详见 `OPEN-QUESTIONS.md` 的 D9 与"三条原探针的裁决"）：`kn-probe-i12-017` → `kn-i12-017`
 钉 JSON 优先（并补 `kn-i12-019` 反向用例：`pseudoJson: 'off'` 时同一行什么都不绑定）；
@@ -802,3 +802,35 @@ vitest 断言与 results 记录**同一个谓词**；`report.test.ts` 钉"键序
 
 覆盖变化：语料 147 → **154**，判定 144 → **154**（未决探针 **3 → 0**）；
 `nobj-ref` 154/154，`nobj-py` 78/78，交叉集 78（判定用例的 **51%**），分歧 **0**。
+
+## I-30（已修复）文档里的数字全过期了；现在文档被测试管着（截至 2026-11-11）
+
+**症状**（本轮开写文档前实测）：`conformance/README.md` 写"生成物 11 条示例"，文件里是 **23** 条；
+README 写"76 core / 71 full、41 条含 CJK、3 条探针"，语料实为 **79 / 75**、探针 **0**，而"含 CJK"从来没有定义
+（按"键或值含 U+4E00–U+9FFF"数出来是 39）；`conformance/README.md` 的结果表还是 `144/0/3/0` 与 `74/0/73/73`
+（那张表连列和都不等于用例数，见 I-27）；README 的往返句写 **140 条 / 22 条**，现为 150 条；
+文档里的 `pnpm run nobj:conformance`、`pnpm run nobj:examples:check`、`pnpm run format:ts` **三个命令从来不存在**；
+`wiki/license-arch.cn.md`、`wiki/papers-a-pool.cn.md` 两个相对路径在本包下解析不到（真实位置 `../../programable-prompt-engine/wiki/`）。
+
+**根因不是粗心，是没有闸门**：语料每次增长，抄在文档里的数字就地失真，而没有任何测试会因此变红。
+所以修法是三条：
+
+1. **生成物是唯一数字来源**。README 首屏不再抄数字，只说"每条判定用例两实现一致、零分歧"，
+   并把读者指向 `conformance/REPORT.md`（生成）与 `pnpm run conformance:stats`（分布）。
+2. **数字要用的时候由命令产出**：新增 `conformance/stats.ts` = `pnpm run conformance:stats`，
+   它同时**定义**"touch CJK"是什么（`touchesCjk`），并把每文件 core/full/graded/probe 分布打出来。
+3. **`conformance/docs-hygiene.test.ts` 盯四件事**：文档里出现的每个 `pnpm <script>` 必须在
+   `package.json.scripts` 里；文档里带路径的反引号引用必须存在；README 的一致性/往返段落里不得出现
+   "数字 + cases/条/探针/含 CJK"；记账条目（`ISSUES.md` / `OPEN-QUESTIONS.md`）里凡是写了规模的
+   条目必须在标题写明**数字截至哪天**。
+
+**时间片是 git blame 出来的，不是我回忆的**：对每条含规模数字的行取 blame commit，取该条目内最晚的一次，
+写进标题（`（数字截至 2026-11-09，a326f30；当前值见 conformance/REPORT.md）`）。历史条目正文一字未改。
+本轮补了 13 条 ISSUES + 3 条 OPEN-QUESTIONS 标题。
+
+**顺带纠正一处文档与代码的矛盾**：README 之前写 `nobj-py`"故意冻结不维护"，但 I-29 的 D9 已经改过它。
+现表述为：**只跟随裁决，不跟随 JS 代码** —— 改它必须引用 D1–D9 或某条 ISSUES，
+`conformance/second-impl.test.ts` 保证它对 `core-0.1` 每条判定用例全绿。
+
+**并删掉 `conformance/run-ts.ts` 与 `conformance:cli`**（bfcf71e）：它的注释说参考实现还不在 `src/`，
+默认 `--impl` 路径指向已不存在的文件，而它写出的 `--label nobj-standalone` 能给分歧表凭空造第三行。

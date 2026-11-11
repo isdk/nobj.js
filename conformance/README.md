@@ -1,9 +1,11 @@
 # NObj 一致性测试套件（conformance）
 
-**目的**：证明 NObj 的解析语义是**可实现的规范**，而不是某个代码文件的偶然行为。做法：语料 + 档位（profile）+ **两个互不参考的实现** + 分歧报告。这是 `wiki/license-arch.cn.md` §0.4 的落地：**一致性测试开源，只保护标志名**（不建 TCK 式门禁）。
+**目的**：证明 NObj 的解析语义是**可实现的规范**，而不是某个代码文件的偶然行为。做法：语料 + 档位（profile）+ **两个互不参考的实现** + 分歧报告。这是 `../../programable-prompt-engine/wiki/license-arch.cn.md` §0.4 的落地：**一致性测试开源，只保护标志名**（不建 TCK 式门禁）。
 本套件现属 `@isdk/nobj`（Apache-2.0）。
 
-论文 `wiki/papers-a-pool.cn.md` 的 **A2**（规范 + 工具 + 一致性测试）就建立在这个目录上。
+论文 `../../programable-prompt-engine/wiki/papers-a-pool.cn.md` 的 **A2**（规范 + 工具 + 一致性测试）就建立在这个目录上。
+
+**本文不写数字。**用例数、档位分布、探针数、分歧数都在生成物 `conformance/REPORT.md` / `REPORT.json` 里，分布明细跑 `pnpm conformance:stats`。手抄数字当年怎么失真的记在 `conformance/ISSUES.md` 的 I-30（当时文档写 11 条而文件里是 23 条、README 写 core 76 / full 71 而语料是 79/75）；现在由 `conformance/docs-hygiene.test.ts` 钉住。
 
 ## 目录
 
@@ -11,9 +13,22 @@
 |---|---|
 | `examples/nobj/*.md` | **规范级示例**（人读 + 机器读），格式见 `examples/nobj/README.md` |
 | `conformance/extract-examples.ts` | 示例文件 → 语料；`--check` 供 CI 检查语料是否过期 |
-| `conformance/cases/20-doc-examples.json` | **生成物**：来自规范文档的 11 条示例（勿手改） |
-| `conformance/cases/10-core-profile.json` | 手写语料 17 条：钉死 `core-0.1` 边界与开放问题（含 4 条探针） |
-| `conformance/cases/50-key-normalization.json` | 手写语料 18 条（16 计分 + 2 条 `DIVERGENCE_PROBE`）：键名标签语义（canonical 与 display **都**认、大小写/分隔符/camelCase 归一化、缩写**不**自动展开、短键不偷长键、skip 键仍是边界）+ I-12 探针 |
+| `conformance/cases/20-doc-examples.json` | **生成物**：来自规范示例文件（勿手改，改示例再 `pnpm run examples`） |
+| `conformance/cases/10-core-profile.json` | 手写：`core-0.1` 边界与已裁决的开放问题（D1–D3、D5） |
+| `conformance/cases/30-cjk.json` | 手写：CJK 键/值、全角冒号、CJK 布尔词、CJK 值内分隔符（D6/D7） |
+| `conformance/cases/40-profile-rulings.json` | 手写：档位裁决的对照钉（D4/D5/D6） |
+| `conformance/cases/50-key-normalization.json` | 手写：键名标签语义 —— canonical 与 display **都**认、大小写/分隔符/camelCase 归一化、缩写**不**自动展开、短键不偷长键、skip 键仍是边界、JSON 通道优先（I-12） |
+| `conformance/cases/60-field-label-grammar.json` | 手写：什么算一个键 —— bullet/编号前缀、粗体标签、同行剩余文本不得再当键位 |
+| `conformance/cases/70-emphasis.json` | 手写：强调标记的分层 —— full 清 markdown 噪音（含值）/ core 字节原样 / 行中强调是内容 / 非字符串类型先剥包裹 / 声明键结束前值（D9） |
+| `conformance/cases/80-model-output-tolerance.json` | 手写：模型输出容错 —— ``` 围栏、伪 JSON 修复、整行引号=字符串、开关映射进 json-repair |
+| `conformance/corpus.ts` | 语料的**唯一读法**：加载、`x-sep` 复活、graded/probe 三态、开关定义域（`OPTION_DOMAINS`）、语料/源码指纹、`canonical()/caseMatches()` 比较语义、`validateCorpus()` |
+| `conformance/validate.ts` / `validate.test.ts` | `pnpm conformance:validate`：拼错的开关名、越界的开关值、没断言的用例、没 `ruling` 的探针、`full` 专属字段出现在 core 用例、语料文件头过期 |
+| `conformance/stats.ts` | `pnpm conformance:stats`：条数/档位/类型/探针分布与 CJK 定义（文档里的数字必须由它产出） |
+| `conformance/conformance.test.ts` | **参考实现的主跑法**：语料作为 vitest 用例跑 → `results-nobj-ref.json` |
+| `conformance/py/nobj_core.py` | **第二实现（Python，仅 `core-0.1`）**，独立编写；只跟随裁决，不跟随 JS 行为 |
+| `conformance/second-impl.test.ts` | 第二实现的语义闸门：三态判定与 JS 侧一致、未实现的开关值必须显式 skip、core 判定用例全覆盖 |
+| `conformance/report.ts` / `report.test.ts` | 合并结果 → `REPORT.md` / `REPORT.json`；完整性检查与列和断言 |
+| `conformance/docs-hygiene.test.ts` | 文档闸门：文档里的命令必须存在、路径必须存在、一致性数字不得手抄、记账条目必须标时间片 |
 | `conformance/conformance.test.ts` | **参考实现的主跑法**：语料作为 vitest 用例跑 → `results-nobj-ref.json`（B1 已解：重依赖链在 vite 解析器下可加载） |
 | `conformance/py/nobj_core.py` | **第二实现（Python，仅 `core-0.1`）**，独立编写，未阅读参考实现源码 |
 | `conformance/report.ts` | 合并各实现结果 → `REPORT.md` / `REPORT.json` |
@@ -29,8 +44,14 @@
 ## 跑一遍
 
 ```bash
-pnpm run nobj:conformance           # examples:check → 跑 JS 实现 → 跑 Python 实现 → 报告
-pnpm run nobj:examples:check        # CI：语料是否与 examples/nobj/ 同步
+pnpm run conformance         # 示例→语料同步检查 → JS 实现 → Python 实现 → 报告（论文口径的全链）
+pnpm run conformance:all     # 同上但跳过语料生成检查：改完 src/ 后最快的一次全跑
+pnpm run conformance:ref     # 只跑参考实现 → results-nobj-ref.json
+pnpm run conformance:py      # 只跑 Python 实现 → results-nobj-py.json
+pnpm run conformance:report  # 只重新合并报告（会做完整性检查）
+pnpm run conformance:validate # 只校验语料本身（不跑实现）
+pnpm run conformance:stats   # 语料分布：条数、档位、类型、探针、CJK 定义、指纹
+pnpm run examples:check      # CI：语料是否与 examples/nobj/ 同步
 ```
 
 ## 三态与结果信封（第三方实现接入协议）
@@ -64,14 +85,17 @@ pnpm run nobj:examples:check        # CI：语料是否与 examples/nobj/ 同步
 }
 ```
 
-## 当前结果（`conformance/REPORT.md`，生成物）
+## 当前结果：看 `conformance/REPORT.md`（生成物），不看这里
 
-| 实现 | pass | fail | ungraded | skipped |
-|---|---|---|---|---|
-| `nobj-ref`（JS，`src/`，本包） | 144 | 0 | 3 | 0 |
-| `nobj-py`（Python，`core-0.1`，只读侧） | 74 | 0 | 73 | 73 |
+报告把三件事分开报，因为三个**分母不同**（这是之前"74/0/73/73 = 147"这类假数字的根源）：
 
-语料 147 条 = `core-0.1` 74 条 + `full` 73 条；`60-field-label-grammar.json`（11 条）钉"什么算一个键"，`70-emphasis.json`（14 条）钉强调标记的分层（full 清 markdown 噪音含值 / core 字节原样 / 行中强调是内容 / 非字符串类型先剥包裹），`80-model-output-tolerance.json`（11 条）钉模型输出容错（``` 围栏、伪 JSON 修复、整行引号=字符串、开关映射进 json-repair）。跑法：`pnpm conformance:all`。其中 3 条 `DIVERGENCE_PROBE`（只记录不判，等裁决）：I-12（以 `{` 开头的单行文本是否"先按 JSON 读"写进规范）、显式声明的 `$source` 是否覆盖 `skipDirectives`、bullet 前缀的键形状行是否结束上一个字符串值（`em-011`）。`tol-007` 已按 I-23 裁决转为判定用例（整行引号 = 字符串），**两实现零分歧**。
-`full` 档位用例对 `nobj-py` 记 `skipped`（它只实现 `core-0.1`）。
+- **engineering conformance** —— 工程实现 `nobj-ref` 在**全部**判定用例上的通过数（含 `full`）。
+- **paper-core conformance** —— 论文实现 `nobj-py` 在它**声明支持**的判定用例上的通过数，并列出未覆盖数及其原因。
+- **cross-implementation agreement** —— 两个实现**都**判定的那个交集上的分歧数，并给出交集占判定用例的比例。
+  只有这一项是"两个独立实现互相印证"的证据；另两项是单实现证据。
 
-**独立编写的 Python 实现在 `core-0.1` 的 73 条可判用例上全部通过，两个实现零分歧**（`em-005`/`tol-005`/`tol-006` 三条探针已按 I-21 方案 A 转为判定用例，Python core 的标签语法也按"语法档位无关"补齐）。
+报告还会写明：语料指纹、套件版本、实现依赖版本、每行列和是否等于用例数，以及未裁决的探针清单。
+完整性不过（`STALE`/`SUITE`/`DUP`/`UNKNOWN`/`MISSING`）就不落盘并 exit 1 —— 一个错的报告比没有报告更坏。
+
+`full` 档位用例对 `nobj-py` 记 `skipped`（它只实现 `core-0.1`），`skipped` 与 `ungraded` 在表里互斥，
+列和必须等于用例数（`report.test.ts` 钉住）。

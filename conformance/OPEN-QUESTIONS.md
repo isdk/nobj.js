@@ -20,7 +20,7 @@
 - 与 YAML 的分界（论文里的对照表）：`Flag: no` 在 `type: string` 下是 `"no"`（不是 `false`）；`N: 0644` 在 `type: integer` 下是 `644`（不是 YAML 1.1 的 420）；`S: null` 在 `type: string` 下是 `"null"`。声明类型永远赢过猜测。
 - `full` 的 CJK 布尔词是愿景文档里「词典」机制的最小落地；**动词归一化词典仍未实现**，不要把愿景文档当成已实现。
 
-## D5 — 无约束 schema：`undefined` ≡ `{}`，且推断只在 `full`
+## D5 — 无约束 schema：`undefined` ≡ `{}`，且推断只在 `full`（数字截至 2026-11-07，75a9bc7；当前值见 `conformance/REPORT.md`）
 
 README 原本写「传 `undefined` 或 `{}` 就是『从文本推断』的宽松模式」，实测三条都不成立：`undefined` **完全不推断**（原样返回文本）；`{}` 会推对象但**不推数组**；`core-0.1` 下也照推不误（与「推断属 full」的档位表冲突）。裁决：
 
@@ -180,7 +180,7 @@ pruneEmptyValues(value, {
 
 已定做法：`NObjFormat.parse` 侧提供可选 `options.validate`（ajv，含 `useDefaults`）。D1 在 core 下 `Tags` 得到 `string` 而 schema 要 `array`，这类违例由契约层报告，不由解析器猜。
 
-## 裁决导致的改动清单（状态）
+## 裁决导致的改动清单（状态）（数字截至 2026-11-07，75a9bc7；当前值见 `conformance/REPORT.md`）
 
 | 目标 | 改动 | 状态 |
 |---|---|---|
@@ -192,7 +192,7 @@ pruneEmptyValues(value, {
 | | Python：布尔只认 `true/false`、`KEY_RE` 收全角 `：`（D7）、整数/浮点转换失败交回原文（D6）、缺 schema 当 `{}` | ✅ 零分歧 |
 | | 语料：`30-cjk.json`（33 条，CJK 覆盖）、`40-profile-rulings.json`（15 条 D4/D5/D6）；`core-scalar-004` 探针转计分 | ✅ 88 条 / 0 探针 |
 
-## 落地时发现的实现级事实（不是新裁决，但会影响第三方实现与往返性质）
+## 落地时发现的实现级事实（不是新裁决，但会影响第三方实现与往返性质）（数字截至 2026-11-10，9a6c9a0；当前值见 `conformance/REPORT.md`）
 
 1. **写侧必须写 core 形状**：嵌套数组写 `- - a1`（不是 YAML 的阶梯式 `-
 
