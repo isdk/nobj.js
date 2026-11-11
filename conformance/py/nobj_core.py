@@ -25,6 +25,19 @@ strict inference, oneOf/anyOf, x-sep.
 Totality (D4): a coercion miss is never an error in the reader. `type: boolean` given `no`
 yields the source text; reporting the resulting type violation belongs to the contract
 layer, which `core-0.1` deliberately does not carry.
+
+Contract of this file (what the paper is entitled to claim):
+  * read-only: it parses, it never writes text, so `render` examples are skipped by declaration;
+  * one profile (`core-0.1`) and one fixed behaviour per rule — the option values it does
+    correspond to are declared in SUPPORTED_OPTIONS, anything else makes a case not comparable
+    and is reported as skipped, never accepted and ignored;
+  * an absent schema is `{}` (D5), not "unsupported": the case that pins D5 must be judged here;
+  * graded / probe / skipped are decided by is_graded()/is_probe(), which mirror isGraded()/isProbe()
+    in conformance/corpus.ts. conformance/second-impl.test.ts checks the two languages agree,
+    because a runner that silently stops asserting a case still reports zero failures.
+
+Every change to this file cites the ruling it follows (D2/D3/D4/D5/D6/D7, I-14/I-21/I-23).
+That is the whole point: the implementation follows the adjudicated text, never the JS source.
 """
 import hashlib
 import json
@@ -338,8 +351,52 @@ def parse_array(lines, schema):
     return out
 
 
-def nobj_parse(text, schema, options=None):
+def nobj_parse(text, schema):
+    """Read `text` as a Core-0.1 object against `schema`.
+
+    There is no options parameter: core-0.1 has one fixed behaviour per rule, and the option
+    values it happens to correspond to are declared in SUPPORTED_OPTIONS below. An option this
+    implementation does not implement is reported as `skipped` by main() — never accepted and
+    then ignored, which would score a case this implementation cannot see.
+    """
     return parse(lines_of(text), schema)
+
+
+# What this implementation can honestly claim to honour. `core-0.1` fixes one behaviour per
+# rule, so a handful of option values *are* that fixed behaviour; every other value changes
+# the reading and must not be graded here (D3, D5, D7).
+SUPPORTED_OPTIONS = {
+    "profile": (PROFILE,),
+    "emptyValue": ("drop",),  # D3: a key with no value is absent
+    "keyNames": ("literal",),  # keys match schema.properties literally
+    "boundaries": ("declared-only",),  # only declared keys end a value
+    "fences": ("off",),  # core strips no markdown noise
+    "pseudoJson": ("off",),
+}
+
+
+def unsupported_options(c):
+    """Option values a core-0.1 implementation cannot see, so the case is not comparable."""
+    out = []
+    for key, value in (c.get("options") or {}).items():
+        if key not in SUPPORTED_OPTIONS or value not in SUPPORTED_OPTIONS[key]:
+            out.append(f"{key}: {value!r}")
+    return out
+
+
+def is_probe(c):
+    """Recorded but not adjudicated. Mirrors isProbe() in conformance/corpus.ts."""
+    return c.get("probe") is True or c.get("descriptive") is True or c.get("expected") == "DIVERGENCE_PROBE"
+
+
+def is_graded(c):
+    """Has an expectation that must be asserted.
+
+    `expected: null` IS graded: in JSON an absent key and a null value are different things, and
+    reading `null` as "no expectation" is how a runner silently stops testing a case while the
+    report still shows zero failures. Mirrors isGraded() in conformance/corpus.ts.
+    """
+    return "expected" in c and not is_probe(c)
 
 
 def main(argv):
@@ -355,10 +412,6 @@ def main(argv):
             entry["skipped"] = f"requires profile '{c['profile']}'"
             results.append(entry)
             continue
-        if "schema" not in c:
-            entry["skipped"] = "no schema section in the example file"
-            results.append(entry)
-            continue
         if "nobj-py" in (c.get("skip_implementations") or []):
             entry["skipped"] = f"{c.get('kind', 'case')} examples are not covered by this implementation"
             results.append(entry)
@@ -367,15 +420,22 @@ def main(argv):
             entry["skipped"] = "no input text (render example)"
             results.append(entry)
             continue
+        blocked = unsupported_options(c)
+        if blocked:
+            entry["skipped"] = f"option(s) not implemented by this implementation: {', '.join(blocked)}"
+            results.append(entry)
+            continue
         try:
-            actual = nobj_parse(c["input"], c.get("schema") or {}, c.get("options"))
+            # D5: an absent schema is the same shape as `{}`. Treating it as "unsupported" would
+            # silently drop the very case that pins the no-schema ruling.
+            actual = nobj_parse(c["input"], c["schema"] if c.get("schema") is not None else {})
             entry["actual"] = actual
-            if c.get("expected") not in (None, "DIVERGENCE_PROBE") and not c.get("descriptive"):
+            if is_graded(c):
                 entry["match"] = json.dumps(actual, sort_keys=True, ensure_ascii=False) == json.dumps(
                     c["expected"], sort_keys=True, ensure_ascii=False)
         except Exception as exc:  # noqa: BLE001 - failures are data, not crashes
             entry["error"] = f"{type(exc).__name__}: {exc}"
-            if c.get("expected") not in (None, "DIVERGENCE_PROBE") and not c.get("descriptive"):
+            if is_graded(c):
                 entry["match"] = False
         results.append(entry)
 
@@ -386,6 +446,8 @@ def main(argv):
         "suite": "nobj-conformance/0.1.0",
         "profiles": [PROFILE],
         "kinds": ["object"],
+        "read_only": True,
+        "options_supported": {k: list(v) for k, v in SUPPORTED_OPTIONS.items()},
         "stamps": {"corpus": corpus_sha(here / "cases")},
         "deps": {},
         "results": results,
@@ -393,7 +455,8 @@ def main(argv):
     (here / "results-nobj-py.json").write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     graded = [r for r in results if "match" in r]
     print(f"nobj-py: {sum(1 for r in graded if r['match'])}/{len(graded)} graded; "
-          f"{len([r for r in results if 'skipped' in r])} skipped (profile)")
+          f"{len([r for r in results if 'skipped' in r])} skipped; "
+          f"{len([r for r in results if 'match' not in r and 'skipped' not in r])} recorded, not judged")
     for r in results:
         if r.get("match") is False:
             print(f"  FAIL {r['id']}: {r.get('error') or json.dumps(r.get('actual'), ensure_ascii=False)}")

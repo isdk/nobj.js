@@ -9,6 +9,27 @@
   "kinds": [
     "object"
   ],
+  "read_only": true,
+  "options_supported": {
+    "profile": [
+      "core-0.1"
+    ],
+    "emptyValue": [
+      "drop"
+    ],
+    "keyNames": [
+      "literal"
+    ],
+    "boundaries": [
+      "declared-only"
+    ],
+    "fences": [
+      "off"
+    ],
+    "pseudoJson": [
+      "off"
+    ]
+  },
   "stamps": {
     "corpus": "f1b14079ac929d907a62a5adb041a2de365f57ce5793b643ad4259c400002b17"
   },
@@ -778,7 +799,8 @@
       "profile": "core-0.1",
       "title": "D5: an absent schema behaves like {} on core",
       "probe": null,
-      "skipped": "no schema section in the example file"
+      "actual": "A: 1\nB: 2",
+      "match": true
     },
     {
       "id": "rul-inf-core-003",

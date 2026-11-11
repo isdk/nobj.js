@@ -733,3 +733,41 @@ runner 漏报用例即报错、交叉分歧只按交集计、输出无时间戳�
 顺带写进报告的新事实（不是 bug，是覆盖面的口径）：`full` 的 68 条判定只有 1 个实现；
 现存 3 条探针都是 `full`，`nobj-py` 直接 skip → 它们的 `DIVERGENCE_PROBE` 标签是历史记录，
 今天不构成跨实现分歧。
+
+## I-28（已修复）第二实现会**静默少判**：没 schema 就当不支持
+
+三处都在 `conformance/py/nobj_core.py` 的 runner 里，共同后果是"两个实现判的不是同一份语料"，
+而报告照样显示 0 分歧：
+
+1. **`"schema" not in c` → skip**，理由写的是 `no schema section in the example file`。
+   受害的正是 `rul-inf-core-002`——**钉 D5"absent schema ≡ `{}`"的 core 判定用例**。
+   也就是说，"无 schema 时 core 不推断"这条裁决只有单实现证据，而 py 的跳过理由把原因都写错了
+   （它不是示例文件缺 Schema 段，是用例故意不给 schema）。
+2. **`c.get("expected") not in (None, "DIVERGENCE_PROBE")` 把 `expected: null` 当成"没有期望"**。
+   JS 侧用 `!== undefined`（`null` 属判定）。语料里目前没有 `expected: null`，一旦出现：
+   ref 判、py 不判，两者都在"通过"，分歧数为 0。
+3. **`def nobj_parse(text, schema, options=None)` 收下 options 然后整个丢掉**。
+   目前无害（core 判定用例只有 1 条带 `options: {profile}`），但任何带 `emptyValue`/`boundaries`/
+   `keyNames`/`fences`/`pseudoJson` 的 core 用例都会被一个**看不见开关的实现**判定通过 = 静默假阳性。
+
+修法：
+
+- `SUPPORTED_OPTIONS` 表把"core-0.1 的固定行为正好等于哪些开关值"写出来
+  （`emptyValue: 'drop'`（D3）、`keyNames: 'literal'`、`boundaries: 'declared-only'`、`fences/pseudoJson: 'off'`）。
+  不在表内的开关值 → `skipped("option(s) not implemented by this implementation: ...")`，
+  可见且计入覆盖缺口；绝不"接受后忽略"。`nobj_parse` 去掉 `options` 参数。
+- absent schema ≡ `{}`（D5），不再是"不支持"。
+- `is_graded()/is_probe()` 与 `conformance/corpus.ts` 的 `isGraded()/isProbe()` 一一对应；
+  `expected: null` 属判定（JSON 里"键缺失"与"值为 null"是两件事）。
+- results 信封声明契约：`role: "paper"`、`profiles: ["core-0.1"]`、`kinds: ["object"]`、
+  `read_only: true`、`options_supported: {...}`。
+
+覆盖变化（报告里可见，不是修辞）：`nobj-py` 判定 **74 → 75**；跨实现交叉集 **74 → 75**（判定用例的 **52%**）。
+
+回归：`conformance/second-impl.test.ts`（7 条）——`expected: null` 必须判、探针/descriptive 必须不判、
+未实现开关值必须产生 skip、**语料里 core 用例用到的每个开关值都必须在 `options_supported` 表内**
+（将来加一条带 `emptyValue: 'null'` 的 core 用例就会失败，逼你选：改档位文本、挪到 `full`、
+或承认论文实现钉不住它）、每条 core-0.1 判定用例 py 必须 `match: true`。
+
+顺带（同一动机）：`test/nobj-roundtrip.test.ts` 改用 `conformance/corpus.ts`，
+删掉第三份 `x-sep` 复活逻辑复制。

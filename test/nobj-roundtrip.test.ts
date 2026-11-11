@@ -5,35 +5,13 @@
  *
  * Asserted over every graded case of the conformance corpus — core and full alike.
  */
-import { readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { NObjParseNext, stringifyNObj } from '../src'
+import { caseOptions, isGraded, isProbe, loadCases, revive } from '../conformance/corpus'
 
-const dir = join(import.meta.dirname!, '..', 'conformance', 'cases')
-const cases: any[] = readdirSync(dir)
-  .filter(f => f.endsWith('.json'))
-  .sort()
-  .flatMap(f => JSON.parse(readFileSync(join(dir, f), 'utf-8')).cases)
+const cases = loadCases()
 
-/** x-sep is stored as text in the corpus; revive it like the conformance runner does. */
-function revive(v: any): any {
-  if (Array.isArray(v))
-    return v.map(revive)
-  if (v && typeof v === 'object') {
-    const out: any = {}
-    for (const [k, val] of Object.entries(v))
-      out[k] = revive(val)
-    if (typeof out['x-sep'] === 'string' && /^\/.*\/[a-z]*$/.test(out['x-sep'])) {
-      const last = out['x-sep'].lastIndexOf('/')
-      out['x-sep'] = new RegExp(out['x-sep'].slice(1, last), out['x-sep'].slice(last + 1))
-    }
-    return out
-  }
-  return v
-}
-
-const parseCases = cases.filter(c => c.input !== undefined && c.expected !== undefined && c.expected !== 'DIVERGENCE_PROBE' && !c.descriptive)
+const parseCases = cases.filter(c => c.input !== undefined && isGraded(c) && !isProbe(c) && c.kind !== 'render')
 
 /*
  * No exception list: with the writer emitting the core shape (nested arrays as
@@ -42,7 +20,7 @@ const parseCases = cases.filter(c => c.input !== undefined && c.expected !== und
  * core and full alike. If a future case regresses, it fails here with no escape hatch.
  */
 function options(c: any) {
-  return { profile: c.profile, ...(c.options ?? {}) }
+  return caseOptions(c)
 }
 
 async function roundTrips(c: any) {

@@ -34,6 +34,37 @@ pnpm run nobj:conformance           # examples:check → 跑 JS 实现 → 跑 P
 pnpm run nobj:examples:check        # CI：语料是否与 examples/nobj/ 同步
 ```
 
+## 三态与结果信封（第三方实现接入协议）
+
+每条用例在一次运行里只能处于三态之一（定义在 `conformance/corpus.ts`，Python 侧镜像在
+`py/nobj_core.py` 的 `is_graded()/is_probe()`，两边必须一致 —— `second-impl.test.ts` 检查这件事）：
+
+| 态 | 判据 | 后果 |
+|---|---|---|
+| **graded** | 有 `expected`（`null` **算**有）且非探针 | 必须断言；不符即 `match: false` |
+| **probe** | `expected: "DIVERGENCE_PROBE"` / `probe: true` / `descriptive: true` | 只记录实测值，不判 |
+| **skipped** | 实现主动声明不覆盖（档位、kind、未实现的开关值） | 不算 fail、不算分歧，但**必须可见** |
+
+**不许**出现的第四态：把用例静默丢掉。`report.ts` 对 `MISSING`（runner 没报的用例）、
+`DUP`（同 id 两行）、`UNKNOWN`（语料里没有的 id）、`SUITE`（套件版本不符）、
+`STALE`（指纹与当前语料/源码不符，或没有指纹）**拒绝落盘并 exit 1**；有分歧则落盘并 exit 2。
+
+第三方实现要并入同一张分歧表，只需产出 `conformance/results-<label>.json`：
+
+```jsonc
+{
+  "impl": "nobj-go",            // 报告里的行名
+  "role": "implementation",      // 'reference' = 工程实现；'paper' = 论文实现
+  "suite": "nobj-conformance/0.1.0",
+  "profiles": ["core-0.1"],      // 声明支持面，未覆盖的档位记 skipped
+  "kinds": ["object"],
+  "read_only": true,
+  "options_supported": { "emptyValue": ["drop"] },  // 不在此表的开关值 → skipped，不接受后忽略
+  "stamps": { "corpus": "<sha256>" },               // 见 corpus.ts 的指纹算法（跨语言必须一致）
+  "results": [{ "id": "...", "profile": "core-0.1", "title": "...", "expected": ..., "actual": ..., "match": true }]
+}
+```
+
 ## 当前结果（`conformance/REPORT.md`，生成物）
 
 | 实现 | pass | fail | ungraded | skipped |

@@ -49,6 +49,10 @@ export type Run = {
   version?: string
   suite?: string
   profiles?: string[]
+  kinds?: string[]
+  /** an option value outside this table must be reported as skipped, never accepted and ignored */
+  options_supported?: Record<string, unknown[]>
+  read_only?: boolean
   stamps?: { corpus?: string; src?: string }
   deps?: Record<string, string>
   results: Result[]
