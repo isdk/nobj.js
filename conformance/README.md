@@ -15,7 +15,6 @@
 | `conformance/cases/10-core-profile.json` | 手写语料 17 条：钉死 `core-0.1` 边界与开放问题（含 4 条探针） |
 | `conformance/cases/50-key-normalization.json` | 手写语料 18 条（16 计分 + 2 条 `DIVERGENCE_PROBE`）：键名标签语义（canonical 与 display **都**认、大小写/分隔符/camelCase 归一化、缩写**不**自动展开、短键不偷长键、skip 键仍是边界）+ I-12 探针 |
 | `conformance/conformance.test.ts` | **参考实现的主跑法**：语料作为 vitest 用例跑 → `results-nobj-ref.json`（B1 已解：重依赖链在 vite 解析器下可加载） |
-| `conformance/run-ts.ts` | CLI 跑法，用于无重依赖的实现副本（`--impl <path> --label <name>`） |
 | `conformance/py/nobj_core.py` | **第二实现（Python，仅 `core-0.1`）**，独立编写，未阅读参考实现源码 |
 | `conformance/report.ts` | 合并各实现结果 → `REPORT.md` / `REPORT.json` |
 
