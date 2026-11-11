@@ -1,8 +1,25 @@
 {
   "impl": "nobj-ref",
+  "role": "reference",
   "version": "0.1.0",
   "suite": "nobj-conformance/0.1.0",
+  "profiles": [
+    "core-0.1",
+    "full"
+  ],
+  "kinds": [
+    "object",
+    "render"
+  ],
   "via": "vitest",
+  "stamps": {
+    "corpus": "f1b14079ac929d907a62a5adb041a2de365f57ce5793b643ad4259c400002b17",
+    "src": "23c5a3bec747122d7f31b9092992b84a62ca384ae487d40c28a3d606d097b3ca"
+  },
+  "deps": {
+    "@isdk/ai-tool": "0.9.0",
+    "@isdk/json-repair": "0.1.2"
+  },
   "results": [
     {
       "id": "core-obj-001",

@@ -26,12 +26,32 @@ Totality (D4): a coercion miss is never an error in the reader. `type: boolean` 
 yields the source text; reporting the resulting type violation belongs to the contract
 layer, which `core-0.1` deliberately does not carry.
 """
+import hashlib
 import json
 import re
 import sys
 from pathlib import Path
 
 PROFILE = "core-0.1"
+
+
+def corpus_sha(cases_dir: Path) -> str:
+    """Fingerprint of the corpus this run actually read.
+
+    Same algorithm as conformance/corpus.ts: for each file, sorted by name,
+    "<name>\\t<sha256-hex(bytes)>\\n", hashed again. report.ts refuses to merge a results
+    file whose fingerprint does not match the corpus on disk, because a stale results file
+    looks exactly like a fresh one (ISSUES I-16 / I-17 / I-22). conformance/report.test.ts
+    asserts that both languages compute the same value.
+    """
+    files = sorted(p for p in cases_dir.iterdir() if p.suffix == ".json")
+    buf = "".join(f"{p.name}\t{_sha(p.read_bytes())}\n" for p in files)
+    return _sha(buf.encode("utf-8"))
+
+
+def _sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
 
 # A key that carries no value is absent — distinct from an explicit `null`.
 ABSENT = object()
@@ -359,7 +379,17 @@ def main(argv):
                 entry["match"] = False
         results.append(entry)
 
-    out = {"impl": "nobj-py", "version": "0.1.0", "profiles": [PROFILE], "suite": "nobj-conformance/0.1.0", "results": results}
+    out = {
+        "impl": "nobj-py",
+        "role": "paper",
+        "version": "0.1.0",
+        "suite": "nobj-conformance/0.1.0",
+        "profiles": [PROFILE],
+        "kinds": ["object"],
+        "stamps": {"corpus": corpus_sha(here / "cases")},
+        "deps": {},
+        "results": results,
+    }
     (here / "results-nobj-py.json").write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     graded = [r for r in results if "match" in r]
     print(f"nobj-py: {sum(1 for r in graded if r['match'])}/{len(graded)} graded; "

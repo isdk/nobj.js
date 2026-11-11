@@ -1,10 +1,18 @@
 {
   "impl": "nobj-py",
+  "role": "paper",
   "version": "0.1.0",
+  "suite": "nobj-conformance/0.1.0",
   "profiles": [
     "core-0.1"
   ],
-  "suite": "nobj-conformance/0.1.0",
+  "kinds": [
+    "object"
+  ],
+  "stamps": {
+    "corpus": "f1b14079ac929d907a62a5adb041a2de365f57ce5793b643ad4259c400002b17"
+  },
+  "deps": {},
   "results": [
     {
       "id": "core-obj-001",

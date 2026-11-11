@@ -696,3 +696,40 @@ mapped today (keyMatching:true, aggressive)   exact 272/640 | 非字符串值 8 
 2. 模型写 `"Population in millions": 12`（schema 声明 `string`）时，json-repair 返回**数字 12**：`coerceValue` 对严格 JSON 标量只在 `types` 含 number/integer 时做转换，不做 number→string。同一值走行解析通道（`Population in millions: 12` + `type: string`）则保持文本 `"12"` —— **同一 schema 同一值，走哪条通道决定类型**，这正是 NObj 反 YAML 式静默转型卖点被自己绕过的地方。
 
 提案（等你裁决）：JSON 通道拿到结果后**同样过一遍 `adjustResolvedNObjValue`**（值层统一），并把 `additionalProperties: false → additionalProperties: 'remove'` 加入映射（实测造出的键 56 → 0，精确字段数不变）。`coerceTypes` 是否映射需要先在 json-repair 侧确认语义（当前它对"声明 string 的 JSON 数字"不做转换）。
+
+## I-27（已修复）报告把一条用例数两遍，而且对过期结果照常放行
+
+三件事同时成立时，"0 divergences" 就不再是证据：
+
+1. **列重叠**（I-6 早就点出，一直没修）：`report.ts` 的 `ungraded = match === undefined`，
+   而 `skipped` 的条目本来就没有 `match` → 同一条被数两遍。
+   实测 `REPORT.md` 里 `nobj-py` 一行是 `74 | 0 | 73 | 73`，相加 **220 ≠ 147**；
+   `conformance/README.md` 还原样转述这张表。
+2. **过期结果照常放行**：`STALE` 只 `console.error`。实测 `touch src/nobj-parse.ts` 后单跑
+   `tsx conformance/report.ts`：两行警告，照样输出"无分歧"，`exit=0`。
+   且守卫用 mtime，换机器 / 重新 checkout 后必然失真。
+3. **runner 漏报用例＝无声**：少一条用例不会让报告变难看，只会让分母自己缩小。
+
+修法（机制，不是提醒）：
+
+- 新增 `conformance/corpus.ts`：语料只读一次，**判定 / 探针 / 跳过**三态定义在此唯一化
+  （`expected: null` 属判定——把它当"没有期望"是 runner 悄悄停测的入口），
+  并定义指纹算法：逐文件（按相对路径排序）`"<path>\t<sha256(bytes)>\n"` 再 sha256。
+  `x-sep` 的 `/pat/flags` 复活也在这里唯一化（原先在 3 个 runner 里各抄一遍）。
+- `report.ts` 拆成纯函数 `runReport(runs, corpus, stamps)` + 薄 `main()`。完整性检查
+  （`STALE` 指纹不符 / 无指纹、`SUITE` 不符、`DUP` 同 id 两行、`UNKNOWN` 语料里没有的 id、
+  `MISSING` runner 没报的用例）任一命中 → **不落盘，exit 1**；有分歧 → 落盘并 `exit 2`。
+  指纹由 runner 写入 results（`stamps: {corpus, src}` + `deps`），
+  `nobj-py` 按同一算法 stamp（它不读 `src/`，所以只 stamp corpus）。
+- 报告不再只印一行"无分歧"，而是**三件事三分母**：
+  engineering（`nobj-ref` 144/144，全档位）、paper-core（`nobj-py` 74/74，只覆盖 core-0.1 读侧，
+  并把 73 条 skip 按原因列出）、cross-implementation（**74 条**双方都判的用例上 0 分歧 = 判定用例的 51%）。
+  外加单实现证据清单（70 判定 + 3 探针）。
+
+回归：`conformance/report.test.ts` 13 条（重叠计数、列和≠用例数即报错、指纹过期不落盘、
+runner 漏报用例即报错、交叉分歧只按交集计、输出无时间戳可 diff、
+真实 results 的列和断言、**跨语言指纹必须相等**）。
+
+顺带写进报告的新事实（不是 bug，是覆盖面的口径）：`full` 的 68 条判定只有 1 个实现；
+现存 3 条探针都是 `full`，`nobj-py` 直接 skip → 它们的 `DIVERGENCE_PROBE` 标签是历史记录，
+今天不构成跨实现分歧。

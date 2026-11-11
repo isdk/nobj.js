@@ -1,119 +1,350 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Merge conformance results from every implementation and produce a divergence report.
+ * Merge the conformance results of every implementation into the report the paper quotes:
  *
- *   npx tsx conformance/run-ts.ts conformance/results-ts.json
- *   npx tsx conformance/report.ts                 # -> conformance/REPORT.md / REPORT.json
+ *   pnpm conformance:all     # ref + py + this report
+ *   pnpm conformance:report  # merge only: conformance/REPORT.md / REPORT.json
+ *
+ * Exit codes: 0 clean · 1 integrity problem (nothing is written) · 2 divergences are listed.
+ *
+ * Why the checks below are as strict as they are — all three failure modes have actually
+ * happened on this suite (ISSUES I-6, I-16, I-17, I-22):
+ *
+ *   - a summary column double-counting, so the row does not add up to the corpus (I-6:
+ *     nobj-py's row summed to 220 out of 147, and the README restated it);
+ *   - a runner failing quietly and leaving yesterday's results file in place, so the report
+ *     reads as if it described the current source (I-16);
+ *   - a case silently not run, so "0 divergences" quietly means "0 cases compared".
+ *
+ * The report keeps the three claims apart instead of printing one "zero divergences" line:
+ * the engineering implementation covers every profile, the paper implementation covers the
+ * core read side, and cross-implementation agreement only means something over the cases
+ * both of them grade. The output carries no wall clock: it is committed, and a report that
+ * churns in git diffs is a report nobody reads.
  */
-import { readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { type Case, SUITE, currentStamps, isGraded, isProbe, loadCases } from './corpus'
 
-const HERE = typeof __dirname !== 'undefined' ? __dirname : import.meta.dirname;
+const HERE = typeof __dirname !== 'undefined' ? __dirname : import.meta.dirname!
 
-type Result = { id: string; profile: string; title: string; match?: boolean; expected?: any; actual?: any; error?: string; probe?: string | null; skipped?: string };
-type Run = { impl: string; version: string; results: Result[] };
-
-/**
- * A stale results file looks exactly like a fresh one, and a runner that fails quietly (bad `--impl`
- * path, missing module) leaves the previous run's file in place. Measured cost: a report claiming
- * "0 divergences" while the reference results predated the changes being checked. Guard: compare
- * each results file against the newest source / corpus file it depends on.
- */
-function newestMtime(dir: string): number {
-  let m = 0
-  for (const f of readdirSync(dir, { recursive: true, withFileTypes: true })) {
-    if (!f.isFile()) continue
-    const t = statSync(join(f.parentPath ?? dir, f.name)).mtimeMs
-    if (t > m) m = t
-  }
-  return m
+export type Result = {
+  id: string
+  profile: string
+  title: string
+  kind?: string
+  probe?: string | null
+  match?: boolean
+  expected?: any
+  actual?: any
+  error?: string
+  skipped?: string
 }
 
-function loadRuns(): Array<Run & { file: string; mtime: number }> {
-  const inputs = Math.max(newestMtime(join(HERE, '..', 'src')), newestMtime(join(HERE, 'cases')))
+export type Run = {
+  impl: string
+  /** 'reference' = the engineering implementation; 'paper' = the paper's independent implementation */
+  role?: string
+  version?: string
+  suite?: string
+  profiles?: string[]
+  stamps?: { corpus?: string; src?: string }
+  deps?: Record<string, string>
+  results: Result[]
+  file?: string
+}
+
+export type ImplRow = { impl: string; role: string; pass: number; fail: number; ungraded: number; skipped: number; entries: number }
+
+export type Report = {
+  suite: string
+  fingerprint: string
+  cases: number
+  gradedCases: number
+  probeCases: number
+  perImpl: ImplRow[]
+  engineering: (ImplRow & { graded: number }) | null
+  paperCore: Array<ImplRow & { graded: number; skippedReasons: Record<string, number> }>
+  crossImpl: { implementations: string[]; cases: number; divergences: any[] }
+  singleEvidence: { graded: string[]; probes: string[]; ids: string[] }
+  divergences: any[]
+}
+
+const j = (v: any) => (v === undefined ? '—' : JSON.stringify(v))
+const ran = (x: Result) => x.skipped === undefined
+const actualKey = (x: Result) => JSON.stringify(x.actual ?? null)
+
+export type Stamps = { corpus: string; src?: string }
+
+export { currentStamps }
+
+/** @returns integrity problems; empty means the input is trustworthy enough to merge. */
+function checkIntegrity(runs: Run[], corpus: Case[], stamps: Stamps): string[] {
+  const problems: string[] = []
+  const known = new Set(corpus.map(c => c.id))
+  for (const r of runs) {
+    const at = r.file ?? r.impl
+    if (!r.stamps?.corpus) {
+      problems.push(`STALE: ${at} carries no corpus fingerprint - re-run its runner`)
+    } else if (r.stamps.corpus !== stamps.corpus) {
+      problems.push(`STALE: ${at} was produced against a different corpus (${r.stamps.corpus.slice(0, 12)}…, now ${stamps.corpus.slice(0, 12)}…) - re-run its runner`)
+    }
+    if (r.stamps?.src !== undefined && stamps.src !== undefined && r.stamps.src !== stamps.src)
+      problems.push(`STALE: ${at} was produced against different sources (${r.stamps.src.slice(0, 12)}…, now ${stamps.src.slice(0, 12)}…) - re-run its runner`)
+    if (r.suite !== SUITE)
+      problems.push(`SUITE: ${at} declares suite '${r.suite ?? 'undefined'}', this runner is '${SUITE}'`)
+
+    const seen = new Set<string>()
+    for (const x of r.results) {
+      if (seen.has(x.id))
+        problems.push(`DUP: ${at} reports case '${x.id}' twice - its rows cannot be counted`)
+      seen.add(x.id)
+      if (!known.has(x.id))
+        problems.push(`UNKNOWN: ${at} reports '${x.id}', which is not in the corpus`)
+    }
+    // A runner that drops a case is worse than a runner that skips it: skipping is a claim,
+    // dropping is silence. Every case must appear as pass, fail, probe or skip.
+    for (const c of corpus)
+      if (!seen.has(c.id))
+        problems.push(`MISSING: ${at} reported nothing for '${c.id}' (${c.profile}${isGraded(c) ? ', graded' : isProbe(c) ? ', probe' : ''})`)
+  }
+  return problems
+}
+
+function summarize(runs: Run[]): ImplRow[] {
+  return runs.map(r => {
+    // `skipped` and `ungraded` must be disjoint, or the row stops adding up to the corpus.
+    const skipped = r.results.filter(x => !ran(x)).length
+    const ungraded = r.results.filter(x => ran(x) && x.match === undefined).length
+    return {
+      impl: r.impl,
+      role: r.role ?? 'implementation',
+      pass: r.results.filter(x => x.match === true).length,
+      fail: r.results.filter(x => x.match === false).length,
+      ungraded,
+      skipped,
+      entries: r.results.length
+    }
+  })
+}
+
+/** Cases every implementation ran: the only set cross-implementation agreement can be claimed over. */
+function intersection(runs: Run[]): string[] {
+  if (runs.length < 2)
+    return []
+  const per = new Map<string, Result[]>()
+  for (const r of runs)
+    for (const x of r.results) {
+      if (!per.has(x.id))
+        per.set(x.id, [])
+      per.get(x.id)!.push(x)
+    }
+  return [...per.entries()]
+    .filter(([, xs]) => xs.length === runs.length && xs.every(ran))
+    .map(([id]) => id)
+    .sort()
+}
+
+function findDivergences(runs: Run[]): any[] {
+  const byId = new Map<string, Map<string, Result>>()
+  for (const r of runs)
+    for (const x of r.results) {
+      if (!byId.has(x.id))
+        byId.set(x.id, new Map())
+      byId.get(x.id)!.set(r.impl, x)
+    }
+  const out: any[] = []
+  for (const id of [...byId.keys()].sort()) {
+    const per = byId.get(id)!
+    const fails = [...per.entries()].filter(([, x]) => x.match === false)
+    const done = [...per.entries()].filter(([, x]) => ran(x))
+    const implMismatch = new Set(done.map(([, x]) => actualKey(x))).size > 1
+    if (!fails.length && !implMismatch)
+      continue // a profile-coverage gap is not a divergence; it is counted as coverage
+    const first = [...per.values()][0]
+    out.push({
+      id,
+      profile: first.profile,
+      title: first.title,
+      kind: fails.length ? (implMismatch ? 'both' : 'vs-expectation') : 'impl-vs-impl',
+      expected: first.expected,
+      impls: [...per.entries()].map(([impl, x]) => ({
+        impl,
+        actual: ran(x) ? JSON.stringify(x.actual ?? null) : `skipped (${x.skipped})`,
+        error: x.error
+      }))
+    })
+  }
+  return out
+}
+
+export function runReport(runs: Run[], corpus: Case[], stamps: Stamps = currentStamps()): {
+  code: number
+  problems: string[]
+  report: Report | null
+  markdown: string
+  json: string
+} {
+  const problems = checkIntegrity(runs, corpus, stamps)
+  if (problems.length || !runs.length)
+    return { code: runs.length ? 1 : 1, problems, report: null, markdown: '', json: '' }
+
+  const byId = new Map<string, Map<string, Result>>()
+  for (const r of runs)
+    for (const x of r.results) {
+      if (!byId.has(x.id))
+        byId.set(x.id, new Map())
+      byId.get(x.id)!.set(r.impl, x)
+    }
+
+  const perImpl = summarize(runs)
+  const divergences = findDivergences(runs)
+
+  const reference = runs.find(r => r.role === 'reference') ?? runs.find(r => r.impl === 'nobj-ref') ?? runs[0]
+  const rowOf = (impl: string) => perImpl.find(g => g.impl === impl)!
+  const engineering = { ...rowOf(reference.impl), graded: reference.results.filter(x => x.match !== undefined).length }
+  const paperCore = runs
+    .filter(r => r !== reference)
+    .map(r => ({
+      ...rowOf(r.impl),
+      graded: r.results.filter(x => x.match !== undefined).length,
+      skippedReasons: r.results
+        .filter(x => !ran(x))
+        .reduce<Record<string, number>>((acc, x) => ({ ...acc, [x.skipped!]: (acc[x.skipped!] ?? 0) + 1 }), {})
+    }))
+
+  const shared = intersection(runs)
+  const crossImpl = {
+    implementations: runs.map(r => r.impl),
+    cases: shared.length,
+    divergences: divergences.filter(d => shared.includes(d.id) && d.kind !== 'vs-expectation')
+  }
+
+  const graded: string[] = []
+  const probes: string[] = []
+  for (const c of corpus) {
+    const per = byId.get(c.id)
+    const n = per ? [...per.values()].filter(ran).length : 0
+    if (n > 1)
+      continue
+    if (isGraded(c))
+      graded.push(c.id)
+    else if (isProbe(c))
+      probes.push(c.id)
+  }
+  const singleEvidence = { graded, probes, ids: [...graded, ...probes] }
+
+  const report: Report = {
+    suite: SUITE,
+    fingerprint: stamps.corpus,
+    cases: corpus.length,
+    gradedCases: corpus.filter(isGraded).length,
+    probeCases: corpus.filter(isProbe).length,
+    perImpl,
+    engineering,
+    paperCore,
+    crossImpl,
+    singleEvidence,
+    divergences
+  }
+
+  const md: string[] = []
+  md.push('# NObj conformance report (generated — do not edit)\n')
+  md.push(
+    `Suite \`${report.suite}\` · corpus fingerprint \`${report.fingerprint.slice(0, 16)}\` · ` +
+      `${report.cases} cases (${report.gradedCases} graded, ${report.probeCases} unadjudicated)\n`
+  )
+  md.push('| implementation | role | graded pass | graded fail | ungraded | skipped |')
+  md.push('|---|---|---|---|---|---|')
+  for (const g of report.perImpl)
+    md.push(`| ${g.impl} | ${g.role} | ${g.pass} | ${g.fail} | ${g.ungraded} | ${g.skipped} |`)
+  md.push('')
+  md.push(`Every row adds up: ${report.perImpl.map(g => `${g.impl} ${g.pass}+${g.fail}+${g.ungraded}+${g.skipped}=${g.entries}`).join(' · ')} = ${report.cases} cases.\n`)
+
+  md.push('## Three claims, three denominators\n')
+  if (report.engineering) {
+    const e = report.engineering
+    md.push(
+      `- **engineering conformance** — \`${e.impl}\` (the implementation shipped in \`src/\`): ` +
+        `${e.pass}/${e.graded} graded cases pass, over every profile.`
+    )
+  }
+  for (const p of report.paperCore) {
+    const reasons = Object.entries(p.skippedReasons)
+      .map(([why, n]) => `${n} × ${why}`)
+      .join(', ')
+    md.push(
+      `- **paper-core conformance** — \`${p.impl}\` (independent implementation, written from the profile text): ` +
+        `${p.pass}/${p.graded} graded cases pass. Not covered: ${p.skipped}${reasons ? ` (${reasons})` : ''}.`
+    )
+  }
+  const pct = report.gradedCases ? Math.round((100 * report.crossImpl.cases) / report.gradedCases) : 0
+  md.push(
+    `- **cross-implementation agreement** — \`${report.crossImpl.implementations.join('\` vs \`')}\` over the ` +
+      `${report.crossImpl.cases} cases both grade: ${report.crossImpl.divergences.length} divergence(s). ` +
+      `That set is ${pct}% of the ${report.gradedCases} graded cases; the rest has single-implementation evidence only.`
+  )
+  md.push('')
+  if (report.singleEvidence.ids.length)
+    md.push(
+      `Single-implementation evidence: ${report.singleEvidence.graded.length} graded case(s), ` +
+        `${report.singleEvidence.probes.length} unadjudicated case(s): ` +
+        `\`${report.singleEvidence.ids.slice(0, 12).join('`, `')}\`${report.singleEvidence.ids.length > 12 ? ', …' : ''}\n`
+    )
+
+  if (!divergences.length) {
+    md.push('**No divergences.**\n')
+  } else {
+    md.push(`## Divergences (${divergences.length})\n`)
+    for (const d of divergences) {
+      md.push(`### ${d.id} — ${d.title}`)
+      md.push(`- profile: \`${d.profile}\` · kind: ${d.kind}`)
+      if (d.expected !== undefined)
+        md.push(`- expected: \`${j(d.expected)}\``)
+      for (const a of d.impls)
+        md.push(`- ${a.impl}: \`${a.actual}\`${a.error ? ` · error: ${a.error}` : ''}`)
+      md.push('')
+    }
+  }
+
+  const markdown = md.join('\n') + '\n'
+  return {
+    code: divergences.length ? 2 : 0,
+    problems: [],
+    report,
+    markdown,
+    json: JSON.stringify(report, null, 2) + '\n'
+  }
+}
+
+function loadRuns(): Run[] {
   return readdirSync(HERE)
     .filter(f => /^results-.*\.json$/.test(f))
     .sort()
-    .map(f => {
-      const p = join(HERE, f)
-      const mtime = statSync(p).mtimeMs
-      if (mtime < inputs)
-        console.error(`STALE: ${f} is older than src/ or conformance/cases/ - re-run its runner before reading this report`)
-      return { ...JSON.parse(readFileSync(p, 'utf-8')) as Run, file: f, mtime }
-    })
+    .map(f => ({ ...JSON.parse(readFileSync(join(HERE, f), 'utf-8')) as Run, file: f }))
 }
 
-const j = (v: any) => (v === undefined ? '—' : JSON.stringify(v));
-
-function main() {
-  const runs = loadRuns();
+export function main(): number {
+  const corpus = loadCases()
+  const runs = loadRuns()
   if (!runs.length) {
-    console.error('no results-*.json found; run the runners first');
-    process.exit(1);
+    console.error('no results-*.json found; run the runners first')
+    return 1
   }
-  const ids = [...new Set(runs.flatMap(r => r.results.map(x => x.id)))].sort();
-  const byId = new Map<string, Map<string, Result>>();
-  for (const r of runs) for (const x of r.results) {
-    if (!byId.has(x.id)) byId.set(x.id, new Map());
-    byId.get(x.id)!.set(r.impl, x);
+  const out = runReport(runs, corpus)
+  if (out.problems.length) {
+    for (const p of out.problems) console.error(p)
+    console.error('no report written - the results above are not trustworthy')
+    return 1
   }
-
-  const graded = runs.map(r => ({
-    impl: r.impl,
-    pass: r.results.filter(x => x.match === true).length,
-    fail: r.results.filter(x => x.match === false).length,
-    ungraded: r.results.filter(x => x.match === undefined).length,
-    skipped: r.results.filter(x => x.skipped !== undefined).length
-  }));
-
-  // A case is a divergence when any implementation disagrees with the expectation,
-  // or when implementations disagree with each other.
-  const divergences: any[] = [];
-  for (const id of ids) {
-    const per = byId.get(id)!;
-    const fails = [...per.entries()].filter(([, x]) => x.match === false);
-    const ran = [...per.entries()].filter(([, x]) => x.skipped === undefined);
-    const skipped = [...per.entries()].filter(([, x]) => x.skipped !== undefined);
-    const actuals = ran.map(([impl, x]) => ({ impl, key: JSON.stringify(x.actual ?? null), error: x.error }));
-    const implMismatch = new Set(actuals.map(a => a.key)).size > 1;
-    if (skipped.length && !fails.length && !implMismatch) continue; // profile coverage gap, not a divergence
-    if (fails.length || implMismatch) {
-      const first = [...per.values()][0];
-      divergences.push({
-        id,
-        profile: first.profile,
-        title: first.title,
-        kind: fails.length ? (implMismatch ? 'both' : 'vs-expectation') : 'impl-vs-impl',
-        expected: first.expected,
-        impls: [...per.entries()].map(([impl, x]) => ({ impl, actual: x.skipped !== undefined ? `skipped (${x.skipped})` : JSON.stringify(x.actual ?? null), error: x.error }))
-      });
-    }
-  }
-
-  const md: string[] = [];
-  md.push('# NObj conformance report (generated — do not edit)\n');
-  md.push(`Suite: nobj-conformance/0.1.0 · Cases: ${ids.length} · Implementations: ${runs.map(r => r.impl).join(', ')}\n`);
-  md.push('| implementation | pass | fail | ungraded (probe / descriptive) | skipped (profile not covered) |');
-  md.push('|---|---|---|---|---|');
-  for (const g of graded) md.push(`| ${g.impl} | ${g.pass} | ${g.fail} | ${g.ungraded} | ${g.skipped} |`);
-  md.push('');
-  if (!divergences.length) {
-    md.push('**No divergences.**\n');
-  } else {
-    md.push(`## Divergences (${divergences.length})\n`);
-    for (const d of divergences) {
-      md.push(`### ${d.id} — ${d.title}`);
-      md.push(`- profile: \`${d.profile}\` · kind: ${d.kind}`);
-      if (d.expected !== undefined) md.push(`- expected: \`${j(d.expected)}\``);
-      for (const a of d.impls) md.push(`- ${a.impl}: \`${a.actual}\`${a.error ? ` · error: ${a.error}` : ''}`);
-      md.push('');
-    }
-  }
-
-  writeFileSync(join(HERE, 'REPORT.md'), md.join('\n') + '\n');
-  writeFileSync(join(HERE, 'REPORT.json'), JSON.stringify({ graded, divergences }, null, 2) + '\n');
-  console.log(md.slice(0, 12).join('\n'));
-  console.log(`\nwrote REPORT.md / REPORT.json — ${divergences.length} divergence(s)`);
+  writeFileSync(join(HERE, 'REPORT.md'), out.markdown)
+  writeFileSync(join(HERE, 'REPORT.json'), out.json)
+  console.log(out.markdown)
+  console.log(`wrote REPORT.md / REPORT.json — ${out.report!.divergences.length} divergence(s)`)
+  return out.code
 }
 
-main();
+const invokedDirectly = process.argv[1] !== undefined && fileURLToPath(import.meta.url) === process.argv[1]
+if (invokedDirectly)
+  process.exit(main())
