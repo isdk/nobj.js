@@ -1,5 +1,5 @@
 {
-  "suite": "nobj-conformance/0.1.0",
+  "suite": "nobj-conformance",
   "version": "0.1.0",
   "note": "CJK coverage (hand-authored, D4/D5/D6 pending adjudication)",
   "cases": [

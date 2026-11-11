@@ -1,5 +1,6 @@
 {
- "suite": "nobj-conformance/0.1.0",
+ "suite": "nobj-conformance",
+ "version": "0.1.0",
  "cases": [
   {
    "id": "fl-001",

@@ -13,7 +13,7 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { SUITE, caseOptions, currentStamps, implDeps, isGraded, isProbe, loadCases, revive } from './corpus'
+import { SUITE, caseMatches, caseOptions, currentStamps, implDeps, isGraded, isProbe, loadCases, revive } from './corpus'
 import { NObjParseNext, stringifyNObj } from '../src'
 
 const cases = loadCases()
@@ -33,11 +33,6 @@ async function runCase(c: any): Promise<{ actual: any; diagnostics: any[] }> {
   return { actual: await NObjParseNext(c.input, revive(c.schema), options), diagnostics }
 }
 
-/** Text comparison ignores trailing whitespace only — indentation is normative. */
-function sameText(actual: any, expected: any) {
-  return typeof actual === 'string' && actual.replace(/\s+$/, '') === String(expected).replace(/\s+$/, '')
-}
-
 afterAll(() => {
   // mirror what a third-party runner must produce so conformance/report.ts can merge both
   const results = observed.map(x => ({
@@ -45,7 +40,7 @@ afterAll(() => {
     match:
       x.expected === undefined || x.expected === 'DIVERGENCE_PROBE'
         ? undefined
-        : JSON.stringify(x.actual ?? null) === JSON.stringify(x.expected)
+        : caseMatches(x.actual, x.expected)
   }))
   writeFileSync(
     join(import.meta.dirname!, `results-${IMPL_LABEL}.json`),
@@ -82,11 +77,9 @@ describe(`conformance: graded cases (${graded.length})`, () => {
       throw e
     }
     record(c, actual, undefined, diagnostics)
-    if (c.kind === 'render') {
-      expect(sameText(actual, c.expected)).toBe(true)
-    } else {
-      expect(actual).toEqual(c.expected)
-    }
+    // the same predicate the results file records: the assertion and the report verdict must not
+    // be two different comparisons (key order once made them disagree)
+    expect(caseMatches(actual, c.expected)).toBe(true)
     if (c.expectedDiagnostics !== undefined)
       expect(diagnostics).toEqual(c.expectedDiagnostics)
   })

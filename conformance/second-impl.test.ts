@@ -86,14 +86,11 @@ describe('the paper implementation covers what the paper claims', () => {
     }
   })
 
-  it('the probes still open in the corpus are not cross-implementation evidence', () => {
-    // They are `full` cases, so the paper implementation skips them: their DIVERGENCE_PROBE
-    // label records history, not a live disagreement. Stated here so it cannot be forgotten.
-    const open = corpus.filter(isProbe)
-    for (const c of open) {
-      const r = pyResults.results.find(x => x.id === c.id)
-      if (c.profile !== 'core-0.1') expect(r?.skipped, `${c.id} is no longer skipped by nobj-py`).toBeTruthy()
-    }
-    expect(corpus.filter(isProbe).map(c => c.id)).toEqual(['kn-probe-i12-017', 'kn-probe-skip-018', 'em-011'])
+  it('nothing is left unadjudicated', () => {
+    // The three probes this suite used to carry (I-12 JSON-first, declared `$source`, the
+    // bullet-prefixed label line) were adjudicated in 2026-11 and are graded cases now. A probe
+    // that survives into a release is evidence nobody has read: the report lists them, and this
+    // test keeps the list from quietly becoming permanent.
+    expect(corpus.filter(isProbe).map(c => c.id)).toEqual([])
   })
 })

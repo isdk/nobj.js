@@ -25,6 +25,7 @@
  */
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, basename } from 'node:path';
+import { SUITE_ID, SUITE_VERSION } from './corpus';
 
 // tsx may load this as CJS or ESM depending on the caller; support both.
 const HERE = typeof __dirname !== 'undefined' ? __dirname : import.meta.dirname;
@@ -134,7 +135,8 @@ function main() {
   }
 
   const out = {
-    suite: 'nobj-conformance',
+    suite: SUITE_ID,
+    version: SUITE_VERSION,
     generated_from: 'examples/nobj/*.md',
     generated_by: 'conformance/extract-examples.ts',
     note: 'GENERATED — edit the example files, not this file.',

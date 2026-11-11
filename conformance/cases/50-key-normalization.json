@@ -1,5 +1,5 @@
 {
- "suite": "nobj-conformance/0.1.0",
+ "suite": "nobj-conformance",
  "version": "0.1.0",
  "note": "key-name label semantics (owner ruling 2026-11-08: the parser must not presuppose how a model writes a field name). Unit-test source: test/nobj-parse.keyname.test.ts. All graded cases are `full`; the last case is an unadjudicated probe (ISSUES I-12).",
  "cases": [
@@ -432,11 +432,14 @@
    "expected": "Official language: Italian"
   },
   {
-   "id": "kn-probe-i12-017",
+   "id": "kn-i12-017",
    "profile": "full",
-   "title": "OPEN I-12: a spaced label inside a JSON-shaped single line",
+   "title": "I-12 adjudicated: a line starting with `{` is read through the JSON channel",
    "source": "conformance/ISSUES.md I-12",
-   "expected": "DIVERGENCE_PROBE",
+   "expected": {
+    "Capital": "Berlin",
+    "Official language": "Italian"
+   },
    "schema": {
     "type": "object",
     "additionalProperties": false,
@@ -449,14 +452,19 @@
      }
     }
    },
-   "input": "{\"Capital\": \"Berlin\", \"Official language\": \"Italian\"}"
+   "input": "{\"Capital\": \"Berlin\", \"Official language\": \"Italian\"}",
+   "ruling": "Adjudicated 2026-11 (owner: yes, pin JSON-first). With `pseudoJson: 'repair'` (the full default) text whose first non-space character is `{` goes to the JSON channel; the line channel is the fallback when that yields nothing, not the primary reading. Pseudo-JSON is tolerance for model output, not a claim about what the input is."
   },
   {
-   "id": "kn-probe-skip-018",
+   "id": "kn-skip-018",
    "profile": "full",
-   "title": "OPEN: an explicitly declared `$source` overrides skipDirectives",
+   "title": "A declared `$source` is a normal property; skipDirectives does not hide it",
    "source": "conformance/ISSUES.md I-10 (implementation note 2)",
-   "expected": "DIVERGENCE_PROBE",
+   "expected": {
+    "Note": "hello",
+    "Capital": "Berlin",
+    "$source": "contract-1"
+   },
    "schema": {
     "type": "object",
     "additionalProperties": false,
@@ -472,7 +480,57 @@
      }
     }
    },
-   "input": "Note: hello\n$source: contract-1\nCapital: Berlin"
+   "input": "Note: hello\n$source: contract-1\nCapital: Berlin",
+   "ruling": "Adjudicated 2026-11 (owner: explicit declaration wins). `skipDirectives` removes directive-looking keys the schema does NOT declare; a schema that declares `$source` is asking for it, and the contract layer must not override the schema."
+  },
+  {
+   "id": "kn-i12-019",
+   "profile": "full",
+   "options": {
+    "pseudoJson": "off"
+   },
+   "title": "the JSON channel is a switch: with pseudoJson 'off' that same line binds nothing",
+   "source": "conformance/ISSUES.md I-12 (counter-case to kn-i12-017)",
+   "ruling": "Adjudicated 2026-11: JSON-first belongs to `pseudoJson: 'repair'`. With 'off' the text is only line input, and no line binds a declared key under additionalProperties:false.",
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "Capital": {
+      "type": "string"
+     },
+     "Official language": {
+      "type": "string"
+     }
+    }
+   },
+   "input": "{\"Capital\": \"Berlin\", \"Official language\": \"Italian\"}",
+   "expected": {}
+  },
+  {
+   "id": "kn-skip-020",
+   "profile": "full",
+   "title": "skip is not drop: an UNDECLARED `$source` is skipped without a dropped_key diagnostic",
+   "source": "conformance/ISSUES.md I-10 (implementation note 2)",
+   "ruling": "Adjudicated 2026-11: `skipDirectives` is a deliberate omission, so the contract layer reports nothing; `additionalProperties: false` complaining about it would double-report a key the user asked to skip.",
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "Note": {
+      "type": "string"
+     },
+     "Capital": {
+      "type": "string"
+     }
+    }
+   },
+   "input": "Note: hello\n$source: contract-1\nCapital: Berlin",
+   "expected": {
+    "Note": "hello",
+    "Capital": "Berlin"
+   },
+   "expectedDiagnostics": []
   }
  ]
 }

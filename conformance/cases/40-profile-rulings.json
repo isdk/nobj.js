@@ -1,5 +1,5 @@
 {
-  "suite": "nobj-conformance/0.1.0",
+  "suite": "nobj-conformance",
   "version": "0.1.0",
   "note": "profile-gated rulings D4 (boolean words), D5 (unconstrained inference), D6 (reader totality)",
   "cases": [

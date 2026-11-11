@@ -222,7 +222,9 @@ def parse(lines, schema):
 
 def parse_scalar_block(lines, schema):
     body = lines[0].content
-    rest = [l.content for l in lines[1:]]
+    # D9: a continuation line keeps its bytes; a leading list marker is content here, because a
+    # list marker only means "array element" inside an array context. Indentation is structure.
+    rest = [l.text for l in lines[1:]]
     if rest:
         body = "\n".join([body] + rest)
     return coerce(body, schema)
@@ -273,7 +275,9 @@ def parse_object(lines, schema):
         scalar = bool(ts) and not any(t in ("object", "array") for t in ts)
         if inline.strip() and scalar:
             # a scalar value continues on the following non-key lines, whatever their indent
-            out[key] = coerce("\n".join([inline.strip()] + [l.content for l in block]), sub)
+            # D9: continuation lines are text, so they keep their list markers (`l.text`, not
+            # `l.content`): `Note: a` / `  *   x` is the string "a\n*   x", not "a\nx".
+            out[key] = coerce("\n".join([inline.strip()] + [l.text for l in block]), sub)
         elif inline.strip():
             own = [Line((" " * lines[idx].indent) + inline.strip())]
             deeper = [l for l in block if l.indent > lines[idx].indent]

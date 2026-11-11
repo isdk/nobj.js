@@ -1,5 +1,6 @@
 {
   "suite": "nobj-conformance",
+  "version": "0.1.0",
   "generated_from": "examples/nobj/*.md",
   "generated_by": "conformance/extract-examples.ts",
   "note": "GENERATED — edit the example files, not this file.",

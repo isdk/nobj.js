@@ -1,51 +1,51 @@
 {
   "suite": "nobj-conformance/0.1.0",
-  "fingerprint": "f1b14079ac929d907a62a5adb041a2de365f57ce5793b643ad4259c400002b17",
-  "cases": 147,
-  "gradedCases": 144,
-  "probeCases": 3,
+  "fingerprint": "2ec5826de37e59d0ab51bb53275c30f622549044129aadffc9a55fb019c5f9d2",
+  "cases": 154,
+  "gradedCases": 154,
+  "probeCases": 0,
   "perImpl": [
     {
       "impl": "nobj-py",
       "role": "paper",
-      "pass": 75,
+      "pass": 78,
       "fail": 0,
       "ungraded": 0,
-      "skipped": 72,
-      "entries": 147
+      "skipped": 76,
+      "entries": 154
     },
     {
       "impl": "nobj-ref",
       "role": "reference",
-      "pass": 144,
+      "pass": 154,
       "fail": 0,
-      "ungraded": 3,
+      "ungraded": 0,
       "skipped": 0,
-      "entries": 147
+      "entries": 154
     }
   ],
   "engineering": {
     "impl": "nobj-ref",
     "role": "reference",
-    "pass": 144,
+    "pass": 154,
     "fail": 0,
-    "ungraded": 3,
+    "ungraded": 0,
     "skipped": 0,
-    "entries": 147,
-    "graded": 144
+    "entries": 154,
+    "graded": 154
   },
   "paperCore": [
     {
       "impl": "nobj-py",
       "role": "paper",
-      "pass": 75,
+      "pass": 78,
       "fail": 0,
       "ungraded": 0,
-      "skipped": 72,
-      "entries": 147,
-      "graded": 75,
+      "skipped": 76,
+      "entries": 154,
+      "graded": 78,
       "skippedReasons": {
-        "requires profile 'full'": 71,
+        "requires profile 'full'": 75,
         "render examples are not covered by this implementation": 1
       }
     }
@@ -55,7 +55,7 @@
       "nobj-py",
       "nobj-ref"
     ],
-    "cases": 75,
+    "cases": 78,
     "divergences": []
   },
   "singleEvidence": {
@@ -111,6 +111,10 @@
       "kn-skip-014",
       "kn-cjk-015",
       "kn-render-016",
+      "kn-i12-017",
+      "kn-skip-018",
+      "kn-i12-019",
+      "kn-skip-020",
       "fl-009",
       "em-001",
       "em-002",
@@ -119,8 +123,11 @@
       "em-007",
       "em-009",
       "em-010",
+      "em-011",
       "em-012",
       "em-014",
+      "em-102",
+      "em-103",
       "tol-001",
       "tol-002",
       "tol-003",
@@ -130,11 +137,7 @@
       "tol-010",
       "tol-011"
     ],
-    "probes": [
-      "kn-probe-i12-017",
-      "kn-probe-skip-018",
-      "em-011"
-    ],
+    "probes": [],
     "ids": [
       "doc-01-object-basic",
       "doc-02-infer-object",
@@ -187,6 +190,10 @@
       "kn-skip-014",
       "kn-cjk-015",
       "kn-render-016",
+      "kn-i12-017",
+      "kn-skip-018",
+      "kn-i12-019",
+      "kn-skip-020",
       "fl-009",
       "em-001",
       "em-002",
@@ -195,8 +202,11 @@
       "em-007",
       "em-009",
       "em-010",
+      "em-011",
       "em-012",
       "em-014",
+      "em-102",
+      "em-103",
       "tol-001",
       "tol-002",
       "tol-003",
@@ -204,10 +214,7 @@
       "tol-008",
       "tol-009",
       "tol-010",
-      "tol-011",
-      "kn-probe-i12-017",
-      "kn-probe-skip-018",
-      "em-011"
+      "tol-011"
     ]
   },
   "divergences": []

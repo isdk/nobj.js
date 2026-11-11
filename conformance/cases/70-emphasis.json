@@ -1,5 +1,6 @@
 {
-  "suite": "nobj-conformance/0.1.0",
+  "suite": "nobj-conformance",
+  "version": "0.1.0",
   "cases": [
     {
       "id": "em-001",
@@ -194,9 +195,9 @@
     {
       "id": "em-011",
       "profile": "full",
-      "title": "PROBE: does a bullet-prefixed label line end a string value?",
+      "title": "A bullet-prefixed line that binds a DECLARED key ends the previous string value",
       "source": "measured 2026-11-08 while adding the emphasis cases",
-      "ruling": "Recorded, not judged: nobj-ref reads the bullets as sibling fields; the Python core swallows them into the string value.",
+      "ruling": "Adjudicated 2026-11 (owner: pin it). `boundaries` governs lines shaped like an UNDECLARED key; a line that binds a declared key ends the previous value whatever prefix it carries (bullet, emphasis). In `core-0.1` there is no boundaries switch, and the same rule holds by D2/D7.",
       "schema": {
         "type": "object",
         "properties": {
@@ -212,7 +213,11 @@
         }
       },
       "input": "Note: figures below\n*   **Population**: **68 million**\n*   **Year**: 2024",
-      "expected": "DIVERGENCE_PROBE"
+      "expected": {
+        "Note": "figures below",
+        "Population": "68 million",
+        "Year": 2024
+      }
     },
     {
       "id": "em-012",
@@ -330,6 +335,138 @@
       },
       "input": "**bold** text",
       "expected": {}
+    },
+    {
+      "id": "em-101",
+      "profile": "core-0.1",
+      "title": "core: a bullet-prefixed declared key still ends the value; emphasis bytes stay",
+      "source": "conformance/ISSUES.md I-21",
+      "ruling": "D2/D7 + I-21 plan A: the label grammar is tier-independent; core keeps the value bytes (`**68 million**`) exactly.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Note": {
+            "type": "string"
+          },
+          "Population": {
+            "type": "string"
+          },
+          "Year": {
+            "type": "integer"
+          }
+        }
+      },
+      "input": "Note: figures below\n*   **Population**: **68 million**\n*   **Year**: 2024",
+      "expected": {
+        "Note": "figures below",
+        "Population": "**68 million**",
+        "Year": 2024
+      }
+    },
+    {
+      "id": "em-102",
+      "profile": "full",
+      "title": "full, declared-only: an UNDECLARED bullet label line is value text",
+      "source": "measured while adjudicating em-011",
+      "ruling": "`boundaries: 'declared-only'` (the full default): only a declared key ends a string value, so this line is content - including its bullet bytes.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Note": {
+            "type": "string"
+          },
+          "Population": {
+            "type": "string"
+          },
+          "Year": {
+            "type": "integer"
+          }
+        }
+      },
+      "input": "Note: figures below\n*   **Members**: x\n*   **Year**: 2024",
+      "expected": {
+        "Note": "figures below\n*   **Members**: x",
+        "Year": 2024
+      }
+    },
+    {
+      "id": "em-103",
+      "profile": "full",
+      "options": {
+        "boundaries": "any-field-line"
+      },
+      "title": "full, any-field-line: the same UNDECLARED bullet label line becomes a field",
+      "source": "measured while adjudicating em-011",
+      "ruling": "The other switch value: a line shaped like a field ends the value and is kept as an undeclared key (D2).",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Note": {
+            "type": "string"
+          },
+          "Population": {
+            "type": "string"
+          },
+          "Year": {
+            "type": "integer"
+          }
+        }
+      },
+      "input": "Note: figures below\n*   **Members**: x\n*   **Year**: 2024",
+      "expected": {
+        "Note": "figures below",
+        "Members": "x",
+        "Year": 2024
+      }
+    },
+    {
+      "id": "em-104",
+      "profile": "core-0.1",
+      "title": "core: an UNDECLARED bullet label line is value text (no boundaries switch)",
+      "source": "measured while adjudicating em-011",
+      "ruling": "core-0.1 has no `boundaries`: only declared keys bind, so this line is continuation text - and core keeps its bytes (D9).",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Note": {
+            "type": "string"
+          },
+          "Population": {
+            "type": "string"
+          },
+          "Year": {
+            "type": "integer"
+          }
+        }
+      },
+      "input": "Note: figures below\n*   **Members**: x\n*   **Year**: 2024",
+      "expected": {
+        "Note": "figures below\n*   **Members**: x",
+        "Year": 2024
+      }
+    },
+    {
+      "id": "em-105",
+      "profile": "core-0.1",
+      "title": "D9: continuation lines keep their markdown list marker; indentation is not content",
+      "source": "measured 2026-11 while checking the two cores against each other",
+      "ruling": "D9: list markers (`- `, `* `) are array syntax and only mean that inside an array context. On a string continuation line they are content and must survive byte-for-byte; the leading indentation is structure, not content, and is not kept.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Note": {
+            "type": "string"
+          },
+          "Year": {
+            "type": "integer"
+          }
+        }
+      },
+      "input": "Note: a\n  *   x\nYear: 1",
+      "expected": {
+        "Note": "a\n*   x",
+        "Year": 1
+      }
     }
   ]
 }

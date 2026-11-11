@@ -771,3 +771,34 @@ runner 漏报用例即报错、交叉分歧只按交集计、输出无时间戳�
 
 顺带（同一动机）：`test/nobj-roundtrip.test.ts` 改用 `conformance/corpus.ts`，
 删掉第三份 `x-sep` 复活逻辑复制。
+
+## I-29（已修复）三条探针结案，外加两处"比较语义"分歧；语料本身开始被检查
+
+**探针裁决**（详见 `OPEN-QUESTIONS.md` 的 D9 与"三条原探针的裁决"）：`kn-probe-i12-017` → `kn-i12-017`
+钉 JSON 优先（并补 `kn-i12-019` 反向用例：`pseudoJson: 'off'` 时同一行什么都不绑定）；
+`kn-probe-skip-018` → `kn-skip-018` 钉"显式声明优先"，并补 `kn-skip-020` 钉 **skip ≠ drop**
+（未声明的 `$source` 被 skip 时 `expectedDiagnostics: []`）；`em-011` 钉"声明键结束前值，前缀无关"。
+
+**新分歧（D9）**：`em-104`/`em-105` 一加出来就炸——`Note: a` 后跟 `  *   x`，
+JS 得 `"a\n*   x"`，py 得 `"a\nx"`（py 的 `Line` 无条件剥行首 `-`/`*`）。裁决：列表标记只在数组上下文是语法，
+字符串续行字节原样；缩进是结构不是内容。py 修 `parse_scalar_block` / 标量续行（用 `l.text` 不用 `l.content`）。
+这是本轮**唯一**需要改实现的裁决，其余三条 `nobj-ref` 实测即裁决。
+
+**runner 的比较语义不一致**（同一类"静默"问题，I-27/I-28 的第四例）：
+`conformance.test.ts` 里 vitest 用 `toEqual(c.expected)`（**对象键序无关**），
+写 results 时却用 `JSON.stringify(actual) === JSON.stringify(expected)`（**键序相关**）。
+`em-103` 实测 `{"Note":…,"Year":…,"Members":"x"}`，语料写 `{"Note":…,"Members":"x","Year":…}`：
+**测试全绿，报告记 1 条分歧**。Python 侧一直是 `sort_keys=True`，所以两边判据根本不同。
+修法：`corpus.ts` 出 `canonical()` / `caseMatches()`（对象键排序、数组保序、字符串只忽略行尾空白），
+vitest 断言与 results 记录**同一个谓词**；`report.test.ts` 钉"键序不是语义"。
+
+**语料开始被检查**（`corpus.ts: validateCorpus()` + `pnpm conformance:validate`，12 条测试）：
+开关名拼错（`keyNamez`）、开关值越界（`emptyValue: 'nul'`）、`options.profile` 与用例档位矛盾、
+没有 `expected` 又不是探针、探针没写 `ruling`、`full` 专属的 `expectedDiagnostics` 出现在 core 用例、
+`skip_implementations` 拼错实现名、id 重复/形状不对、文件头 `suite`/`version` 过期——
+**这些都不会让任何测试失败，只会让断言静默消失**。顺带把 8 个语料文件的头部统一成
+`{"suite":"nobj-conformance","version":"0.1.0"}`（此前 5 个文件写的是 `nobj-conformance/0.1.0`、
+生成文件根本没有 `version`），`extract-examples.ts` 改为从 `corpus.ts` 取常量。
+
+覆盖变化：语料 147 → **154**，判定 144 → **154**（未决探针 **3 → 0**）；
+`nobj-ref` 154/154，`nobj-py` 78/78，交叉集 78（判定用例的 **51%**），分歧 **0**。

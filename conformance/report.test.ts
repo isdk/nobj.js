@@ -13,7 +13,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { SUITE, corpusSha, isGraded, loadCases } from './corpus'
+import { SUITE, caseMatches, canonical, corpusSha, isGraded, loadCases } from './corpus'
 import { type Run, currentStamps, runReport } from './report'
 
 const corpus = loadCases()
@@ -187,5 +187,20 @@ describe('conformance report: output', () => {
   it("the Python runner's fingerprint must be computed the same way as ours (cross-language)", () => {
     const py = JSON.parse(readFileSync(join(import.meta.dirname!, 'results-nobj-py.json'), 'utf-8')) as Run
     expect(py.stamps?.corpus, 're-run pnpm conformance:py').toBe(corpusSha())
+  })
+})
+
+describe('what "matches" means', () => {
+  it('object key order is not semantics', () => {
+    // The JS runner used to compare JSON.stringify verbatim while the Python runner sorted keys,
+    // so one implementation could fail on ordering alone.
+    expect(canonical({ b: 1, a: { d: [2, { q: 1, p: 2 }] } })).toBe(canonical({ a: { d: [2, { p: 2, q: 1 }] }, b: 1 }))
+    expect(caseMatches({ Note: 'x', Year: 1 }, { Year: 1, Note: 'x' })).toBe(true)
+    expect(caseMatches({ Note: 'x' }, { Note: 'y' })).toBe(false)
+  })
+
+  it('string expectations ignore trailing whitespace but not indentation', () => {
+    expect(caseMatches('A: 1\n', 'A: 1')).toBe(true)
+    expect(caseMatches('A: 1\n  B: 2', 'A: 1\nB: 2')).toBe(false)
   })
 })

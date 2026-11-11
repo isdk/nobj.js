@@ -13,7 +13,7 @@
   ],
   "via": "vitest",
   "stamps": {
-    "corpus": "f1b14079ac929d907a62a5adb041a2de365f57ce5793b643ad4259c400002b17",
+    "corpus": "2ec5826de37e59d0ab51bb53275c30f622549044129aadffc9a55fb019c5f9d2",
     "src": "23c5a3bec747122d7f31b9092992b84a62ca384ae487d40c28a3d606d097b3ca"
   },
   "deps": {
@@ -1836,6 +1836,70 @@
       "match": true
     },
     {
+      "id": "kn-i12-017",
+      "profile": "full",
+      "title": "I-12 adjudicated: a line starting with `{` is read through the JSON channel",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "Capital": "Berlin",
+        "Official language": "Italian"
+      },
+      "actual": {
+        "Capital": "Berlin",
+        "Official language": "Italian"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "kn-skip-018",
+      "profile": "full",
+      "title": "A declared `$source` is a normal property; skipDirectives does not hide it",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "Note": "hello",
+        "Capital": "Berlin",
+        "$source": "contract-1"
+      },
+      "actual": {
+        "Note": "hello",
+        "Capital": "Berlin",
+        "$source": "contract-1"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "kn-i12-019",
+      "profile": "full",
+      "title": "the JSON channel is a switch: with pseudoJson 'off' that same line binds nothing",
+      "kind": "object",
+      "probe": null,
+      "expected": {},
+      "actual": {},
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "kn-skip-020",
+      "profile": "full",
+      "title": "skip is not drop: an UNDECLARED `$source` is skipped without a dropped_key diagnostic",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "Note": "hello",
+        "Capital": "Berlin"
+      },
+      "actual": {
+        "Note": "hello",
+        "Capital": "Berlin"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
       "id": "fl-001",
       "profile": "core-0.1",
       "title": "a multi-word label is a key",
@@ -2133,6 +2197,25 @@
       "match": true
     },
     {
+      "id": "em-011",
+      "profile": "full",
+      "title": "A bullet-prefixed line that binds a DECLARED key ends the previous string value",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "Note": "figures below",
+        "Population": "68 million",
+        "Year": 2024
+      },
+      "actual": {
+        "Note": "figures below",
+        "Population": "68 million",
+        "Year": 2024
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
       "id": "em-012",
       "profile": "full",
       "title": "a value that is entirely emphasis-wrapped is unwrapped in full",
@@ -2217,6 +2300,95 @@
       "probe": null,
       "expected": {},
       "actual": {},
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "em-101",
+      "profile": "core-0.1",
+      "title": "core: a bullet-prefixed declared key still ends the value; emphasis bytes stay",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "Note": "figures below",
+        "Population": "**68 million**",
+        "Year": 2024
+      },
+      "actual": {
+        "Note": "figures below",
+        "Population": "**68 million**",
+        "Year": 2024
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "em-102",
+      "profile": "full",
+      "title": "full, declared-only: an UNDECLARED bullet label line is value text",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "Note": "figures below\n*   **Members**: x",
+        "Year": 2024
+      },
+      "actual": {
+        "Note": "figures below\n*   **Members**: x",
+        "Year": 2024
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "em-103",
+      "profile": "full",
+      "title": "full, any-field-line: the same UNDECLARED bullet label line becomes a field",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "Note": "figures below",
+        "Members": "x",
+        "Year": 2024
+      },
+      "actual": {
+        "Note": "figures below",
+        "Year": 2024,
+        "Members": "x"
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "em-104",
+      "profile": "core-0.1",
+      "title": "core: an UNDECLARED bullet label line is value text (no boundaries switch)",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "Note": "figures below\n*   **Members**: x",
+        "Year": 2024
+      },
+      "actual": {
+        "Note": "figures below\n*   **Members**: x",
+        "Year": 2024
+      },
+      "diagnostics": [],
+      "match": true
+    },
+    {
+      "id": "em-105",
+      "profile": "core-0.1",
+      "title": "D9: continuation lines keep their markdown list marker; indentation is not content",
+      "kind": "object",
+      "probe": null,
+      "expected": {
+        "Note": "a\n*   x",
+        "Year": 1
+      },
+      "actual": {
+        "Note": "a\n*   x",
+        "Year": 1
+      },
       "diagnostics": [],
       "match": true
     },
@@ -2378,47 +2550,6 @@
       },
       "diagnostics": [],
       "match": true
-    },
-    {
-      "id": "kn-probe-i12-017",
-      "profile": "full",
-      "title": "OPEN I-12: a spaced label inside a JSON-shaped single line",
-      "kind": "object",
-      "probe": null,
-      "expected": "DIVERGENCE_PROBE",
-      "actual": {
-        "Capital": "Berlin",
-        "Official language": "Italian"
-      },
-      "diagnostics": []
-    },
-    {
-      "id": "kn-probe-skip-018",
-      "profile": "full",
-      "title": "OPEN: an explicitly declared `$source` overrides skipDirectives",
-      "kind": "object",
-      "probe": null,
-      "expected": "DIVERGENCE_PROBE",
-      "actual": {
-        "Note": "hello",
-        "Capital": "Berlin",
-        "$source": "contract-1"
-      },
-      "diagnostics": []
-    },
-    {
-      "id": "em-011",
-      "profile": "full",
-      "title": "PROBE: does a bullet-prefixed label line end a string value?",
-      "kind": "object",
-      "probe": null,
-      "expected": "DIVERGENCE_PROBE",
-      "actual": {
-        "Note": "figures below",
-        "Population": "68 million",
-        "Year": 2024
-      },
-      "diagnostics": []
     }
   ]
 }

@@ -31,7 +31,7 @@
     ]
   },
   "stamps": {
-    "corpus": "f1b14079ac929d907a62a5adb041a2de365f57ce5793b643ad4259c400002b17"
+    "corpus": "2ec5826de37e59d0ab51bb53275c30f622549044129aadffc9a55fb019c5f9d2"
   },
   "deps": {},
   "results": [
@@ -997,16 +997,30 @@
       "skipped": "requires profile 'full'"
     },
     {
-      "id": "kn-probe-i12-017",
+      "id": "kn-i12-017",
       "profile": "full",
-      "title": "OPEN I-12: a spaced label inside a JSON-shaped single line",
+      "title": "I-12 adjudicated: a line starting with `{` is read through the JSON channel",
       "probe": null,
       "skipped": "requires profile 'full'"
     },
     {
-      "id": "kn-probe-skip-018",
+      "id": "kn-skip-018",
       "profile": "full",
-      "title": "OPEN: an explicitly declared `$source` overrides skipDirectives",
+      "title": "A declared `$source` is a normal property; skipDirectives does not hide it",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-i12-019",
+      "profile": "full",
+      "title": "the JSON channel is a switch: with pseudoJson 'off' that same line binds nothing",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "kn-skip-020",
+      "profile": "full",
+      "title": "skip is not drop: an UNDECLARED `$source` is skipped without a dropped_key diagnostic",
       "probe": null,
       "skipped": "requires profile 'full'"
     },
@@ -1190,7 +1204,7 @@
     {
       "id": "em-011",
       "profile": "full",
-      "title": "PROBE: does a bullet-prefixed label line end a string value?",
+      "title": "A bullet-prefixed line that binds a DECLARED key ends the previous string value",
       "probe": null,
       "skipped": "requires profile 'full'"
     },
@@ -1245,6 +1259,54 @@
       "title": "emphasis in front of a declared key that is also a bullet is not a key site",
       "probe": null,
       "actual": {},
+      "match": true
+    },
+    {
+      "id": "em-101",
+      "profile": "core-0.1",
+      "title": "core: a bullet-prefixed declared key still ends the value; emphasis bytes stay",
+      "probe": null,
+      "actual": {
+        "Note": "figures below",
+        "Population": "**68 million**",
+        "Year": 2024
+      },
+      "match": true
+    },
+    {
+      "id": "em-102",
+      "profile": "full",
+      "title": "full, declared-only: an UNDECLARED bullet label line is value text",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "em-103",
+      "profile": "full",
+      "title": "full, any-field-line: the same UNDECLARED bullet label line becomes a field",
+      "probe": null,
+      "skipped": "requires profile 'full'"
+    },
+    {
+      "id": "em-104",
+      "profile": "core-0.1",
+      "title": "core: an UNDECLARED bullet label line is value text (no boundaries switch)",
+      "probe": null,
+      "actual": {
+        "Note": "figures below\n*   **Members**: x",
+        "Year": 2024
+      },
+      "match": true
+    },
+    {
+      "id": "em-105",
+      "profile": "core-0.1",
+      "title": "D9: continuation lines keep their markdown list marker; indentation is not content",
+      "probe": null,
+      "actual": {
+        "Note": "a\n*   x",
+        "Year": 1
+      },
       "match": true
     },
     {
