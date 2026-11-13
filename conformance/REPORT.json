@@ -6,21 +6,21 @@
   "probeCases": 1,
   "perImpl": [
     {
-      "impl": "nobj-py",
-      "role": "core",
-      "pass": 78,
-      "fail": 0,
-      "ungraded": 1,
-      "skipped": 76,
-      "entries": 155
-    },
-    {
       "impl": "nobj-ref",
       "role": "reference",
       "pass": 154,
       "fail": 0,
       "ungraded": 1,
       "skipped": 0,
+      "entries": 155
+    },
+    {
+      "impl": "nobj-py",
+      "role": "core",
+      "pass": 78,
+      "fail": 0,
+      "ungraded": 1,
+      "skipped": 76,
       "entries": 155
     }
   ],
@@ -32,7 +32,11 @@
     "ungraded": 1,
     "skipped": 0,
     "entries": 155,
-    "graded": 154
+    "graded": 154,
+    "profiles": [
+      "core-0.1",
+      "full"
+    ]
   },
   "coreProfile": [
     {
@@ -52,8 +56,8 @@
   ],
   "crossImpl": {
     "implementations": [
-      "nobj-py",
-      "nobj-ref"
+      "nobj-ref",
+      "nobj-py"
     ],
     "cases": 78,
     "divergences": []
@@ -224,14 +228,15 @@
       "profile": "core-0.1",
       "title": "is a DECLARED key matched case-insensitively on core-0.1? (probe, not judged)",
       "kind": "open-probe",
+      "expected": "DIVERGENCE_PROBE",
       "impls": [
-        {
-          "impl": "nobj-py",
-          "actual": "{\"country\":\"France\",\"official_language\":\"Italian\"}"
-        },
         {
           "impl": "nobj-ref",
           "actual": "{\"Country\":\"France\",\"official_language\":\"Italian\"}"
+        },
+        {
+          "impl": "nobj-py",
+          "actual": "{\"country\":\"France\",\"official_language\":\"Italian\"}"
         }
       ]
     }

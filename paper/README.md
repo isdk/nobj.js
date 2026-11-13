@@ -15,14 +15,14 @@
 | **C3** 键名最小约束 | 要求模型给出合适的键名，但不要求逐字命中：归一化放在解析器里还是消费方里，各值多少 | `bench/tolerance/`（键名合规 + 逐字/归一化双路召回）· `bench/tolerance/RESULTS.md` |
 
 阶梯的每一档就是 C2/C3 的**操作定义**（"少一点约束"必须可数）：档位开关取自一致性套件的选项域
-`conformance/corpus.ts`，所以"宽容一档"不是修辞。
+`@isdk/nobj-conformance` 的 `src/corpus.ts`（同一份档位定义），所以"宽容一档"不是修辞。
 
 ## 不是论文主张（工程侧，别引）
 
 | 东西 | 作用 | 为什么不进论文 |
 |---|---|---|
 | `conformance/` 语料与套件 | 语义是**可实现的规范**而不是某个文件的偶然行为；回归保险 | 它评的是**实现**，一次也没评模型 |
-| `conformance/py/nobj_core.py`（报告里 `role: core`） | 独立实现：证明 `core-0.1` 的文本能脱离 JS 被实现，并**探测规格的过拟合点**（I-32 就是它照出来的） | 它是规格质量的探针；两边一致不等于格式对模型更好 |
+| `@isdk/nobj-conformance` 的 `py/nobj_core.py`（报告里 `role: core`） | 独立实现：证明 `core-0.1` 的文本能脱离 JS 被实现，并**探测规格的过拟合点**（I-32 就是它照出来的） | 它是规格质量的探针；两边一致不等于格式对模型更好 |
 | 往返性质 `parse(stringify(parse(t))) === parse(t)` | 写侧与读侧形状自洽（`test/nobj-roundtrip.test.ts`） | 格式自洽性，与模型行为无关 |
 | `conformance/REPORT.md` / `REPORT.json` | 工程侧分歧报告（带语料指纹） | 名字里有 "conformance"，容易被误引成论文证据——引之前先看它评的是谁 |
 

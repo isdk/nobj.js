@@ -22,7 +22,7 @@
 | L7 | + 外部通用 JSON 修复工具（吃原始字节） | 括号：不属于格式主张 |
 
 `ladder.test.mts` 钉住四件事：每档**恰好**加一条宽容度；用到的开关都在一致性套件的选项域里
-（`conformance/corpus.ts` 的 `OPTION_DOMAINS`）；标 `production` 的那一档解析结果与 `profile:'full'`
+（`@isdk/nobj-conformance` 的 `src/corpus.ts` 里的 `OPTION_DOMAINS`）；标 `production` 的那一档解析结果与 `profile:'full'`
 逐字节一致（阶梯的上端必须就是发布的解析器）；每一档在测试样例上**至少多救回一个 gold 字段**
 ——救不回任何事的档不是刻度，是装饰。
 

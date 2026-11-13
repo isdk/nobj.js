@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { NObjParseNext, stringifyNObj } from '../src'
-import { caseOptions, isGraded, isProbe, loadCases, revive } from '../conformance/corpus'
+import { caseOptions, isGraded, isProbe, loadCases, revive } from '@isdk/nobj-conformance'
 
 const cases = loadCases()
 

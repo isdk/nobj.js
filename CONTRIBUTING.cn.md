@@ -2,9 +2,9 @@
 
 ## 一致性优先
 
-- 任何实现改动都必须让 `pnpm run conformance` 通过（`conformance/README.md`）。
-- **不得修改语料去迁就实现**。规范级示例在 `examples/nobj/`，语料 `conformance/cases/20-doc-examples.json` 是生成物。
-- 规范语义变化 = 先改 `examples/nobj/` 与规范文档，再改实现。
+- 任何实现改动都必须让 `pnpm run conformance` 通过（本仓库 `conformance/README.md`；判据与语料在 `@isdk/nobj-conformance`）。
+- **不得修改语料去迁就实现**。规范级示例在 `@isdk/nobj-conformance` 的 `examples/nobj/`，语料 `cases/20-doc-examples.json` 是生成物。
+- 规范语义变化 = 先改 `@isdk/nobj-conformance` 的 `examples/nobj/` 与规范文档，再改实现。
 
 ## 排版与静态检查
 
@@ -18,7 +18,7 @@
 - `printWidth: 110` 与兄弟包的 80 不同：prettier 在这里唯一会折行的是 md 围栏里的 TS 片段，它们应与
   `src/` 的实际排版一致（~110）。改成 80 会让 README / guides 里的示例跟真实代码长得不一样。
 - **不交给 prettier 的东西**：`examples/`（`extract-examples.ts` 的输入，围栏里的 JSON 会被压成一行 →
-  等于改判据本身）、`conformance/cases/`（手排判据，缩进各文件不一，重排会淹没“改了哪条”）、
+  等于改判据本身）、`@isdk/nobj-conformance` 的 `cases/`（手排判据，缩进各文件不一，重排会淹没“改了哪条”）、
   `conformance/REPORT.*`（生成物）与 `conformance/.out/`（运行日志，已被 git 忽略，见 I-31）、`bench/**/out/`（基准原始证据）。
 - **lint 现在真读 TS**：`eslint.config.mjs` 用 `@antfu/eslint-config`，src / test / conformance / bench
   下的 72 个 TS 文件都在射程内（旧配置没有 TS parser，对它们是假绿）。层的选择跟 mailbox 一致：

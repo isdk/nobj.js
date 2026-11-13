@@ -10,12 +10,27 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { OUT_DIR, SUITE, caseMatches, caseOptions, currentStamps, implDeps, isGraded, loadCases, revive, type Case } from './corpus'
-import type { Result, Run } from './report'
+import {
+  SUITE,
+  type Case,
+  type Result,
+  type Run,
+  caseMatches,
+  caseOptions,
+  isGraded,
+  loadCases,
+  revive,
+} from '@isdk/nobj-conformance'
+import { currentStamps, implDeps } from './stamps'
 import { NObjParseNext, stringifyNObj } from '../src'
 
-/** Run logs live here: regenerable, therefore not version-controlled. */
-export { OUT_DIR }
+/**
+ * Run logs live in *this* package: the envelope describes the implementation this repository runs,
+ * and it is regenerable, therefore not version-controlled (I-31). The suite package keeps its own
+ * `.out/` for the core-profile implementation it runs.
+ */
+const HERE = typeof __dirname !== 'undefined' ? __dirname : import.meta.dirname!
+export const OUT_DIR = join(HERE, '.out')
 
 export type Row = Result & { diagnostics?: unknown[] }
 

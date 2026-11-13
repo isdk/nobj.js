@@ -8,44 +8,100 @@
  * A stale number in a doc is worse than no number: it is the reason a reader stops trusting the
  * report. So the docs are checked, not re-proofread:
  *
- *   1. a documented command must exist in package.json,
- *   2. a documented path must exist on disk,
+ *   1. a documented command must exist — in this package, or in the suite package when the doc
+ *      writes the `--filter @isdk/nobj-conformance` form,
+ *   2. a documented path must exist, resolved across the package split (the corpus, the rulings
+ *      ledger and the second implementation moved to `@isdk/nobj-conformance`),
  *   3. the READMEs carry no hand-copied conformance counts — they point at the generated report,
- *   4. the ledgers (ISSUES / OPEN-QUESTIONS) may keep numbers, but only stamped as a time slice,
- *   5. `pnpm conformance:stats` and the committed report agree with each other.
+ *   4. the ledger (ISSUES) may keep numbers, but only stamped as a time slice,
+ *   5. `pnpm conformance:stats` and the committed report agree with each other,
+ *   6. the paper's claims are stated as C1/C2/C3 and no engineering artifact is sold as their
+ *      evidence,
+ *   7. after the split: an instructional doc that points at criteria must name the package that
+ *      owns them, so nobody edits a deleted copy.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { PKG_ROOT } from './corpus'
-import { corpusStats } from './stats'
+import { PKG_ROOT as SUITE_ROOT, corpusStats } from '@isdk/nobj-conformance'
+import { PKG } from './stamps'
 
 const DOCS = [
   'README.md',
   'README.cn.md',
   'CONTRIBUTING.cn.md',
   'paper/README.md',
-  'examples/nobj/README.md',
   'bench/tolerance/README.md',
   'conformance/README.md',
-  'conformance/OPEN-QUESTIONS.md',
   'conformance/ISSUES.md'
 ]
 
-const LEDGERS = ['conformance/ISSUES.md', 'conformance/OPEN-QUESTIONS.md']
+const LEDGERS = ['conformance/ISSUES.md']
 // Instructions must resolve; records may name things that are gone — that is what a ledger is for.
 // A ledger entry is only allowed to mention a dead command/path when the same line says so.
-const DEAD = /不存在|尚未|已删|删掉|删除|曾经|当时|之前|已废弃|失效|解析不到|已改名|历史|dead/
+const DEAD = /不存在|尚未|已删|删掉|删除|曾经|当时|之前|已废弃|失效|解析不到|已改名|历史|拆|moved/
 const READMES = ['README.md', 'README.cn.md']
 
-const read = (file: string) => readFileSync(join(PKG_ROOT, file), 'utf-8')
+/**
+ * What moved to `@isdk/nobj-conformance` and where it went. References in prose stay written the way
+ * they were written — they still point at real files, the files just live in the criteria package
+ * now (the ledger records history; rewriting it would destroy the history).
+ */
+const MOVED: Array<[string, string]> = [
+  ['conformance/cases/', 'cases/'],
+  ['conformance/py/', 'py/'],
+  ['conformance/corpus.ts', 'src/corpus.ts'],
+  ['conformance/report.ts', 'src/report.ts'],
+  ['conformance/stats.ts', 'src/stats.ts'],
+  ['conformance/validate.ts', 'src/validate.ts'],
+  ['conformance/extract-examples.ts', 'src/extract-examples.ts'],
+  ['conformance/run-py.ts', 'src/run-py.ts'],
+  ['conformance/second-impl.test.ts', 'test/second-impl.test.ts'],
+  ['conformance/validate.test.ts', 'test/validate.test.ts'],
+  ['conformance/OPEN-QUESTIONS.md', 'OPEN-QUESTIONS.md'],
+  ['examples/', 'examples/'],
+  // bare `cases/…` and `py/…` are how the criteria package writes its own paths
+  ['cases/', 'cases/'],
+  ['py/', 'py/'],
+  // the criteria package writes about itself with root-relative paths; prose here copies that form
+  ['src/corpus.ts', 'src/corpus.ts'],
+  ['src/report.ts', 'src/report.ts'],
+  ['src/stats.ts', 'src/stats.ts'],
+  ['src/validate.ts', 'src/validate.ts'],
+  ['src/run-py.ts', 'src/run-py.ts'],
+  ['src/extract-examples.ts', 'src/extract-examples.ts'],
+  ['src/index.ts', 'src/index.ts'],
+  ['test/second-impl.test.ts', 'test/second-impl.test.ts'],
+  ['test/validate.test.ts', 'test/validate.test.ts'],
+  ['test/docs.test.ts', 'test/docs.test.ts'],
+  ['test/report.test.ts', 'test/report.test.ts'],
+  ['OPEN-QUESTIONS.md', 'OPEN-QUESTIONS.md'],
+]
+
+/** Resolve a documented path against this repository, then against the criteria package. */
+function pathExists(doc: string, p: string): boolean {
+  const base = dirname(join(PKG, doc))
+  const candidates = [p, join(base, p), resolve(PKG, '..', p), resolve(PKG, '..', '..', p)]
+  for (const [from, to] of MOVED) if (p.startsWith(from)) candidates.push(join(SUITE_ROOT, to + p.slice(from.length)))
+  return candidates.some(existsSync)
+}
+
+/** Does this documented path belong to the criteria package rather than to this repository? */
+function movedOut(p: string): boolean {
+  return MOVED.some(([from]) => p.startsWith(from)) && !existsSync(join(PKG, p))
+}
+
+const read = (file: string) => readFileSync(join(PKG, file), 'utf-8')
 const scripts = Object.keys((JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts)
+const suiteScripts = Object.keys(
+  (JSON.parse(readFileSync(join(SUITE_ROOT, 'package.json'), 'utf-8')) as { scripts: Record<string, string> }).scripts
+)
 
 /** pnpm's own subcommands and node tooling — not this package's scripts */
 const PNPM_BUILTIN = new Set([
   'add', 'dlx', 'exec', 'i', 'install', 'link', 'list', 'pack', 'patch', 'prune', 'remove', 'rebuild',
   'run', 'test', 'uninstall', 'unlink', 'up', 'update', 'why', 'workspace', 'workspaces', 'tsx', 'vitest',
-  'eslint', 'prettier', 'tsc', 'commit-and-tag-version', 'clean'
+  'eslint', 'prettier', 'tsc', 'python3', 'commit-and-tag-version', 'clean'
 ])
 
 describe('documented commands', () => {
@@ -53,8 +109,12 @@ describe('documented commands', () => {
     const dead: string[] = []
     for (const doc of DOCS) {
       for (const line of read(doc).split('\n')) {
-        for (const m of line.matchAll(/\bpnpm\s+(?:--\S+\s+)*(?:run\s+)?([a-z][a-z0-9:_-]*)/g)) {
-          const name = m[1]
+        for (const m of line.matchAll(/\bpnpm\s+(?:(--filter\s+\S+)\s+|-\S+\s+)*(?:run\s+)?([a-z][a-z0-9:_-]*)/g)) {
+          // A command qualified with `--filter <pkg>` belongs to another package: the dedicated test
+          // below checks it against that package's scripts. Checking it here would reject every
+          // correct cross-package instruction.
+          if (m[1] && !m[1].includes('@isdk/nobj ')) continue
+          const name = m[2]
           if (PNPM_BUILTIN.has(name) || scripts.includes(name)) continue
           if (LEDGERS.includes(doc) && DEAD.test(line)) continue
           dead.push(`${doc}: pnpm ${name}`)
@@ -64,6 +124,15 @@ describe('documented commands', () => {
     expect(dead).toEqual([])
   })
 
+  it('a documented `--filter @isdk/nobj-conformance <script>` exists over there', () => {
+    const missing: string[] = []
+    for (const doc of DOCS) {
+      for (const m of read(doc).matchAll(/--filter\s+@isdk\/nobj-conformance\s+(?:run\s+)?([a-z][a-z0-9:_-]*)/g))
+        if (!suiteScripts.includes(m[1])) missing.push(`${doc}: ${m[1]}`)
+    }
+    expect(missing).toEqual([])
+  })
+
   it('the documented entry point is the one that runs everything', () => {
     // the README must show a command that actually ends in a report, otherwise readers run
     // `conformance:ref` and think they saw the cross-implementation result
@@ -71,24 +140,36 @@ describe('documented commands', () => {
   })
 })
 
-const PATH_REF = /`((?:\.{1,2}\/|src\/|conformance\/|examples\/|bench\/|packages\/|programable-prompt-engine\/|docs\/|wiki\/|paper\/|test\/)[A-Za-z0-9_.\/-]*\.(?:md|ts|py|json|mjs|cjs))`/g
+const PATH_REF = /`((?:\.{1,2}\/|src\/|conformance\/|cases\/|examples\/|py\/|bench\/|packages\/|programable-prompt-engine\/|docs\/|wiki\/|paper\/|test\/)[A-Za-z0-9_.\/-]*\.(?:md|ts|py|json|mjs|cjs|mts))`/g
 
 describe('documented paths', () => {
-  it('resolve to a file that exists', () => {
+  it('resolve to a file that exists (here, or in the criteria package)', () => {
     const missing: string[] = []
     for (const doc of DOCS) {
-      const base = dirname(join(PKG_ROOT, doc))
       for (const line of read(doc).split('\n')) {
         for (const m of line.matchAll(PATH_REF)) {
           const p = m[1]
-          const ok = [p, join(base, p), resolve(PKG_ROOT, '..', p), resolve(PKG_ROOT, '..', '..', p)].some(existsSync)
-          // A path that is explicitly described as absent is a statement, not a broken reference —
-          // that holds for planned files in an instructional doc just as it does in a ledger.
-          if (!ok && !DEAD.test(line)) missing.push(`${doc}: ${p}`)
+          if (!pathExists(doc, p) && !DEAD.test(line)) missing.push(`${doc}: ${p}`)
         }
       }
     }
     expect(missing).toEqual([])
+  })
+
+  it('an instructional doc never points at criteria as if they were still in this repo', () => {
+    // The split's failure mode is a reader editing a copy: the corpus, the rulings and the second
+    // implementation are gone from this repository. A doc may name their old paths only when the same
+    // line says which package owns them now.
+    const bad: string[] = []
+    for (const doc of DOCS.filter(d => !LEDGERS.includes(d))) {
+      for (const line of read(doc).split('\n')) {
+        for (const m of line.matchAll(PATH_REF)) {
+          if (!movedOut(m[1])) continue
+          if (!/@isdk\/nobj-conformance/.test(line)) bad.push(`${doc}: ${m[1]}`)
+        }
+      }
+    }
+    expect(bad).toEqual([])
   })
 })
 
@@ -99,8 +180,8 @@ describe('the docs do not copy conformance numbers', () => {
   const COUNT = /(\d{2,4})\s*(cases|条用例|条|probes?\b|探针|graded|判定|passed|files\b|touch CJK|含 CJK)/
   const CONFORM = /conformance|一致性|round-?trip|往返|REPORT\.md|core-0\.1|语料/i
 
-  // the ledgers are the exception: stating measured numbers is their job, and the rule that keeps
-  // them honest is the per-entry date stamp (checked below)
+  // the ledger is the exception: stating measured numbers is its job, and the rule that keeps it
+  // honest is the per-entry date stamp (checked below)
   it.each(DOCS.filter(d => !LEDGERS.includes(d)))('%s states none of them', doc => {
     const offenders = read(doc)
       .split('\n')
@@ -113,10 +194,14 @@ describe('the docs do not copy conformance numbers', () => {
     expect(read(doc)).toContain('conformance/REPORT.md')
     expect(read(doc)).toContain('conformance:stats')
   })
+
+  it.each([...READMES, 'conformance/README.md', 'CONTRIBUTING.cn.md'])('%s names the package that owns the criteria', doc => {
+    expect(read(doc)).toContain('@isdk/nobj-conformance')
+  })
 })
 
-describe('the ledgers stamp the numbers they keep', () => {
-  // History must not be rewritten, but it must not read like the present either. The ledgers state
+describe('the ledger stamps the numbers it keeps', () => {
+  // History must not be rewritten, but it must not read like the present either. The ledger states
   // measured numbers on purpose (that is what an evidence log is), so the settlement is per entry:
   // the heading says when it was written, and everything under it is that time slice.
   const SCALE = /\u8bed\u6599 \d+|\d+ (?:passed|\u6761|cases\b|files\b)|\d+ files \/ \d+|\u2192\s*\d+ \u6761|\u5224\u5b9a \d+|\d+ \u5224\u5b9a/
@@ -159,8 +244,8 @@ describe('stats and the committed report agree', () => {
   })
 
   it('per-file counts add up to the corpus', () => {
-    expect(s.perFile.reduce((a, f) => a + f.cases, 0)).toBe(s.cases)
-    expect(s.probes).toBe(s.perFile.reduce((a, f) => a + f.probes, 0))
+    expect(s.perFile.reduce((a: number, f: { cases: number }) => a + f.cases, 0)).toBe(s.cases)
+    expect(s.probes).toBe(s.perFile.reduce((a: number, f: { probes: number }) => a + f.probes, 0))
   })
 })
 
@@ -189,7 +274,7 @@ describe('what the paper claims', () => {
     expect(claimLines[0]).toContain('bench/model-read')
     expect(claimLines[1]).toContain('bench/tolerance')
     expect(claimLines[2]).toContain('bench/tolerance')
-    for (const p of [...text.matchAll(/`((?:bench|conformance|examples)\/[^`\s，、]+)`/g)].map(m => m[1]))
-      expect(existsSync(join(PKG_ROOT, p)), `paper/README.md cites ${p}, which does not exist`).toBe(true)
+    for (const p of [...text.matchAll(/`((?:bench|conformance|examples|cases|py)\/[^`\s，、]+)`/g)].map(m => m[1]))
+      expect(pathExists('paper/README.md', p), `paper/README.md cites ${p}, which does not exist`).toBe(true)
   })
 })

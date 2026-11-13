@@ -11,10 +11,19 @@
  * the pure core with fixtures, so a stale results file is reproduced without touching disk.
  */
 import { describe, expect, it } from 'vitest'
-import { SUITE, caseMatches, canonical, corpusSha, isGraded, loadCases } from './corpus'
-import { type Run, currentStamps, runReport } from './report'
+import {
+  SUITE,
+  type Run,
+  canonical,
+  caseMatches,
+  corpusSha,
+  isGraded,
+  loadCases,
+  pyEnvelope,
+  runReport,
+} from '@isdk/nobj-conformance'
+import { currentStamps } from './stamps'
 import { refEnvelope } from './run-ref'
-import { pyEnvelope } from './run-py'
 
 const corpus = loadCases()
 const stamps = currentStamps()

@@ -20,7 +20,7 @@
  * cost, the last is what handing the text to a general repair tool would cost. Neither is part of
  * the NObj claim, so they are scored but never quoted as "NObj parses X%".
  */
-import { OPTION_DOMAINS } from '../../conformance/corpus.ts'
+import { OPTION_DOMAINS } from '@isdk/nobj-conformance'
 import { resolveOptions, type NObjOptions } from '../../src/options.ts'
 import { flattenKeys, type LeafMap, type Reader } from '../model-write/readers.mts'
 

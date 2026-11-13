@@ -1,7 +1,7 @@
 {
   "name": "@isdk/nobj",
   "version": "0.1.0",
-  "description": "NObj — read, adjust and write JSON values written as text, guided by a JSON Schema (the schema is a parameter, not the content).",
+  "description": "NObj \u2014 read, adjust and write JSON values written as text, guided by a JSON Schema (the schema is a parameter, not the content).",
   "license": "Apache-2.0",
   "author": "Riceball LEE <snowyu.lee@gmail.com>",
   "homepage": "https://github.com/isdk/nobj.js",
@@ -33,18 +33,22 @@
     "lint:fix": "pnpm run lint --fix",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
-    "examples:check": "tsx conformance/extract-examples.ts --check",
-    "examples": "tsx conformance/extract-examples.ts",
+    "examples:check": "pnpm --filter @isdk/nobj-conformance examples:check",
+    "examples": "pnpm --filter @isdk/nobj-conformance examples",
     "conformance:ref": "vitest run conformance/conformance.test.ts",
-    "conformance:all": "vitest run conformance/conformance.test.ts && python3 conformance/py/nobj_core.py && tsx conformance/report.ts",
-    "conformance:py": "python3 conformance/py/nobj_core.py",
-    "conformance:report": "tsx conformance/report.ts",
-    "conformance:validate": "tsx conformance/validate.ts",
-    "conformance:stats": "tsx conformance/stats.ts",
+    "conformance:all": "vitest run conformance/conformance.test.ts && pnpm run conformance:py && pnpm run conformance:report",
+    "conformance:py": "pnpm --filter @isdk/nobj-conformance py",
+    "preconformance:report": "pnpm --filter @isdk/nobj-conformance build",
+    "conformance:report": "tsx conformance/report-cli.ts",
+    "conformance:validate": "pnpm --filter @isdk/nobj-conformance validate",
+    "conformance:stats": "pnpm --filter @isdk/nobj-conformance stats",
     "bench:tolerance": "tsx bench/tolerance/collect.mts",
     "bench:tolerance:report": "tsx bench/tolerance/report.mts",
     "conformance": "pnpm run examples:check && pnpm run conformance:ref && pnpm run conformance:py && pnpm run conformance:report",
-    "release": "pnpm run clean && pnpm run build && git add -f docs && git ci -m 'docs: update API docs' && pnpm dlx commit-and-tag-version -s"
+    "release": "pnpm run clean && pnpm run build && git add -f docs && git ci -m 'docs: update API docs' && pnpm dlx commit-and-tag-version -s",
+    "conformance:suite": "pnpm --filter @isdk/nobj-conformance test",
+    "pretypecheck": "pnpm --filter @isdk/nobj-conformance build",
+    "pretest": "pnpm --filter @isdk/nobj-conformance build"
   },
   "dependencies": {
     "@isdk/ai-tool": "workspace:^",
@@ -69,14 +73,14 @@
     "typescript": "~5.7.3",
     "vite": "^7.3.1",
     "vite-tsconfig-paths": "^6.0.4",
-    "vitest": "^4.0.17"
+    "vitest": "^4.0.17",
+    "@isdk/nobj-conformance": "workspace:^"
   },
   "files": [
     "docs",
     "guides",
     "dist",
-    "LICENSE",
-    "conformance/README.md"
+    "LICENSE"
   ],
   "keywords": [
     "nobj",

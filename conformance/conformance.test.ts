@@ -13,7 +13,7 @@
  * can refuse to merge one that predates a corpus or source change.
  */
 import { afterAll, describe, expect, it } from 'vitest'
-import { caseMatches, isGraded, isProbe, loadCases } from './corpus'
+import { caseMatches, isGraded, isProbe, loadCases } from '@isdk/nobj-conformance'
 import { refEnvelopeOf, refLabel, refRow, runRefCase, writeEnvelope, type Row } from './run-ref'
 
 const cases = loadCases()

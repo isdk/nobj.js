@@ -20,8 +20,8 @@ This package deliberately does **not** textualize a JSON Schema (schemas are not
 
 License: **Apache-2.0** (`LICENSE`); every source file carries `SPDX-License-Identifier: Apache-2.0`.
 
-> **Status: this package holds the only maintained implementation.** The reader (`NObjParseNext`), the adjustment layer (`adjustNObjValue`) and the writer (`stringifyNObj`) all live here; `@isdk/ai-tool-agent` now depends on this package (`structured-text-format.ts` imports `NObjParseNext` from `@isdk/nobj`) and its 892-line copy has been deleted, leaving a one-line re-export at the old path. The second implementation (`conformance/py/nobj_core.py`) **follows the rulings, not the JavaScript code**: it stays independent, and a change to it must cite a ruling (D1–D9 / an ISSUES entry), never "the JS does it this way" — `conformance/second-impl.test.ts` keeps it passing every graded `core-0.1` case.
-> Conformance: the JS reference and the independently written `nobj-py` agree on **every graded case — 0 divergences**. Counts (cases, profiles, probes, coverage of the cross-implementation intersection) live in the generated `conformance/REPORT.md` / `REPORT.json`; run `pnpm run conformance:all` to regenerate and `pnpm run conformance:stats` for the corpus distribution. Open rulings and measured defects are logged in `conformance/OPEN-QUESTIONS.md` and `conformance/ISSUES.md`.
+> **Status: this package holds the only maintained implementation.** The reader (`NObjParseNext`), the adjustment layer (`adjustNObjValue`) and the writer (`stringifyNObj`) all live here; `@isdk/ai-tool-agent` now depends on this package (`structured-text-format.ts` imports `NObjParseNext` from `@isdk/nobj`) and its 892-line copy has been deleted, leaving a one-line re-export at the old path. The second implementation (`py/nobj_core.py` in `@isdk/nobj-conformance`) **follows the rulings, not the JavaScript code**: it stays independent, and a change to it must cite a ruling (D1–D9 / an ISSUES entry), never "the JS does it this way" — that package's `test/second-impl.test.ts` keeps it passing every graded `core-0.1` case.
+> Conformance: the JS reference and the independently written `nobj-py` agree on **every graded case — 0 divergences**. Counts (cases, profiles, probes, coverage of the cross-implementation intersection) live in the generated `conformance/REPORT.md` / `REPORT.json`; run `pnpm run conformance:all` to regenerate and `pnpm run conformance:stats` for the corpus distribution. Open rulings are logged in `OPEN-QUESTIONS.md` of `@isdk/nobj-conformance` (the criteria live there); measured defects in this repository's `conformance/ISSUES.md`.
 > Migration plan: `packages/ai-tool-agent/nobj-extract-plan.cn.md`. **Not published to npm yet** (publishing is a public disclosure and must follow the first patent filing).
 
 ## Conformance profiles
@@ -105,7 +105,7 @@ There is also `fillMissing` (default `false`, but `true` inside `stringifyNObj`:
 
 Passing `undefined` or `{}` as `schema` is the "infer it from the text" loose mode: the two are the **same shape** (D5), and inference only happens on `full`, all-or-nothing and ordered — object if every line carries a key, else array if every line carries a list marker, else the text stays a string. On `core-0.1` neither shape infers anything. The word lists that `full` guesses with are exported constants (`CORE_TRUE_WORDS`, `FULL_EXTRA_*_WORDS`) so a third-party implementer can see exactly what `core` does not ask them to implement.
 
-Adjudicated semantics: `conformance/OPEN-QUESTIONS.md`.
+Adjudicated semantics: `OPEN-QUESTIONS.md` of `@isdk/nobj-conformance`.
 
 ## Running conformance
 
@@ -119,14 +119,14 @@ pnpm run conformance:validate # is the corpus itself well-formed (typo'd options
 
 | What | Where |
 |---|---|
-| Normative example files (human + machine) | `examples/nobj/` |
-| Corpus (case files; `20-doc-examples.json` alone is generated from `examples/nobj/` — `pnpm run examples:check`) | `conformance/cases/` |
+| Normative example files (human + machine) | `examples/nobj/` in `@isdk/nobj-conformance` |
+| Corpus (case files; `20-doc-examples.json` alone is generated from its `examples/nobj/` — `pnpm run examples:check`) | `cases/` in `@isdk/nobj-conformance` |
 | Reference implementation runner | `conformance/conformance.test.ts` (vitest; loads the heavy dependency chain that plain tsx cannot) |
-| Second, independently written implementation (core only) | `conformance/py/nobj_core.py` |
+| Second, independently written implementation (core only) | `py/nobj_core.py` in `@isdk/nobj-conformance` |
 | Divergence report (the only place conformance counts are written) | `conformance/REPORT.md` |
-| Corpus distribution / definitions | `pnpm run conformance:stats` (`conformance/stats.ts`) |
+| Corpus distribution / definitions | `pnpm run conformance:stats` (`src/stats.ts` in `@isdk/nobj-conformance`) |
 | Implementation notes (recursive descent, anchor slicing) | `guides/nobj-parse.cn.md` |
-| Adjudications and defect ledger (each entry states what it measured, time-stamped) | `conformance/OPEN-QUESTIONS.md`, `conformance/ISSUES.md` |
+| Adjudication ledger (in the criteria package) and defect ledger (here), each entry time-stamped | `OPEN-QUESTIONS.md` in `@isdk/nobj-conformance`, `conformance/ISSUES.md` |
 
 ## Benchmarks (two directions, both judge-free)
 

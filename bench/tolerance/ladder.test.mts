@@ -12,7 +12,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import { LADDER, nobjRungs, rungIssues, parseAt } from './ladder.mts'
-import { OPTION_DOMAINS } from '../../conformance/corpus.ts'
+import { OPTION_DOMAINS } from '@isdk/nobj-conformance'
 import { keyNorm, litEq } from '../model-write/field-score.mts'
 import { NObjParseNext } from '../../src/nobj-parse.ts'
 import { flattenKeys, type LeafMap } from '../model-write/readers.mts'

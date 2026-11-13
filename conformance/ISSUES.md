@@ -952,3 +952,88 @@ I-32 这种洞的唯一发现渠道。
 **顺带澄清**（免得有人去"修副本"）：`docs/README.md` 里的旧数字（当时写 147 条 / 3 探针 / "frozen on purpose"）
 不是手抄漂移——`docs/` 由 `pnpm doc:md`（typedoc）生成，`.gitignore` 忽略，`release` 脚本 `clean` 后重建。
 仓库里没有这份副本，闸门也不扫它。
+
+## I-35（已修复）判据和被判的实现同仓：第三方要读判据，就得先拿到一个实现（截至 2026-11-13，418dd17）
+
+**为什么算问题**：语料、裁决账本、报告生成器和 JS 参考实现都在 `packages/nobj` 里。第三方（或论文读者）
+要看"判据是什么"，唯一路径是 clone 一个实现仓库、打开 `conformance/cases/`。这不是理论风险：
+套件存在的理由就是**规格过拟合**——手里有一个实现再去写第二个，第二个会不自觉地照第一个抄。
+拆分的判据是一句话：**判据必须能脱离被 judged 的实现被读到、被跑、被扩展。**
+
+**改了什么**（`git tag pre-nobj-conformance-split` 先钉住旧状态）：
+
+- 新包/新仓库 `@isdk/nobj-conformance@0.1.0`（本仓库同级目录 `../nobj-conformance`，与本仓库同样各自独立成 git 仓库）。
+  迁过去：`cases/`、`examples/`、`py/`、`corpus.ts`、`report.ts`、`stats.ts`、`validate.ts`、`extract-examples.ts`、
+  `run-py.ts`、`second-impl.test.ts`、`validate.test.ts`、`OPEN-QUESTIONS.md`、`README.md`。
+  版本从 `0.1.0` 起，与 `SUITE_VERSION` 同步；加判据 minor、改判据 major。
+- **留在本仓库**：`conformance/ISSUES.md`（工程账本）、`conformance.test.ts`、`run-ref.ts`、`report-cli.ts`、
+  `stamps.ts`、`report.test.ts`、`run-logs.test.ts`、`docs-hygiene.test.ts`、`REPORT.md` / `REPORT.json`。
+- **不发包的东西**：`run-ref.ts`（JS 跑法封装）。它是参考实现的镜像，发出去等于给第三方一份"照着抄的模板"，
+  与本包存在的理由相反。所以套件的公开面 `src/index.ts` 里没有任何参考实现，README 明写这件事。
+- **报告的所有者仍是本仓库**：套件包的 `pnpm --filter @isdk/nobj-conformance report` 只**打印**自检，不落盘。报告是关于"跑过哪些实现"的证据，
+  只有一个实现的包没有资格出跨实现报告；提交版 `REPORT.md` 由 `conformance/report-cli.ts` 生成。
+- 历史仍可在本仓库按旧路径查（`git log -- conformance/cases`）。没有用 `git filter-repo`/`subtree split` 保历史：
+  那工具在本机不可用，且裁决本身有日期与指纹（见下）可追。**若日后要保历史**，`git subtree split -P conformance`
+  可追加进新仓库，不必重做拆分。
+
+**没坏的东西（这才是拆分的硬回归点）**：语料指纹 `d35ecabc7163fe63` 在搬迁前后**逐字节不变**——因为算法只数
+`cases/` 里的相对路径与内容，不数它在哪个仓库。跨语言指纹是内容寻址的，所以"换仓库"不影响判据身份。
+
+**闸门**（两边各一套，各自扫自己的文档）：
+
+- 本仓库 `conformance/docs-hygiene.test.ts`：命令/路径**跨包解析**（`MOVED` 表把旧路径映射到套件包）；
+  `pnpm --filter @isdk/nobj-conformance <script>` 必须在对面真的存在；教学文档引用判据时必须点名
+  `@isdk/nobj-conformance`（否则等于指着一份已删的副本教人改判据）。
+- 套件包 `test/docs.test.ts`：同一套规则反方向跑，并额外要求 README 写明"本包不导出参考实现""报告只打印"。
+- 本仓库 `conformance/run-logs.test.ts` 新增：本仓库不得再留有语料副本（`conformance/cases/`、`cases/`、
+  `examples/`、`conformance/py/` 必须不存在）；两个仓库各自的 `.out/` 必须被各自的 git 忽略、不得跟踪 run log。
+- 语料指纹不变由 `run-logs.test.ts` / `docs-hygiene.test.ts` 的一致性断言间接钉住（`corpusStats()` 与
+  `REPORT.json` 必须同数）。
+
+**代价（记账，别假装没有）**：一次 `pnpm install` 才知道的耦合——见 I-36、I-37。跨仓库引用不能再用相对路径解析，
+只能靠包名 + 指纹对齐；`@isdk/nobj` 的台账引用套件文件时，只有在本仓库能解析（对面仓库没 checkout 就跳过，
+测试里显式写了这个分支）。
+
+## I-36（已修复）合并两个 run 目录之后，同一个实现被判了两次（截至 2026-11-13，实测）
+
+**实测**：拆分后第一次跑 `pnpm conformance:report`，表里出现 **三行**，`nobj-py` 两次：
+
+```
+| nobj-py | core | 78 | 0 | 1 | 76 |
+| nobj-ref | reference | 154 | 0 | 1 | 0 |
+| nobj-py | core | 78 | 0 | 1 | 76 |
+```
+
+报告同时把交叉一致的实现列表写成 `` `nobj-py` vs `nobj-ref` vs `nobj-py` ``，"双方都判分"的分母照旧显示 78。
+**每一行的列和都等于 155**——所有既有完整性检查（`STALE`/`SUITE`/`DUP`/`UNKNOWN`/`MISSING`）全过。
+原因：`report-cli.ts` 现在读两个目录（本仓库 `conformance/.out/` + 套件包 `.out/`），而拆分前留下的
+`results-nobj-py.json` 还在本仓库那个被 git 忽略的目录里。语料没变，所以指纹相同，`STALE` 抓不到。
+
+**为什么危险**：这不是多一行难看。同一实现被判两次会让"两个独立实现互相印证"那句话的分母出现一个
+**自己跟自己一致的成员**——分歧数被压低，而这正是报告里唯一算跨实现证据的那一项。
+
+**改了什么**：新增完整性码 `DUPIMPL`（`src/report.ts`）：同一 `impl` 出现在多于一个信封 ⇒ 拒绝出报告并 exit 1。
+`loadRuns()` 的 `file` 字段改为带目录的完整路径，否则报错信息里两个同名文件无法区分、读者不知道该删哪个。
+先写测试（套件 `test/report.test.ts`）再改代码；本仓库 `run-logs.test.ts` 另加一条：把两侧信封合并后
+`impl` 必须唯一。顺手删掉了遗留的 `conformance/.out/results-nobj-py.json`。
+
+## I-37（已修复）工程侧消费套件包的 `dist`：生成器会落后于源码；只发 ESM 还让工程侧直接崩（截至 2026-11-13，实测）
+
+**实测两件事**：
+
+1. `pnpm conformance:report` 报 `ERR_PACKAGE_PATH_NOT_EXPORTED`：`@isdk/nobj` 没有 `type: module`，
+   它的 `tsx` 入口按 CommonJS 解析依赖，而套件包只发了 `import` 条件。⇒ 套件的 `tsup` 改为 **`esm` + `cjs` 双格式**
+   （`shims: true`），`exports` 按条件给出 `index.js` / `index.cjs` 与各自的 `.d.ts` / `.d.cts`。
+   连带的坑：CJS 里 `import.meta.dirname` 是 `undefined`，`src/run-py.ts`、`conformance/stamps.ts`、
+   `run-ref.ts`、`report-cli.ts` 全部改用 `typeof __dirname !== 'undefined' ? __dirname : import.meta.dirname!`
+   （本仓库 `corpus.ts` 早就这么写，拆分把它暴露给了别人）。
+2. 加完 `DUPIMPL` 之后，`pnpm conformance:report` **仍然**接受了重复信封——因为它加载的是上一轮的 `dist`，
+   新代码没进去。也就是说：**判据代码比源码旧**，而且这个偏差完全无声。
+
+**改了什么**：给需要套件产物入口的命令加构建前置脚本——`preconformance:report`、`pretest`、`pretypecheck`
+都跑 `pnpm --filter @isdk/nobj-conformance build`。套件包自己的 `validate` / `stats` / `py` / `examples` / `report`
+是 `tsx` 直跑 `src/`，不需要 `dist`，所以不加。
+`run-logs.test.ts` 里那条"合并后 impl 必须唯一"因此同时是"生成的报告用的是当前判据代码"的间接探针。
+
+**为什么没做更硬的机制**：`dist` 的指纹不在信封的 `stamps` 里（`stamps` 只覆盖语料与实现源码）。
+把"生成器版本"也纳入指纹是 #6.5 的一部分（`srcSha`/`corpusSha`/`scorerSha` + commit），不在本条里假装做完。
