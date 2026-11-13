@@ -990,6 +990,12 @@ I-32 这种洞的唯一发现渠道。
 - 语料指纹不变由 `run-logs.test.ts` / `docs-hygiene.test.ts` 的一致性断言间接钉住（`corpusStats()` 与
   `REPORT.json` 必须同数）。
 
+**打包细节（实测）**：套件包第一次 `npm pack` 里出现 `py/__pycache__/nobj_core.cpython-313.pyc`——判据实现的
+编译副本被发进判据包。`.npmignore` 挡不住（`files` 白名单优先），缓存还是测试自己跑出来的
+（`run-py.ts` 调 python）。改法：`files` 点名 `py/nobj_core.py`；python 一律 `-B`；闸门 `test/pack.test.ts`
+现场 `npm pack --dry-run --json` 检查——没有缓存、没有 run log、语料与 `dist` 与 LICENSE 在、
+且 `run-ref` / `nobj-ref` 不在包裡。发布物 50 个文件。
+
 **代价（记账，别假装没有）**：一次 `pnpm install` 才知道的耦合——见 I-36、I-37。跨仓库引用不能再用相对路径解析，
 只能靠包名 + 指纹对齐；`@isdk/nobj` 的台账引用套件文件时，只有在本仓库能解析（对面仓库没 checkout 就跳过，
 测试里显式写了这个分支）。

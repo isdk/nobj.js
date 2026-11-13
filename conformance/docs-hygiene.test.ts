@@ -75,6 +75,7 @@ const MOVED: Array<[string, string]> = [
   ['test/validate.test.ts', 'test/validate.test.ts'],
   ['test/docs.test.ts', 'test/docs.test.ts'],
   ['test/report.test.ts', 'test/report.test.ts'],
+  ['test/pack.test.ts', 'test/pack.test.ts'],
   ['OPEN-QUESTIONS.md', 'OPEN-QUESTIONS.md'],
 ]
 
