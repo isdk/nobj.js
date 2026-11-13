@@ -8,8 +8,8 @@
 - **未决项**：未裁决、暂不改代码、实验事实与结论（它们约束以后的工作，不是"已经修好的缺陷"）；
 - **索引**：每个已结的 issue 一行——ID、一句话结论、记账所在提交。
 
-索引不是账本的替身，是**引用的落点**：代码注释、语料的 `ruling`/`issues` 字段、bench 文档、套件 README
-都在引 `I-xx`。删账而不留索引，等于制造指向空气的引用。闸门（`conformance/docs-hygiene.test.ts`）钉三件事：
+索引不是账本的替身，是**引用的落点**：代码注释、bench 文档、套件 README 都引 `I-xx`（**语料不引**：
+`validateCorpus()` 拒绝任何判据引用工程账本，判据只引 `examples/`、`OPEN-QUESTIONS.md D<n>`、`README.md §…`）。删账而不留索引，等于制造指向空气的引用。闸门（`conformance/docs-hygiene.test.ts`）钉三件事：
 
 1. 本文件不得出现"已修复 / 已修 / 已实现 / 已结 / 已补 / ✅"状态的条目；
 2. 两个仓库的代码与文档里出现的每个 `I-xx`，都必须能在本文件解析——未决条目或索引行；
@@ -280,7 +280,7 @@ mapped today (keyMatching:true, aggressive)   exact 272/640 | 非字符串值 8 
 （新增的探针之后是 1 条）。所以两套实现在这里相反，报告仍是 `0 divergence(s)`——证据源有洞，
 不是实现有洞。这与 I-14 同类：语料没写的地方，第二实现就是自由发挥。
 
-**本轮已收口**（不改语义）：新增探针 `kn-probe-i32-021`（`profile: 'core-0.1'`，
+**本轮已收口**（不改语义）：新增探针 `kn-casefold-probe-021`（`profile: 'core-0.1'`，
 `expected: "DIVERGENCE_PROBE"`，`ruling` 指向本条）；`conformance/second-impl.test.ts` 把探针改成
 **必须登记**（`OPEN_PROBES` 列出 id 与它等的台账条目，并检查该条目真的在 `ISSUES.md` 里）；
 `bench/tolerance/ladder.mts` 的 L1/L2 标签改正——L1 是"声明键"（大小写照折），L2 买的是**格式折叠**，

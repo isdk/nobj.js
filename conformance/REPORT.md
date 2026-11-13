@@ -1,6 +1,6 @@
 # NObj conformance report (generated — do not edit)
 
-Suite `nobj-conformance/0.1.0` · corpus fingerprint `d35ecabc7163fe63` · 155 cases (154 graded, 1 unadjudicated)
+Suite `nobj-conformance/0.1.0` · corpus fingerprint `df975949bb92ae93` · 155 cases (154 graded, 1 unadjudicated)
 
 | implementation | role | graded pass | graded fail | ungraded | skipped |
 |---|---|---|---|---|---|
@@ -25,7 +25,7 @@ The corpus has no expected value for these cases, so the two implementations ans
 differently is a missing ruling, not a regression. Adjudicate them (ISSUES.md /
 OPEN-QUESTIONS.md), then move them into the graded set.
 
-### kn-probe-i32-021 — is a DECLARED key matched case-insensitively on core-0.1? (probe, not judged)
+### kn-casefold-probe-021 — is a DECLARED key matched case-insensitively on core-0.1? (probe, not judged)
 - profile: `core-0.1`
 - nobj-ref: `{"Country":"France","official_language":"Italian"}`
 - nobj-py: `{"country":"France","official_language":"Italian"}`
