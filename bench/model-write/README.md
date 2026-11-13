@@ -233,6 +233,12 @@ npx tsx bench/model-write/probes/reader-option-ablation.mts bench/model-write/ou
    （+ `reasoning_effort:'none'`），每行记录 `thinking`。提示词里加 `/no_think` **无效**（reasoning 仍 3.7k 字符）。
 6. reader 只吃 `raw`，从不重新调用模型：换 reader = 重新评分，不重跑（这条纪律在写侧基准一开始就救了一次）。
 7. `--smoke` 只打印提示、**不写文件**；真跑会先打印被覆盖文件的行数与设计（`../lib/jsonl.mts` 的 `describeExisting()`）。
+8. **采数前先验出处**（`../../conformance/provenance.ts`）：`src/`、本目录、判据包任何一处有未提交改动，就**拒绝调用模型**
+   （`--allow-dirty=dev` 只供本地挖掘，并会在每次输出时声明自己不可引用）。提示文本是生成的代码：哪个臂、由哪段 `src/`
+   序列化出来，是自变量。每行同时记 `prov`（GGUF 模型身份）与 `code`（实现 commit、`src/` 指纹、评分代码指纹、判据指纹）。
+   `--smoke` 不受闸门约束：打印一条提示不产出可引用的结果。
+   **旧数据集没有 `code` 字段**：`out/` 里已提交的 `writer-1b.jsonl` 等都是这条规则之前采的，序列化侧当时的代码状态没记下——
+   引用它们时出处只能落到**字节 sha**（阶梯报告里就写着这个 sha）加本文协议，别把它说成"可复现"。
 
 ## 3. 文件
 

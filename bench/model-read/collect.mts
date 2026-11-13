@@ -21,6 +21,7 @@ import { grade } from '../lib/answer-score.mts'
 import { slope, wilson } from '../lib/stats.mts'
 import { printTable } from '../lib/table.mts'
 import { describeExisting, writeRows } from '../lib/jsonl.mts'
+import { codeProvenance, collectGate, serialisable, type SerialisableProvenance } from '../../conformance/provenance.ts'
 import { chatClient } from '../lib/llm.mts'
 import { NO_THINK, SAMPLING, samplingFor, type SamplingBlock } from '../lib/sampling.mts'
 import { flag, hasFlag, knownFlags, listFlag, numFlag } from '../lib/cli.mts'
@@ -92,7 +93,14 @@ function qaOf(item: PayloadItem, set: ReturnType<typeof buildRecordSets>[number]
   return item.leaves.map((l, k) => ({ q: qs[k].replace(/^Q\d+:\s*/, ''), expected: answerOf(l) }))
 }
 
+/** `bench/model-read` is the prompt/serialization side of C1: the arm text is generated from `src/`.
+ *  An uncommitted serializer means the paper would be quoting a variable no one can check out. */
+const SCORER = ['bench/model-read', 'src']
+let CODE: SerialisableProvenance | null = null
+
 interface Row {
+  /** which code serialized the arm and built the question: a paper variable, pinned at collection */
+  code?: SerialisableProvenance
   ts: string
   model: string
   lang: Lang
@@ -184,6 +192,7 @@ async function runGrid(cfg: Cfg, model: string, rows: Row[], client: ReturnType<
               rep,
               sampling: SAMPLING[block],
               prov,
+              code: CODE ?? undefined,
               item: i,
               depth,
               format: fmt,
@@ -277,6 +286,9 @@ async function main() {
     cfg.records = Math.min(cfg.records, 1)
     cfg.depths = cfg.depths.slice(0, 1)
   }
+  // after the smoke branch: a printed prompt cites nothing, a collected run does
+  if (!cfg.smoke && collectGate({ scorer: SCORER, argv: process.argv.slice(2) })) process.exit(1)
+  CODE = serialisable(codeProvenance({ scorer: SCORER }))
   const client = chatClient(cfg.baseUrl)
   // Smoke must not need a running server: no /v1/models call.
   const models = cfg.models.length ? cfg.models : cfg.smoke ? ['(smoke)'] : await client.listModels()

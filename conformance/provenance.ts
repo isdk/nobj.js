@@ -50,6 +50,34 @@ export const serialisable = (p: CodeProvenance): SerialisableProvenance => ({
   suite: { commit: p.suite.commit, dirtyPaths: p.suite.dirtyPaths, sha: p.suite.sha },
 })
 
+/**
+ * The gate a collector runs before it produces anything: refuse to spend a model call (or a
+ * scoring pass) on numbers that cannot be cited. `--allow-dirty=dev` is an escape hatch for
+ * digging, and it says so on every line it prints, so an exploratory run cannot be mistaken for
+ * evidence after the fact.
+ */
+export function collectGate(opts: {
+  scorer: string[]
+  corpus?: string
+  argv?: string[]
+  allowFlag?: string
+  /** injectable: a caller (or a test) that already knows what it is about to run against */
+  provenance?: CodeProvenance
+}): number {
+  const allowFlag = opts.allowFlag ?? '--allow-dirty=dev'
+  const prov = opts.provenance ?? codeProvenance({ scorer: opts.scorer })
+  const problems = staleness(prov, opts.corpus ? { corpus: opts.corpus } : undefined)
+  if (!problems.length) return 0
+  if ((opts.argv ?? []).includes(allowFlag)) {
+    console.error(`EXPLORATORY (${allowFlag}): ${problems.join('; ')}`)
+    console.error('这些数字不得写进论文、不得进提交版生成物；它们没有可检出的出处。')
+    return 0
+  }
+  for (const p of problems) console.error(p)
+  console.error(`refusing to collect: these numbers could not be cited. Commit, or pass ${allowFlag} for a scratch run.`)
+  return 1
+}
+
 /** The citability of a stored run, recomputed from what it recorded. */
 export function storedStaleness(
   code: SerialisableProvenance | undefined,

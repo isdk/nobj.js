@@ -14,7 +14,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { corpusSha } from '@isdk/nobj-conformance'
 import { PKG } from './stamps'
 import {
+  type CodeProvenance,
   codeProvenance,
+  collectGate,
   isDirty,
   porcelainPaths,
   repoState,
@@ -87,18 +89,19 @@ describe('the state of a repository is read from git, not from memory', () => {
   })
 })
 
-describe('the gate: what makes a number uncitable', () => {
-  const clean = {
-    commit: 'abc1234',
-    dirtyPaths: [],
-    root: '/repo',
-    srcSha: 's',
-    deps: {},
-    corpus: 'c1',
-    scorerSha: 'k',
-    suite: { commit: 'def5678', dirtyPaths: [], root: '/suite', sha: 'g' },
-  }
+const clean = {
+  commit: 'abc1234',
+  dirtyPaths: [],
+  root: '/repo',
+  srcSha: 's',
+  deps: {},
+  corpus: 'c1',
+  scorerSha: 'k',
+  scorerDirtyPaths: [],
+  suite: { commit: 'def5678', dirtyPaths: [], root: '/suite', sha: 'g' },
+}
 
+describe('the gate: what makes a number uncitable', () => {
   it('a clean, committed pair of repositories is citable', () => {
     expect(staleness(clean, { corpus: 'c1' })).toEqual([])
   })
@@ -143,6 +146,49 @@ describe('the gate: what makes a number uncitable', () => {
       staleness({ ...clean, dirtyPaths: ['src/a.ts'], scorerDirtyPaths: ['bench/x.mts'] }, { corpus: 'c1' })
         .length
     ).toBe(2)
+  })
+})
+
+describe('the collector gate: refuse to spend a run on uncitable numbers', () => {
+  const provOf = (over: Partial<CodeProvenance> = {}) =>
+    ({ ...clean, root: '/repo', suite: { ...clean.suite, root: '/suite' }, ...over }) as CodeProvenance
+  const spy = () => {
+    const calls: string[] = []
+    const orig = console.error
+    console.error = (...a: unknown[]) => calls.push(a.join(' '))
+    return { calls, restore: () => (console.error = orig) }
+  }
+
+  it('a committed tree collects', () => {
+    const s = spy()
+    try {
+      expect(collectGate({ scorer: ['bench'], provenance: provOf() })).toBe(0)
+      expect(s.calls).toEqual([])
+    } finally {
+      s.restore()
+    }
+  })
+
+  it('a dirty tree refuses, and says what to do about it', () => {
+    const s = spy()
+    try {
+      expect(collectGate({ scorer: ['bench'], provenance: provOf({ dirtyPaths: ['src/x.ts'] }) })).toBe(1)
+      expect(s.calls.join('\n')).toContain('refusing to collect')
+      expect(s.calls.join('\n')).toContain('src/x.ts')
+    } finally {
+      s.restore()
+    }
+  })
+
+  it('--allow-dirty=dev proceeds, but labels the run exploratory on the way out', () => {
+    const s = spy()
+    try {
+      expect(collectGate({ scorer: ['bench'], argv: ['--allow-dirty=dev'], provenance: provOf({ dirtyPaths: ['src/x.ts'] }) })).toBe(0)
+      expect(s.calls.join('\n')).toContain('EXPLORATORY')
+      expect(s.calls.join('\n')).toContain('不得写进论文')
+    } finally {
+      s.restore()
+    }
   })
 })
 

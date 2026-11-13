@@ -33,6 +33,7 @@
 | **配对检验** | 同 `(arm,item,depth,rep,idx)` 上做 McNemar；Wilson 95% CI；单位观测是**单道题**，不是 payload。 |
 | **后端** | 同一模型 greedy 读数**不是后端不变的**（实测 yaml 75.0→63.3、nobj_snake 72.8→47.8，CPU vs Vulkan）。主表需 CPU + Vulkan 双跑，外加 `replicate`。Vulkan 更快（1B tg256：120 vs 88 tok/s）且今天 ~600 次调用无复位；ROCm 同日 3 次 `MES unrecoverable`。 |
 | **token 记账** | 每个风格的 token 数用**服务端自己的 tokenizer** 测（`token-cost.mts`），用来把「表示开销」与「结构本身」分开。实测 `r(token 增长率, 深度斜率) = −0.79`。 |
+| **采数前验出处** | `collect.mts` 在真正调用模型之前检查 `src/`、`bench/model-read/`、判据包是否都已提交；有未提交改动就拒绝采数（`--allow-dirty=dev` 只供挖掘，且会声明不可引用）。每行记 `prov`（GGUF 模型身份）与 `code`（实现 commit、`src/` 指纹、序列化代码指纹、判据指纹）。`--smoke` 不受约束。`out/` 里已提交的旧数据集没有 `code` 字段：引用时出处只能是字节 sha + 本协议。 |
 | **泄漏对照** | `--leak` 臂：不给消息只给问题。CS 语料在 1B 和 2B 上都是 **0.0%** → 证明测的是阅读，不是参数化记忆。 |
 
 ---

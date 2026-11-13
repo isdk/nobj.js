@@ -21,8 +21,8 @@ import { basename } from 'node:path'
 import { corpusSha } from '@isdk/nobj-conformance'
 import {
   codeProvenance,
+  collectGate,
   serialisable,
-  staleness,
   type SerialisableProvenance,
 } from '../../conformance/provenance.ts'
 import { LADDER, ladderReaders, rungIssues } from './ladder.mts'
@@ -211,24 +211,10 @@ export async function runLadder(file: string, rows: Row[]): Promise<LadderRun> {
   }
 }
 
-/** The ladder is scored from recorded replies, so the only variable is the reader: an uncommitted
- *  reader means the numbers belong to code that no one can check out again. */
-function gate(argv: string[]): number {
-  const problems = staleness(codeProvenance({ scorer: SCORER }), { corpus: corpusSha() })
-  if (!problems.length) return 0
-  if (argv.includes('--allow-dirty=dev')) {
-    console.error(`exploratory run (--allow-dirty=dev): ${problems.join('; ')}`)
-    return 0
-  }
-  for (const p of problems) console.error(p)
-  console.error(
-    'refusing to score: these numbers could not be cited. Commit, or pass --allow-dirty=dev for a scratch run.'
-  )
-  return 1
-}
-
 if (process.argv[1] && basename(process.argv[1]) === 'collect.mts') {
-  if (gate(process.argv.slice(2))) process.exit(1)
+  // The ladder is scored from recorded replies, so the only variable is the reader: an uncommitted
+  // reader means the numbers belong to code no one can check out again.
+  if (collectGate({ scorer: SCORER, corpus: corpusSha(), argv: process.argv.slice(2) })) process.exit(1)
   const out: LadderRun[] = []
   for (const f of files) {
     const rows = readRows<Row>(f)

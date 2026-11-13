@@ -16,6 +16,7 @@ import { NO_THINK, SAMPLING, samplingFor, type SamplingBlock } from '../lib/samp
 import { chatClient, type ChatBody } from '../lib/llm.mts'
 import { describeExisting, writeRows } from '../lib/jsonl.mts'
 import { provenance } from '../lib/gguf-metadata.mts'
+import { codeProvenance, collectGate, serialisable, type SerialisableProvenance } from '../../conformance/provenance.ts'
 import { flag, hasFlag, knownFlags, listFlag, numFlag } from '../lib/cli.mts'
 
 interface Cfg {
@@ -63,6 +64,11 @@ for (const c of cfg.corpora) {
   if (c !== 'plain' && c !== 'hazard') throw new Error(`unknown corpus: ${c} (known: plain, hazard)`)
 }
 
+/** The prompt text is generated code: which arm serialized the facts, and from which `src/`, is a
+ *  paper variable. A run whose serialization is uncommitted cannot be cited, so it is not collected. */
+const SCORER = ['bench/model-write', 'src']
+let CODE: SerialisableProvenance | null = null
+
 async function main() {
   const tasks = buildTasks(cfg.tasks, 'plain')
   const byCorpus: Record<string, typeof tasks> = { plain: tasks, hazard: buildTasks(cfg.tasks, 'hazard') }
@@ -73,6 +79,10 @@ async function main() {
     for (const arm of cfg.arms) console.log(`\n--- prompt (${arm}, ${ARM_LABEL[arm]}) ---\n${promptFor(tasks[0], arm)}`)
     return
   }
+
+  // after the smoke branch: printing a prompt creates nothing citable, collecting does
+  if (collectGate({ scorer: SCORER, argv: process.argv.slice(2) })) process.exit(1)
+  CODE = serialisable(codeProvenance({ scorer: SCORER }))
 
   const rows: unknown[] = []
   let n = 0
@@ -98,7 +108,7 @@ async function main() {
               // Truncation has to be visible in the data: 64 rows with content="" and no error were
               // the symptom of not recording finish_reason.
               finish: r.finish ?? null, truncated: r.finish === 'length', reasoning_chars: r.reasoningChars ?? 0,
-              thinking: cfg.thinking, prov,
+              thinking: cfg.thinking, prov, code: CODE,
               chars: r.text.length, ms: Date.now() - s,
             })
             n++
