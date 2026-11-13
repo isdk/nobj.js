@@ -240,5 +240,17 @@
         }
       ]
     }
-  ]
+  ],
+  "citable": [],
+  "stamps": {
+    "corpus": "df975949bb92ae9367ab27e1682862cc465d84ade61274b70c2b5b64cf307fc7",
+    "src": "23c5a3bec747122d7f31b9092992b84a62ca384ae487d40c28a3d606d097b3ca",
+    "commit": "3fa42f0",
+    "dirtyPaths": [],
+    "generator": {
+      "commit": "6702d1a",
+      "sha": "16dd270cdbfc780d70537d5c40dba04ab933e6edff9b06268a77785a9017ef0d",
+      "dirtyPaths": []
+    }
+  }
 }

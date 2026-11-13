@@ -37,7 +37,7 @@
 
 ## 纪律（本目录的硬规矩，都对应过已记录的失败类型）
 
-1. **数字只进 `RESULTS.md`**（`pnpm bench:tolerance:report` 生成，带 commit 戳）。本 README 不抄数，
+1. **数字只进 `RESULTS.md`**（`pnpm bench:tolerance:report` 生成，每批数据带上采数时的 commit 与指纹）。本 README 不抄数，
    和一致性侧 `conformance/ISSUES.md` 索引 I-30（正文在提交 `0e8e1dd`）是同一条规则。
 2. **评分器只有一个**。召回来自 `field-score.mts`；再写一个就是第二个意见（I-27 那张列和不相等的表）。
 3. **只重读已记录的字节**：不重新调用模型、不改输出。`RESULTS.md` 里写明输入文件与行数。
@@ -49,12 +49,21 @@
    高于生产 `full`。符号是结果，不是设计意图（见 `distance.mts` 为什么要保留正负号）。
 7. **L7 是括号，且吃原始字节**：它不做围栏剥离，所以和 `readers.mts` 里那个 `json_repair` reader
    **不是同一个量**，两个数字不能互相引用。
+8. **数字带出处，脏树不出门**（`../../conformance/provenance.ts`）。`collect.mts` 打分前先看两个仓库的状态：
+   实现的 `src/`、评分代码（本目录）、判据包 —— 有未提交改动就拒绝采数。`report.mts` 只认**采数时**记下的
+   commit、`src/` 指纹、评分代码指纹、判据指纹，判据指纹与当前语料不一致就拒绝生成 `RESULTS.md`。
+   两条边界：
+   - **旧 commit 不作废结果**：已提交的数字会变旧，不会变成谎话；未提交的数字没有可检出的出处，连「旧」都算不上。
+   - **`*.test.mts` 不算**：测试文件不参与打分，未提交它不影响下一批数字。
+   理由：论文引用的是这张表。旧做法是在**生成报告那一刻**读 `HEAD` 盖章——今天重跑昨天的数据，
+   报告就声称自己属于今天的代码；现在戳在采数时，生成时另说一句「本次 HEAD 是 X」，不改数据。
 
 ## 命令
 
 ```bash
 pnpm bench:tolerance            # 重读所有 writer jsonl，表打到 stdout，明细写 bench/tolerance/out/
-pnpm bench:tolerance:report     # 由 out/ 的明细生成 RESULTS.md
+pnpm bench:tolerance:report     # 由 out/ 的明细生成 RESULTS.md（先检查出处）
+pnpm bench:tolerance:dev        # 明知未提交也要看：只供本地挖掘，结果不得写进论文
 npx vitest run bench/tolerance  # 离线单测（样例是写死的 fixture，不调模型）
 ```
 

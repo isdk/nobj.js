@@ -31,8 +31,12 @@
 - 每个数字都由命令产出：C1 → `bench/model-read/README.md` 里的 `collect.mts` / `analyze.mts`
   （需要本地模型服务），C2/C3 → `pnpm bench:tolerance && pnpm bench:tolerance:report`，
   工程侧 → `pnpm conformance:all` / `pnpm conformance:stats`。**本文不抄数字**（抄数当年怎么失真：`conformance/ISSUES.md` 索引 I-30，正文与修复在提交 `0e8e1dd` 里），
-  数字只在各自的 `RESULTS.md` / `REPORT.md` 里，且带 commit 戳与指纹。
-- 生成物不重复计数：论文表格由脚本从 `RESULTS.md` / `*.json` 取数，不手填。
+  数字只在各自的 `RESULTS.md` / `REPORT.md` 里，且带**采数时**的 commit 与指纹。
+- **引用时引「采数时」那个 commit**，不是生成报告那一次的 HEAD：同一批数据可以在任何时刻被重新渲染，
+  能复现它的是采数戳（实现 commit + 源指纹 + 评分代码指纹 + 判据指纹 + 判据包 commit）。
+- **未提交的代码不产出可引用的结果**：采数与生成两道都会拒绝；`--allow-dirty=dev` 只供本地挖掘，
+  它产出的东西不得进论文，也不得进生成物。旧 commit 的数据**不作废**——已提交的数字会变旧，
+  不会变成谎话；但引用时要写明引用的是哪一个 commit。
 - 论文不得先于专利申请提交（A/B 池规则：
   `../../programable-prompt-engine/wiki/ip/02-arxiv-and-publication-plan.cn.md`）。
 - **尚未创建**：`paper/paper.md`、`paper/figures/`、`paper/tables/` 目前不存在；创建后由上面的命令喂数。
