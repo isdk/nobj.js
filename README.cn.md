@@ -21,7 +21,7 @@ Tags:
 许可：**Apache-2.0**（`LICENSE`）。每个源文件带 `SPDX-License-Identifier: Apache-2.0`。
 
 > **当前状态：本包是唯一在维护的实现。** 读侧（`NObjParseNext`）、微调层（`adjustNObjValue`）、写侧（`stringifyNObj`）都在这里；`@isdk/ai-tool-agent` 已改为依赖本包（`structured-text-format.ts` 从 `@isdk/nobj` 取 `NObjParseNext`），agent 里那 892 行副本已删除，原路径只留一行 re-export 兼容层。第二实现（`@isdk/nobj-conformance` 的 `py/nobj_core.py`）**只跟随裁决，不跟随 JS 代码**：它保持独立，改动必须引用某条裁决（D1–D9 或 ISSUES 条目），不能写"因为 JS 这么写"；那个包里的 `test/second-impl.test.ts` 保证它对 `core-0.1` 每条判定用例都过。
-> 一致性：JS 参考实现与独立编写的 `nobj-py` 在**每条可判用例上一致——零分歧**。数字（用例数、档位分布、探针数、交叉集覆盖比例）在生成物 `conformance/REPORT.md` / `REPORT.json` 里：`pnpm run conformance:all` 重跑，`pnpm run conformance:stats` 看语料分布。待裁决问题在 `@isdk/nobj-conformance` 的 `OPEN-QUESTIONS.md`（判据在那一侧），已实测的缺陷在本仓库 `conformance/ISSUES.md` 里记账。
+> 一致性：JS 参考实现与独立编写的 `nobj-py` 在**每条可判用例上一致——零分歧**。数字（用例数、档位分布、探针数、交叉集覆盖比例）在生成物 `conformance/REPORT.md` / `REPORT.json` 里：`pnpm run conformance:all` 重跑，`pnpm run conformance:stats` 看语料分布。待裁决问题在 `@isdk/nobj-conformance` 的 `OPEN-QUESTIONS.md`（判据在那一侧），未决项在本仓库 `conformance/ISSUES.md`——那份文件只留**未决**条目与已结索引：修好的缺陷不在账本里记账，证据进提交注释。
 > 迁移计划：`packages/ai-tool-agent/nobj-extract-plan.cn.md`。**暂不发布 npm**（发包即公开，须在首次专利申请之后）。
 
 ## 一致性档位（profile）
@@ -115,7 +115,7 @@ pnpm run conformance:validate # 语料本身健不健康（拼错的开关、不
 - 报告（**唯一写一致性数字的地方**，生成物）：`conformance/REPORT.md`
 - 语料分布与定义：`pnpm run conformance:stats`（`@isdk/nobj-conformance` 的 `src/stats.ts`）
 - 实现说明（递归下降 + 锚点切片算法）：`guides/nobj-parse.cn.md`
-- 裁决账本（在判据包那侧）与缺陷账本（本仓库），每条写明当时测了什么、带时间片：`@isdk/nobj-conformance` 的 `OPEN-QUESTIONS.md`、`conformance/ISSUES.md`
+- 裁决账本（判据包那侧）与未决账本（本仓库，附「已结 → 提交」索引）：`@isdk/nobj-conformance` 的 `OPEN-QUESTIONS.md`、`conformance/ISSUES.md`
 
 ## 基准测试（两个方向，都不靠 LLM 当裁判）
 

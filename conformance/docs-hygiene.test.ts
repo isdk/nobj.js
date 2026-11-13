@@ -20,7 +20,9 @@
  *   7. after the split: an instructional doc that points at criteria must name the package that
  *      owns them, so nobody edits a deleted copy.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { relative } from 'node:path'
 import { dirname, join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { PKG_ROOT as SUITE_ROOT, corpusStats } from '@isdk/nobj-conformance'
@@ -37,6 +39,25 @@ const DOCS = [
 ]
 
 const LEDGERS = ['conformance/ISSUES.md']
+
+/** Collect `dir` recursively (bounded) into `out`, as absolute paths. */
+function walkUnder(dir: string, exts: string[], out: string[], limit = 600): void {
+  if (!existsSync(dir)) return
+  const stack = [dir]
+  let n = 0
+  while (stack.length && n < limit) {
+    const d = stack.pop()!
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name)
+      if (e.isDirectory()) {
+        if (!['node_modules', 'dist', '.out', '.git', '__pycache__'].includes(e.name)) stack.push(p)
+      } else if (exts.some(x => e.name.endsWith(x))) {
+        out.push(p)
+        n++
+      }
+    }
+  }
+}
 // Instructions must resolve; records may name things that are gone — that is what a ledger is for.
 // A ledger entry is only allowed to mention a dead command/path when the same line says so.
 const DEAD = /不存在|尚未|已删|删掉|删除|曾经|当时|之前|已废弃|失效|解析不到|已改名|历史|拆|moved/
@@ -231,6 +252,85 @@ describe('the ledger stamps the numbers it keeps', () => {
     }
     flush()
     expect(undated).toEqual([])
+  })
+})
+
+describe('the ledger holds open items and an index only', () => {
+  // The rule: a defect that is fixed leaves the ledger and lives in the commit message instead.
+  // Without this test the file drifts back into a running log within a month — and a running log is
+  // where stale numbers and "fixed" entries nobody re-reads come from.
+  const text = read('conformance/ISSUES.md')
+  const headings = text.split('\n').filter(l => /^## I-\d+/.test(l))
+  const live = new Set(headings.map(l => l.match(/^## (I-\d+)/)![1]))
+  const closed = new Map<string, string>()
+  for (const m of text.matchAll(/^\|\s*(I-\d+)\s*\|.*`([0-9a-f]{7,40})`\s*\|\s*$/gm)) closed.set(m[1], m[2])
+
+  it('no entry claims the problem is already fixed', () => {
+    const FIXED = /已修复|已修|已实现|已结|已补|✅/
+    expect(headings.filter(h => FIXED.test(h))).toEqual([])
+  })
+
+  it('every `I-xx` cited anywhere in either repository resolves to an entry or an index row', () => {
+    // Deleting prose without leaving an index turns citations into pointers at nothing: the ids are
+    // quoted in code comments, in the corpus (`ruling` / `issues`), in bench docs and in the suite README.
+    const roots = [
+      ['src', ['.ts']], ['test', ['.ts']], ['bench', ['.mts']], ['conformance', ['.ts', '.mts']],
+    ] as Array<[string, string[]]>
+    const files: string[] = [...DOCS]
+    const walk = (dir: string, exts: string[], limit = 400) => {
+      const abs = join(PKG, dir)
+      if (!existsSync(abs)) return
+      const stack = [abs]
+      let n = 0
+      while (stack.length && n < limit) {
+        const d = stack.pop()!
+        for (const e of readdirSync(d, { withFileTypes: true })) {
+          const p = join(d, e.name)
+          if (e.isDirectory()) {
+            if (!['node_modules', 'dist', '.out', '.git'].includes(e.name)) stack.push(p)
+          } else if (exts.some(x => e.name.endsWith(x))) {
+            files.push(relative(PKG, p))
+            n++
+          }
+        }
+      }
+    }
+    for (const [dir, exts] of roots) walk(dir, exts)
+    // the criteria repository cites these ids too (its README, its rulings ledger, the corpus itself)
+    for (const rel of ['README.md', 'OPEN-QUESTIONS.md']) if (existsSync(join(SUITE_ROOT, rel))) files.push(`@isdk/nobj-conformance/${rel}`)
+    const suiteFiles: string[] = []
+    for (const dir of ['src', 'test', 'py', 'cases', 'examples']) walkUnder(join(SUITE_ROOT, dir), ['.ts', '.py', '.json', '.md'], suiteFiles)
+    for (const abs of suiteFiles) files.push(`@isdk/nobj-conformance/${relative(SUITE_ROOT, abs)}`)
+
+    const unresolved: string[] = []
+    for (const f of files) {
+      const abs = f.startsWith('@isdk/nobj-conformance/') ? join(SUITE_ROOT, f.slice('@isdk/nobj-conformance/'.length)) : join(PKG, f)
+      if (!existsSync(abs)) continue
+      for (const m of readFileSync(abs, 'utf-8').matchAll(/\bI-(\d{1,3})\b/g)) {
+        const id = `I-${m[1]}`
+        if (!live.has(id) && !closed.has(id)) unresolved.push(`${f}: ${id}`)
+      }
+    }
+    expect(unresolved).toEqual([])
+  })
+
+  it('an index row names a commit that really exists and really touched this ledger', () => {
+    const bad: string[] = []
+    for (const [id, hash] of closed) {
+      try {
+        execFileSync('git', ['cat-file', '-e', `${hash}^{commit}`], { cwd: PKG, stdio: 'ignore' })
+      } catch {
+        bad.push(`${id}: ${hash} is not a commit of this repository`)
+        continue
+      }
+      const touched = execFileSync('git', ['show', '--name-only', '--format=', hash], { cwd: PKG, encoding: 'utf-8' })
+      if (!touched.split('\n').some(l => l.trim() === 'conformance/ISSUES.md')) bad.push(`${id}: ${hash} never touched conformance/ISSUES.md`)
+    }
+    expect(bad).toEqual([])
+  })
+
+  it('the index and the entries do not both hold the same id', () => {
+    expect([...closed.keys()].filter(id => live.has(id))).toEqual([])
   })
 })
 

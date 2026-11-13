@@ -30,7 +30,7 @@
 
 - 每个数字都由命令产出：C1 → `bench/model-read/README.md` 里的 `collect.mts` / `analyze.mts`
   （需要本地模型服务），C2/C3 → `pnpm bench:tolerance && pnpm bench:tolerance:report`，
-  工程侧 → `pnpm conformance:all` / `pnpm conformance:stats`。**本文不抄数字**（抄数怎么失真的记在 `conformance/ISSUES.md` I-30），
+  工程侧 → `pnpm conformance:all` / `pnpm conformance:stats`。**本文不抄数字**（抄数当年怎么失真：`conformance/ISSUES.md` 索引 I-30，正文与修复在提交 `0e8e1dd` 里），
   数字只在各自的 `RESULTS.md` / `REPORT.md` 里，且带 commit 戳与指纹。
 - 生成物不重复计数：论文表格由脚本从 `RESULTS.md` / `*.json` 取数，不手填。
 - 论文不得先于专利申请提交（A/B 池规则：

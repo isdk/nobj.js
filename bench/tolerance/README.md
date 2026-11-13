@@ -38,7 +38,7 @@
 ## 纪律（本目录的硬规矩，都对应过已记录的失败类型）
 
 1. **数字只进 `RESULTS.md`**（`pnpm bench:tolerance:report` 生成，带 commit 戳）。本 README 不抄数，
-   和一致性侧 `conformance/ISSUES.md` I-30 是同一条规则。
+   和一致性侧 `conformance/ISSUES.md` 索引 I-30（正文在提交 `0e8e1dd`）是同一条规则。
 2. **评分器只有一个**。召回来自 `field-score.mts`；再写一个就是第二个意见（I-27 那张列和不相等的表）。
 3. **只重读已记录的字节**：不重新调用模型、不改输出。`RESULTS.md` 里写明输入文件与行数。
 4. **拒绝陈旧构建**：`collect.mts` 走 `readers.mts` 的 `nobjParse()`，`src/` 比 `dist/` 新就直接报错。

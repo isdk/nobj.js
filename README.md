@@ -21,7 +21,7 @@ This package deliberately does **not** textualize a JSON Schema (schemas are not
 License: **Apache-2.0** (`LICENSE`); every source file carries `SPDX-License-Identifier: Apache-2.0`.
 
 > **Status: this package holds the only maintained implementation.** The reader (`NObjParseNext`), the adjustment layer (`adjustNObjValue`) and the writer (`stringifyNObj`) all live here; `@isdk/ai-tool-agent` now depends on this package (`structured-text-format.ts` imports `NObjParseNext` from `@isdk/nobj`) and its 892-line copy has been deleted, leaving a one-line re-export at the old path. The second implementation (`py/nobj_core.py` in `@isdk/nobj-conformance`) **follows the rulings, not the JavaScript code**: it stays independent, and a change to it must cite a ruling (D1–D9 / an ISSUES entry), never "the JS does it this way" — that package's `test/second-impl.test.ts` keeps it passing every graded `core-0.1` case.
-> Conformance: the JS reference and the independently written `nobj-py` agree on **every graded case — 0 divergences**. Counts (cases, profiles, probes, coverage of the cross-implementation intersection) live in the generated `conformance/REPORT.md` / `REPORT.json`; run `pnpm run conformance:all` to regenerate and `pnpm run conformance:stats` for the corpus distribution. Open rulings are logged in `OPEN-QUESTIONS.md` of `@isdk/nobj-conformance` (the criteria live there); measured defects in this repository's `conformance/ISSUES.md`.
+> Conformance: the JS reference and the independently written `nobj-py` agree on **every graded case — 0 divergences**. Counts (cases, profiles, probes, coverage of the cross-implementation intersection) live in the generated `conformance/REPORT.md` / `REPORT.json`; run `pnpm run conformance:all` to regenerate and `pnpm run conformance:stats` for the corpus distribution. Open rulings are logged in `OPEN-QUESTIONS.md` of `@isdk/nobj-conformance` (the criteria live there); open items in this repository's `conformance/ISSUES.md` — that file holds **open** issues plus an index of closed ones, because a fixed defect belongs in its commit message, not in a ledger.
 > Migration plan: `packages/ai-tool-agent/nobj-extract-plan.cn.md`. **Not published to npm yet** (publishing is a public disclosure and must follow the first patent filing).
 
 ## Conformance profiles
@@ -126,7 +126,7 @@ pnpm run conformance:validate # is the corpus itself well-formed (typo'd options
 | Divergence report (the only place conformance counts are written) | `conformance/REPORT.md` |
 | Corpus distribution / definitions | `pnpm run conformance:stats` (`src/stats.ts` in `@isdk/nobj-conformance`) |
 | Implementation notes (recursive descent, anchor slicing) | `guides/nobj-parse.cn.md` |
-| Adjudication ledger (in the criteria package) and defect ledger (here), each entry time-stamped | `OPEN-QUESTIONS.md` in `@isdk/nobj-conformance`, `conformance/ISSUES.md` |
+| Adjudication ledger (criteria package) and open-issues ledger with an index into commits (here) | `OPEN-QUESTIONS.md` in `@isdk/nobj-conformance`, `conformance/ISSUES.md` |
 
 ## Benchmarks (two directions, both judge-free)
 
