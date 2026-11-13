@@ -203,3 +203,14 @@ pruneEmptyValues(value, {
 4. **`fillMissing`（写侧默认开）不会填充空容器**：`{}` 保持 `{}`，不会把 schema 里声明过的键凭空造出来。读侧永远不填（文本没提过的键不能造）。
 
 往返性质的定义：**`parse(stringify(parse(text))) === parse(text)`**，对语料里每条可判的读用例成立，无例外清单（`test/nobj-roundtrip.test.ts`，现 **85 条**，core 与 full alike，**含 8 条无约束 schema 的宽松模式用例**）。
+
+## 未决：core-0.1 是否折声明键的大小写（截至 2026-11-13；见 `ISSUES.md` I-32）
+
+`keyNames: 'literal'` 的实际边界比它的名字窄：`src/key-matching.ts` 的 `getObjectKeyRegex()` 无条件带
+`i`，所以 `country` 在 core-0.1 上就绑定声明键 `Country`；`keyNames` 只决定**格式**折叠
+（`official_language` / `officialLanguage` / `OFFICIAL-LANGUAGE`）。`nobj-py` 不做大小写折叠，
+两边因此在 core 档相反——而现有语料此前 **0 条**用例覆盖这里。
+
+已钉为探针 `kn-probe-i32-021`（不判分）。裁决需要选边：**改 spec 承认折叠属于 core**，还是
+**core 严格逐字、把折叠留到 `normalized`**。这条属于会改变第二实现结果的裁决：先写裁决，再改实现，
+两边实现都不许"照着另一边的行为"改（见 `conformance/README.md` 的第二实现契约）。

@@ -14,6 +14,7 @@
  *   - everything below judges an envelope produced by executing the runner *now*: reading the
  *     committed run log let a broken `nobj_core.py` pass 204 tests (I-31).
  */
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SUITE, isGraded, isProbe, loadCases } from './corpus'
 import { pyEnvelope, pyEval as py } from './run-py'
@@ -76,11 +77,23 @@ describe('the paper implementation covers what the paper claims', () => {
     }
   })
 
-  it('nothing is left unadjudicated', () => {
-    // The three probes this suite used to carry (I-12 JSON-first, declared `$source`, the
-    // bullet-prefixed label line) were adjudicated in 2026-11 and are graded cases now. A probe
-    // that survives into a release is evidence nobody has read: the report lists them, and this
-    // test keeps the list from quietly becoming permanent.
-    expect(corpus.filter(isProbe).map(c => c.id)).toEqual([])
+  // Probes are allowed but must be declared. The three this suite used to carry (I-12 JSON-first,
+  // declared `$source`, the bullet-prefixed label line) were adjudicated in 2026-11; I-32 opened a
+  // new one, found by the tolerance ladder rather than by the suite. Listing each open probe with
+  // the ledger entry it waits on means a probe cannot quietly become permanent, and cannot be
+  // opened without a written question.
+  const OPEN_PROBES: Record<string, string> = {
+    'kn-probe-i32-021': 'I-32'
+  }
+
+  it('every open probe is declared here, and names a ledger entry that exists', () => {
+    const open = corpus.filter(isProbe)
+    expect(open.map(c => c.id).sort()).toEqual(Object.keys(OPEN_PROBES).sort())
+    const ledger = readFileSync(new URL('./ISSUES.md', import.meta.url), 'utf8')
+    for (const c of open) {
+      const waits = OPEN_PROBES[c.id]
+      expect(c.ruling ?? '', `${c.id} has no ruling text`).toContain(waits)
+      expect(ledger, `${c.id} points at ${waits}, which is not in the ledger`).toContain(waits)
+    }
   })
 })

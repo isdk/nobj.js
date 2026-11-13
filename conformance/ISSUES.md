@@ -866,6 +866,43 @@ I-29 一个提交就给它们带来 241 insertions / 48 deletions 的噪音；�
 **留下的规矩**：可再生的东西不进仓库，除非它带**指纹**并且是**给人读的结论**（`REPORT.md` / `REPORT.json`）。
 测试判的是实现，不是实现某一次的输出。
 
+## I-32（未决）声明键匹配的**大小写**在 core-0.1 上就被折了，两套实现因此相反（截至 2026-11-13，9682d3d 起实测）
+
+**怎么发现的**：不是语料发现的，是 `bench/tolerance` 的宽容度阶梯发现的。同一批模型输出按 8 档 reader
+重读，召回评了两路：一路让评分器自己归一化键名（`field-score` 的默认），一路**逐字**匹配声明名。
+`hazard|yaml` 那 8 条在 L1（`core-0.1`）逐字只有 **18.8%**、归一化匹配 **50.0%**（红利 **31.3pp**），
+到 L2（`keyNames: 'normalized'`）逐字也变成 **50.0%**（红利 **0.0**）。也就是说：默认那一路把
+解析器的键名宽容度**完全看不见**了——评分器替解析器做了归一化。顺着这条差异往回查，才看到实现的分歧。
+
+**实测**（同一 schema：`Country` / `Official language`）：
+
+- `nobj-ref`（`src/`，`profile: 'core-0.1'`）：`country: France` → `{"Country":"France"}`；
+  `official_language: Italian` → 保留成自己的键 `"official_language"`。
+- `nobj-py`（`conformance/py/nobj_core.py`，同一 profile）：`country: France` → `{"country":"France"}`。
+
+原因在 `src/key-matching.ts`：`getObjectKeyRegex()` 无条件带 `i`。同文件的注释说 core-0.1
+"matches the literal canonical key, so a minimal implementation stays byte-predictable"——
+`keyNames: 'literal'` 实际只挡住**格式**折叠（`official_language` / `officialLanguage` / `OFFICIAL-LANGUAGE`），
+**不挡大小写**。spec 文本与实现不一致。
+
+**语料缺口**（脚本核过）：改这条之前的 154 条里，**0 条** core-0.1 用例的输入是声明键的大小写变体
+（新增的探针之后是 1 条）。所以两套实现在这里相反，报告仍是 `0 divergence(s)`——证据源有洞，
+不是实现有洞。这与 I-14 同类：语料没写的地方，第二实现就是自由发挥。
+
+**本轮已收口**（不改语义）：新增探针 `kn-probe-i32-021`（`profile: 'core-0.1'`，
+`expected: "DIVERGENCE_PROBE"`，`ruling` 指向本条）；`conformance/second-impl.test.ts` 把探针改成
+**必须登记**（`OPEN_PROBES` 列出 id 与它等的台账条目，并检查该条目真的在 `ISSUES.md` 里）；
+`bench/tolerance/ladder.mts` 的 L1/L2 标签改正——L1 是"声明键"（大小写照折），L2 买的是**格式折叠**，
+并加了一个测量测试钉住 `L1 → ['Country','official_language']`、`L2 → ['Country','Official language']`。
+
+**待裁决**（改哪边都会改变第二实现的结果，所以先写裁决再动实现）：
+
+- **路 A**：承认"声明键匹配大小写不敏感"属于 core-0.1 → 改 spec 文本（`keyNames: 'literal'` 的定义
+  写明只管格式），`nobj-py` 对齐 JS。代价：core 的"字节可预测"承诺变窄，第三方最小实现必须实现折叠。
+- **路 B**：core-0.1 严格逐字（JS 去掉 `i`）→ 代价实测过一部分：`hazard|yaml` 那批里 31.3pp 的字段
+  本来靠大小写/格式命中，严格逐字后要靠 L2 才救得回来。生产用 `full`，不受影响；受影响的是 core 档用户。
+
+裁决前，这条在报告里显示为 **open disagreement**（见 I-33），不计入 divergence。
 ## I-33（已修复）报告把"缺裁决"数成 divergence，还把未判探针算进"双方都判分"的分母（截至 2026-11-13）
 
 **症状**（加入 `kn-probe-i32-021` 当场暴露）：`pnpm conformance:all` 退出码 **2**、报告写

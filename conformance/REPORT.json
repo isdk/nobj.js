@@ -1,27 +1,27 @@
 {
   "suite": "nobj-conformance/0.1.0",
-  "fingerprint": "2ec5826de37e59d0ab51bb53275c30f622549044129aadffc9a55fb019c5f9d2",
-  "cases": 154,
+  "fingerprint": "d35ecabc7163fe6323760f5b0efe099a3c240f1372d15a8f850a25a38f8f2151",
+  "cases": 155,
   "gradedCases": 154,
-  "probeCases": 0,
+  "probeCases": 1,
   "perImpl": [
     {
       "impl": "nobj-py",
       "role": "paper",
       "pass": 78,
       "fail": 0,
-      "ungraded": 0,
+      "ungraded": 1,
       "skipped": 76,
-      "entries": 154
+      "entries": 155
     },
     {
       "impl": "nobj-ref",
       "role": "reference",
       "pass": 154,
       "fail": 0,
-      "ungraded": 0,
+      "ungraded": 1,
       "skipped": 0,
-      "entries": 154
+      "entries": 155
     }
   ],
   "engineering": {
@@ -29,9 +29,9 @@
     "role": "reference",
     "pass": 154,
     "fail": 0,
-    "ungraded": 0,
+    "ungraded": 1,
     "skipped": 0,
-    "entries": 154,
+    "entries": 155,
     "graded": 154
   },
   "paperCore": [
@@ -40,9 +40,9 @@
       "role": "paper",
       "pass": 78,
       "fail": 0,
-      "ungraded": 0,
+      "ungraded": 1,
       "skipped": 76,
-      "entries": 154,
+      "entries": 155,
       "graded": 78,
       "skippedReasons": {
         "requires profile 'full'": 75,
@@ -218,5 +218,22 @@
     ]
   },
   "divergences": [],
-  "openDisagreements": []
+  "openDisagreements": [
+    {
+      "id": "kn-probe-i32-021",
+      "profile": "core-0.1",
+      "title": "is a DECLARED key matched case-insensitively on core-0.1? (probe, not judged)",
+      "kind": "open-probe",
+      "impls": [
+        {
+          "impl": "nobj-py",
+          "actual": "{\"country\":\"France\",\"official_language\":\"Italian\"}"
+        },
+        {
+          "impl": "nobj-ref",
+          "actual": "{\"Country\":\"France\",\"official_language\":\"Italian\"}"
+        }
+      ]
+    }
+  ]
 }

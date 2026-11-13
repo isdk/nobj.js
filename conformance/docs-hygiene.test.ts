@@ -26,6 +26,7 @@ const DOCS = [
   'CONTRIBUTING.cn.md',
   'paper/README.md',
   'examples/nobj/README.md',
+  'bench/tolerance/README.md',
   'conformance/README.md',
   'conformance/OPEN-QUESTIONS.md',
   'conformance/ISSUES.md'

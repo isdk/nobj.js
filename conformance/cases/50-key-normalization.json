@@ -1,536 +1,556 @@
 {
- "suite": "nobj-conformance",
- "version": "0.1.0",
- "note": "key-name label semantics (owner ruling 2026-11-08: the parser must not presuppose how a model writes a field name). Unit-test source: test/nobj-parse.keyname.test.ts. All graded cases are `full`; the last case is an unadjudicated probe (ISSUES I-12).",
- "cases": [
-  {
-   "id": "kn-tier-core-001",
-   "profile": "core-0.1",
-   "title": "core-0.1: a multi-word label is a key, but it is NOT bound to the canonical key",
-   "source": "conformance/ISSUES.md I-10 (tier ruling)",
-   "ruling": "Key grammar is tier-independent (ISSUES I-14): `Official language` is a key in both tiers. What core-0.1 lacks is alias binding: `name` and label normalization are FULL features, so this line is kept as the undeclared key it literally is. Under `full` the same input is kn-alias-002 -> {official_language: Italian}. Before I-14 the reference parser rejected the multi-word label entirely and returned {}, which diverged from the Python implementation.",
-   "schema": {
-    "type": "object",
-    "properties": {
-     "official_language": {
-      "type": "string",
-      "name": "Official language"
-     }
+  "suite": "nobj-conformance",
+  "version": "0.1.0",
+  "note": "key-name label semantics (owner ruling 2026-11-08: the parser must not presuppose how a model writes a field name). Unit-test source: test/nobj-parse.keyname.test.ts. All graded cases are `full`; the last case is an unadjudicated probe (ISSUES I-12).",
+  "cases": [
+    {
+      "id": "kn-tier-core-001",
+      "profile": "core-0.1",
+      "title": "core-0.1: a multi-word label is a key, but it is NOT bound to the canonical key",
+      "source": "conformance/ISSUES.md I-10 (tier ruling)",
+      "ruling": "Key grammar is tier-independent (ISSUES I-14): `Official language` is a key in both tiers. What core-0.1 lacks is alias binding: `name` and label normalization are FULL features, so this line is kept as the undeclared key it literally is. Under `full` the same input is kn-alias-002 -> {official_language: Italian}. Before I-14 the reference parser rejected the multi-word label entirely and returned {}, which diverged from the Python implementation.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "official_language": {
+            "type": "string",
+            "name": "Official language"
+          }
+        }
+      },
+      "input": "Official language: Italian",
+      "expected": {
+        "Official language": "Italian"
+      }
+    },
+    {
+      "id": "kn-tier-core-002",
+      "profile": "core-0.1",
+      "title": "core-0.1: the canonical key still matches when a display name is declared",
+      "source": "conformance/ISSUES.md I-10 (tier ruling)",
+      "ruling": "core-0.1 ignores `name`; the canonical key is matched literally.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "official_language": {
+            "type": "string",
+            "name": "Official language"
+          }
+        }
+      },
+      "input": "official_language: Italian",
+      "expected": {
+        "official_language": "Italian"
+      }
+    },
+    {
+      "id": "kn-alias-001",
+      "profile": "full",
+      "title": "canonical key is accepted when a display name is declared (1)",
+      "source": "conformance/ISSUES.md I-10",
+      "ruling": "I-10: declaring `name` adds an alias, it does not replace the canonical key.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "official_language": {
+            "type": "string",
+            "name": "Official language"
+          },
+          "capital": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "official_language: Italian\ncapital: Berlin",
+      "expected": {
+        "official_language": "Italian",
+        "capital": "Berlin"
+      }
+    },
+    {
+      "id": "kn-alias-002",
+      "profile": "full",
+      "title": "declared display name is accepted (2)",
+      "source": "conformance/ISSUES.md I-10",
+      "ruling": "I-10.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "official_language": {
+            "type": "string",
+            "name": "Official language"
+          },
+          "capital": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "Official language: Italian\ncapital: Berlin",
+      "expected": {
+        "official_language": "Italian",
+        "capital": "Berlin"
+      }
+    },
+    {
+      "id": "kn-alias-003",
+      "profile": "full",
+      "title": "display name, lower case (3)",
+      "source": "conformance/ISSUES.md I-10",
+      "ruling": "I-10: label matching folds case.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "official_language": {
+            "type": "string",
+            "name": "Official language"
+          },
+          "capital": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "official language: Italian\ncapital: Berlin",
+      "expected": {
+        "official_language": "Italian",
+        "capital": "Berlin"
+      }
+    },
+    {
+      "id": "kn-alias-004",
+      "profile": "full",
+      "title": "display name with doubled spaces (4)",
+      "source": "conformance/ISSUES.md I-10",
+      "ruling": "I-10: separators between label tokens fold to one gap.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "official_language": {
+            "type": "string",
+            "name": "Official language"
+          },
+          "capital": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "Official  language: Italian\ncapital: Berlin",
+      "expected": {
+        "official_language": "Italian",
+        "capital": "Berlin"
+      }
+    },
+    {
+      "id": "kn-alias-005",
+      "profile": "full",
+      "title": "camelCase output maps to a multi-word label (5)",
+      "source": "conformance/ISSUES.md I-10",
+      "ruling": "I-10: camelCase is split before comparison.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "official_language": {
+            "type": "string",
+            "name": "Official language"
+          },
+          "capital": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "officialLanguage: Italian\ncapital: Berlin",
+      "expected": {
+        "official_language": "Italian",
+        "capital": "Berlin"
+      }
+    },
+    {
+      "id": "kn-alias-006",
+      "profile": "full",
+      "title": "upper case with hyphen (6)",
+      "source": "conformance/ISSUES.md I-10",
+      "ruling": "I-10.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "official_language": {
+            "type": "string",
+            "name": "Official language"
+          },
+          "capital": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "OFFICIAL-LANGUAGE: Italian\ncapital: Berlin",
+      "expected": {
+        "official_language": "Italian",
+        "capital": "Berlin"
+      }
+    },
+    {
+      "id": "kn-alias-007",
+      "profile": "full",
+      "title": "Title_Case with underscore (7)",
+      "source": "conformance/ISSUES.md I-10",
+      "ruling": "I-10.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "official_language": {
+            "type": "string",
+            "name": "Official language"
+          },
+          "capital": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "Official_Language: Italian\ncapital: Berlin",
+      "expected": {
+        "official_language": "Italian",
+        "capital": "Berlin"
+      }
+    },
+    {
+      "id": "kn-alias-008",
+      "profile": "full",
+      "title": "canonical key line must not be absorbed into the previous value",
+      "source": "conformance/ISSUES.md I-10 / I-11",
+      "ruling": "A declared key always ends the previous value; the previous value keeps its own text.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "capital": {
+            "type": "string"
+          },
+          "official_language": {
+            "type": "string",
+            "name": "Official language"
+          }
+        }
+      },
+      "input": "capital: Berlin\nOfficial language: Italian",
+      "expected": {
+        "capital": "Berlin",
+        "official_language": "Italian"
+      }
+    },
+    {
+      "id": "kn-alias-009",
+      "profile": "full",
+      "title": "mixed labels in one document (canonical then display)",
+      "source": "conformance/ISSUES.md I-10",
+      "ruling": "I-10: aliases coexist.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "capital": {
+            "type": "string"
+          },
+          "official_language": {
+            "type": "string",
+            "name": "Official language"
+          },
+          "currency": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "capital: Berlin\nOfficial language: Italian\nCurrency: lira",
+      "expected": {
+        "capital": "Berlin",
+        "official_language": "Italian",
+        "currency": "lira"
+      }
+    },
+    {
+      "id": "kn-camel-010",
+      "profile": "full",
+      "title": "camelCase output matches a canonical snake key with no declared name",
+      "source": "conformance/ISSUES.md I-10",
+      "ruling": "I-10.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "calling_code": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "callingCode: +49",
+      "expected": {
+        "calling_code": "+49"
+      }
+    },
+    {
+      "id": "kn-abbrev-011",
+      "profile": "full",
+      "title": "normalization does NOT expand abbreviations (needs a declared name)",
+      "source": "conformance/ISSUES.md I-10",
+      "ruling": "Normalization folds case/separators/camelCase only; mapping `m` to `in millions` would be abbreviation guessing and is not specified.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "population_m": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "Population In Millions: 12",
+      "expected": {}
+    },
+    {
+      "id": "kn-abbrev-012",
+      "profile": "full",
+      "title": "the same abbreviated display form works once declared via `name`",
+      "source": "conformance/ISSUES.md I-10",
+      "ruling": "I-10.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "population_m": {
+            "type": "string",
+            "name": "Population in millions"
+          }
+        }
+      },
+      "input": "Population In Millions: 12",
+      "expected": {
+        "population_m": "12"
+      }
+    },
+    {
+      "id": "kn-steal-013",
+      "profile": "full",
+      "title": "a shorter key must not steal a longer one (colon must follow the key)",
+      "source": "conformance/ISSUES.md I-10",
+      "ruling": "Label patterns are anchored by the colon, so `population` cannot match `population_m:`.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "population": {
+            "type": "string"
+          },
+          "population_m": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "population_m: 12",
+      "expected": {
+        "population_m": "12"
+      }
+    },
+    {
+      "id": "kn-skip-014",
+      "profile": "full",
+      "title": "an undeclared skipped directive line still ends the previous value",
+      "source": "conformance/ISSUES.md I-10 (implementation note 2)",
+      "ruling": "Skipped properties ($source by default) produce no result field, but their line is still a field boundary - otherwise the directive line is swallowed into the previous value. An explicitly DECLARED $source is a normal property (see kn-probe-skip-018).",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "Note": {
+            "type": "string"
+          },
+          "Capital": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "Note: hello\n$source: contract-1\nCapital: Berlin",
+      "expected": {
+        "Note": "hello",
+        "Capital": "Berlin"
+      }
+    },
+    {
+      "id": "kn-cjk-015",
+      "profile": "full",
+      "title": "CJK display names are unaffected by latin label normalization",
+      "source": "conformance/ISSUES.md I-10",
+      "ruling": "I-10.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "capital": {
+            "type": "string",
+            "name": "首都"
+          },
+          "official_language": {
+            "type": "string",
+            "name": "官方语言"
+          }
+        }
+      },
+      "input": "首都： 柏林\n官方语言: 意大利语",
+      "expected": {
+        "capital": "柏林",
+        "official_language": "意大利语"
+      }
+    },
+    {
+      "id": "kn-render-016",
+      "profile": "full",
+      "kind": "render",
+      "title": "writing uses the declared display name (16)",
+      "source": "conformance/ISSUES.md I-10",
+      "ruling": "Read side accepts both labels; write side emits the display name (round-trip then re-reads through the alias).",
+      "skip_implementations": [
+        "nobj-py"
+      ],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "official_language": {
+            "type": "string",
+            "name": "Official language"
+          }
+        }
+      },
+      "value": {
+        "official_language": "Italian"
+      },
+      "options": {
+        "profile": "full"
+      },
+      "expected": "Official language: Italian"
+    },
+    {
+      "id": "kn-i12-017",
+      "profile": "full",
+      "title": "I-12 adjudicated: a line starting with `{` is read through the JSON channel",
+      "source": "conformance/ISSUES.md I-12",
+      "expected": {
+        "Capital": "Berlin",
+        "Official language": "Italian"
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "Capital": {
+            "type": "string"
+          },
+          "Official language": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "{\"Capital\": \"Berlin\", \"Official language\": \"Italian\"}",
+      "ruling": "Adjudicated 2026-11 (owner: yes, pin JSON-first). With `pseudoJson: 'repair'` (the full default) text whose first non-space character is `{` goes to the JSON channel; the line channel is the fallback when that yields nothing, not the primary reading. Pseudo-JSON is tolerance for model output, not a claim about what the input is."
+    },
+    {
+      "id": "kn-skip-018",
+      "profile": "full",
+      "title": "A declared `$source` is a normal property; skipDirectives does not hide it",
+      "source": "conformance/ISSUES.md I-10 (implementation note 2)",
+      "expected": {
+        "Note": "hello",
+        "Capital": "Berlin",
+        "$source": "contract-1"
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "Note": {
+            "type": "string"
+          },
+          "Capital": {
+            "type": "string"
+          },
+          "$source": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "Note: hello\n$source: contract-1\nCapital: Berlin",
+      "ruling": "Adjudicated 2026-11 (owner: explicit declaration wins). `skipDirectives` removes directive-looking keys the schema does NOT declare; a schema that declares `$source` is asking for it, and the contract layer must not override the schema."
+    },
+    {
+      "id": "kn-i12-019",
+      "profile": "full",
+      "options": {
+        "pseudoJson": "off"
+      },
+      "title": "the JSON channel is a switch: with pseudoJson 'off' that same line binds nothing",
+      "source": "conformance/ISSUES.md I-12 (counter-case to kn-i12-017)",
+      "ruling": "Adjudicated 2026-11: JSON-first belongs to `pseudoJson: 'repair'`. With 'off' the text is only line input, and no line binds a declared key under additionalProperties:false.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "Capital": {
+            "type": "string"
+          },
+          "Official language": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "{\"Capital\": \"Berlin\", \"Official language\": \"Italian\"}",
+      "expected": {}
+    },
+    {
+      "id": "kn-skip-020",
+      "profile": "full",
+      "title": "skip is not drop: an UNDECLARED `$source` is skipped without a dropped_key diagnostic",
+      "source": "conformance/ISSUES.md I-10 (implementation note 2)",
+      "ruling": "Adjudicated 2026-11: `skipDirectives` is a deliberate omission, so the contract layer reports nothing; `additionalProperties: false` complaining about it would double-report a key the user asked to skip.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "Note": {
+            "type": "string"
+          },
+          "Capital": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "Note: hello\n$source: contract-1\nCapital: Berlin",
+      "expected": {
+        "Note": "hello",
+        "Capital": "Berlin"
+      },
+      "expectedDiagnostics": []
+    },
+    {
+      "id": "kn-probe-i32-021",
+      "profile": "core-0.1",
+      "title": "is a DECLARED key matched case-insensitively on core-0.1? (probe, not judged)",
+      "source": "bench/tolerance (ladder rung L1 vs L2) + conformance/ISSUES.md I-32",
+      "ruling": "OPEN, I-32. `keyNames: 'literal'` on core-0.1 says the canonical key is matched literally, yet nobj-ref folds CASE unconditionally (getObjectKeyRegex carries the `i` flag) and nobj-py does not. Format folding (`official_language`, `officialLanguage`) is the part `keyNames` really gates. Which of the two belongs to core-0.1 is undecided; this case records both sides without judging either.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "Country": {
+            "type": "string"
+          },
+          "Official language": {
+            "type": "string"
+          }
+        }
+      },
+      "input": "country: France\nofficial_language: Italian",
+      "expected": "DIVERGENCE_PROBE"
     }
-   },
-   "input": "Official language: Italian",
-   "expected": {
-    "Official language": "Italian"
-   }
-  },
-  {
-   "id": "kn-tier-core-002",
-   "profile": "core-0.1",
-   "title": "core-0.1: the canonical key still matches when a display name is declared",
-   "source": "conformance/ISSUES.md I-10 (tier ruling)",
-   "ruling": "core-0.1 ignores `name`; the canonical key is matched literally.",
-   "schema": {
-    "type": "object",
-    "properties": {
-     "official_language": {
-      "type": "string",
-      "name": "Official language"
-     }
-    }
-   },
-   "input": "official_language: Italian",
-   "expected": {
-    "official_language": "Italian"
-   }
-  },
-  {
-   "id": "kn-alias-001",
-   "profile": "full",
-   "title": "canonical key is accepted when a display name is declared (1)",
-   "source": "conformance/ISSUES.md I-10",
-   "ruling": "I-10: declaring `name` adds an alias, it does not replace the canonical key.",
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "official_language": {
-      "type": "string",
-      "name": "Official language"
-     },
-     "capital": {
-      "type": "string"
-     }
-    }
-   },
-   "input": "official_language: Italian\ncapital: Berlin",
-   "expected": {
-    "official_language": "Italian",
-    "capital": "Berlin"
-   }
-  },
-  {
-   "id": "kn-alias-002",
-   "profile": "full",
-   "title": "declared display name is accepted (2)",
-   "source": "conformance/ISSUES.md I-10",
-   "ruling": "I-10.",
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "official_language": {
-      "type": "string",
-      "name": "Official language"
-     },
-     "capital": {
-      "type": "string"
-     }
-    }
-   },
-   "input": "Official language: Italian\ncapital: Berlin",
-   "expected": {
-    "official_language": "Italian",
-    "capital": "Berlin"
-   }
-  },
-  {
-   "id": "kn-alias-003",
-   "profile": "full",
-   "title": "display name, lower case (3)",
-   "source": "conformance/ISSUES.md I-10",
-   "ruling": "I-10: label matching folds case.",
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "official_language": {
-      "type": "string",
-      "name": "Official language"
-     },
-     "capital": {
-      "type": "string"
-     }
-    }
-   },
-   "input": "official language: Italian\ncapital: Berlin",
-   "expected": {
-    "official_language": "Italian",
-    "capital": "Berlin"
-   }
-  },
-  {
-   "id": "kn-alias-004",
-   "profile": "full",
-   "title": "display name with doubled spaces (4)",
-   "source": "conformance/ISSUES.md I-10",
-   "ruling": "I-10: separators between label tokens fold to one gap.",
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "official_language": {
-      "type": "string",
-      "name": "Official language"
-     },
-     "capital": {
-      "type": "string"
-     }
-    }
-   },
-   "input": "Official  language: Italian\ncapital: Berlin",
-   "expected": {
-    "official_language": "Italian",
-    "capital": "Berlin"
-   }
-  },
-  {
-   "id": "kn-alias-005",
-   "profile": "full",
-   "title": "camelCase output maps to a multi-word label (5)",
-   "source": "conformance/ISSUES.md I-10",
-   "ruling": "I-10: camelCase is split before comparison.",
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "official_language": {
-      "type": "string",
-      "name": "Official language"
-     },
-     "capital": {
-      "type": "string"
-     }
-    }
-   },
-   "input": "officialLanguage: Italian\ncapital: Berlin",
-   "expected": {
-    "official_language": "Italian",
-    "capital": "Berlin"
-   }
-  },
-  {
-   "id": "kn-alias-006",
-   "profile": "full",
-   "title": "upper case with hyphen (6)",
-   "source": "conformance/ISSUES.md I-10",
-   "ruling": "I-10.",
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "official_language": {
-      "type": "string",
-      "name": "Official language"
-     },
-     "capital": {
-      "type": "string"
-     }
-    }
-   },
-   "input": "OFFICIAL-LANGUAGE: Italian\ncapital: Berlin",
-   "expected": {
-    "official_language": "Italian",
-    "capital": "Berlin"
-   }
-  },
-  {
-   "id": "kn-alias-007",
-   "profile": "full",
-   "title": "Title_Case with underscore (7)",
-   "source": "conformance/ISSUES.md I-10",
-   "ruling": "I-10.",
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "official_language": {
-      "type": "string",
-      "name": "Official language"
-     },
-     "capital": {
-      "type": "string"
-     }
-    }
-   },
-   "input": "Official_Language: Italian\ncapital: Berlin",
-   "expected": {
-    "official_language": "Italian",
-    "capital": "Berlin"
-   }
-  },
-  {
-   "id": "kn-alias-008",
-   "profile": "full",
-   "title": "canonical key line must not be absorbed into the previous value",
-   "source": "conformance/ISSUES.md I-10 / I-11",
-   "ruling": "A declared key always ends the previous value; the previous value keeps its own text.",
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "capital": {
-      "type": "string"
-     },
-     "official_language": {
-      "type": "string",
-      "name": "Official language"
-     }
-    }
-   },
-   "input": "capital: Berlin\nOfficial language: Italian",
-   "expected": {
-    "capital": "Berlin",
-    "official_language": "Italian"
-   }
-  },
-  {
-   "id": "kn-alias-009",
-   "profile": "full",
-   "title": "mixed labels in one document (canonical then display)",
-   "source": "conformance/ISSUES.md I-10",
-   "ruling": "I-10: aliases coexist.",
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "capital": {
-      "type": "string"
-     },
-     "official_language": {
-      "type": "string",
-      "name": "Official language"
-     },
-     "currency": {
-      "type": "string"
-     }
-    }
-   },
-   "input": "capital: Berlin\nOfficial language: Italian\nCurrency: lira",
-   "expected": {
-    "capital": "Berlin",
-    "official_language": "Italian",
-    "currency": "lira"
-   }
-  },
-  {
-   "id": "kn-camel-010",
-   "profile": "full",
-   "title": "camelCase output matches a canonical snake key with no declared name",
-   "source": "conformance/ISSUES.md I-10",
-   "ruling": "I-10.",
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "calling_code": {
-      "type": "string"
-     }
-    }
-   },
-   "input": "callingCode: +49",
-   "expected": {
-    "calling_code": "+49"
-   }
-  },
-  {
-   "id": "kn-abbrev-011",
-   "profile": "full",
-   "title": "normalization does NOT expand abbreviations (needs a declared name)",
-   "source": "conformance/ISSUES.md I-10",
-   "ruling": "Normalization folds case/separators/camelCase only; mapping `m` to `in millions` would be abbreviation guessing and is not specified.",
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "population_m": {
-      "type": "string"
-     }
-    }
-   },
-   "input": "Population In Millions: 12",
-   "expected": {}
-  },
-  {
-   "id": "kn-abbrev-012",
-   "profile": "full",
-   "title": "the same abbreviated display form works once declared via `name`",
-   "source": "conformance/ISSUES.md I-10",
-   "ruling": "I-10.",
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "population_m": {
-      "type": "string",
-      "name": "Population in millions"
-     }
-    }
-   },
-   "input": "Population In Millions: 12",
-   "expected": {
-    "population_m": "12"
-   }
-  },
-  {
-   "id": "kn-steal-013",
-   "profile": "full",
-   "title": "a shorter key must not steal a longer one (colon must follow the key)",
-   "source": "conformance/ISSUES.md I-10",
-   "ruling": "Label patterns are anchored by the colon, so `population` cannot match `population_m:`.",
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "population": {
-      "type": "string"
-     },
-     "population_m": {
-      "type": "string"
-     }
-    }
-   },
-   "input": "population_m: 12",
-   "expected": {
-    "population_m": "12"
-   }
-  },
-  {
-   "id": "kn-skip-014",
-   "profile": "full",
-   "title": "an undeclared skipped directive line still ends the previous value",
-   "source": "conformance/ISSUES.md I-10 (implementation note 2)",
-   "ruling": "Skipped properties ($source by default) produce no result field, but their line is still a field boundary - otherwise the directive line is swallowed into the previous value. An explicitly DECLARED $source is a normal property (see kn-probe-skip-018).",
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "Note": {
-      "type": "string"
-     },
-     "Capital": {
-      "type": "string"
-     }
-    }
-   },
-   "input": "Note: hello\n$source: contract-1\nCapital: Berlin",
-   "expected": {
-    "Note": "hello",
-    "Capital": "Berlin"
-   }
-  },
-  {
-   "id": "kn-cjk-015",
-   "profile": "full",
-   "title": "CJK display names are unaffected by latin label normalization",
-   "source": "conformance/ISSUES.md I-10",
-   "ruling": "I-10.",
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "capital": {
-      "type": "string",
-      "name": "首都"
-     },
-     "official_language": {
-      "type": "string",
-      "name": "官方语言"
-     }
-    }
-   },
-   "input": "首都： 柏林\n官方语言: 意大利语",
-   "expected": {
-    "capital": "柏林",
-    "official_language": "意大利语"
-   }
-  },
-  {
-   "id": "kn-render-016",
-   "profile": "full",
-   "kind": "render",
-   "title": "writing uses the declared display name (16)",
-   "source": "conformance/ISSUES.md I-10",
-   "ruling": "Read side accepts both labels; write side emits the display name (round-trip then re-reads through the alias).",
-   "skip_implementations": [
-    "nobj-py"
-   ],
-   "schema": {
-    "type": "object",
-    "properties": {
-     "official_language": {
-      "type": "string",
-      "name": "Official language"
-     }
-    }
-   },
-   "value": {
-    "official_language": "Italian"
-   },
-   "options": {
-    "profile": "full"
-   },
-   "expected": "Official language: Italian"
-  },
-  {
-   "id": "kn-i12-017",
-   "profile": "full",
-   "title": "I-12 adjudicated: a line starting with `{` is read through the JSON channel",
-   "source": "conformance/ISSUES.md I-12",
-   "expected": {
-    "Capital": "Berlin",
-    "Official language": "Italian"
-   },
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "Capital": {
-      "type": "string"
-     },
-     "Official language": {
-      "type": "string"
-     }
-    }
-   },
-   "input": "{\"Capital\": \"Berlin\", \"Official language\": \"Italian\"}",
-   "ruling": "Adjudicated 2026-11 (owner: yes, pin JSON-first). With `pseudoJson: 'repair'` (the full default) text whose first non-space character is `{` goes to the JSON channel; the line channel is the fallback when that yields nothing, not the primary reading. Pseudo-JSON is tolerance for model output, not a claim about what the input is."
-  },
-  {
-   "id": "kn-skip-018",
-   "profile": "full",
-   "title": "A declared `$source` is a normal property; skipDirectives does not hide it",
-   "source": "conformance/ISSUES.md I-10 (implementation note 2)",
-   "expected": {
-    "Note": "hello",
-    "Capital": "Berlin",
-    "$source": "contract-1"
-   },
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "Note": {
-      "type": "string"
-     },
-     "Capital": {
-      "type": "string"
-     },
-     "$source": {
-      "type": "string"
-     }
-    }
-   },
-   "input": "Note: hello\n$source: contract-1\nCapital: Berlin",
-   "ruling": "Adjudicated 2026-11 (owner: explicit declaration wins). `skipDirectives` removes directive-looking keys the schema does NOT declare; a schema that declares `$source` is asking for it, and the contract layer must not override the schema."
-  },
-  {
-   "id": "kn-i12-019",
-   "profile": "full",
-   "options": {
-    "pseudoJson": "off"
-   },
-   "title": "the JSON channel is a switch: with pseudoJson 'off' that same line binds nothing",
-   "source": "conformance/ISSUES.md I-12 (counter-case to kn-i12-017)",
-   "ruling": "Adjudicated 2026-11: JSON-first belongs to `pseudoJson: 'repair'`. With 'off' the text is only line input, and no line binds a declared key under additionalProperties:false.",
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "Capital": {
-      "type": "string"
-     },
-     "Official language": {
-      "type": "string"
-     }
-    }
-   },
-   "input": "{\"Capital\": \"Berlin\", \"Official language\": \"Italian\"}",
-   "expected": {}
-  },
-  {
-   "id": "kn-skip-020",
-   "profile": "full",
-   "title": "skip is not drop: an UNDECLARED `$source` is skipped without a dropped_key diagnostic",
-   "source": "conformance/ISSUES.md I-10 (implementation note 2)",
-   "ruling": "Adjudicated 2026-11: `skipDirectives` is a deliberate omission, so the contract layer reports nothing; `additionalProperties: false` complaining about it would double-report a key the user asked to skip.",
-   "schema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "Note": {
-      "type": "string"
-     },
-     "Capital": {
-      "type": "string"
-     }
-    }
-   },
-   "input": "Note: hello\n$source: contract-1\nCapital: Berlin",
-   "expected": {
-    "Note": "hello",
-    "Capital": "Berlin"
-   },
-   "expectedDiagnostics": []
-  }
- ]
+  ]
 }
