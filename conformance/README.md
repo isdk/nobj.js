@@ -24,14 +24,13 @@
 | `conformance/corpus.ts` | 语料的**唯一读法**：加载、`x-sep` 复活、graded/probe 三态、开关定义域（`OPTION_DOMAINS`）、语料/源码指纹、`canonical()/caseMatches()` 比较语义、`validateCorpus()` |
 | `conformance/validate.ts` / `validate.test.ts` | `pnpm conformance:validate`：拼错的开关名、越界的开关值、没断言的用例、没 `ruling` 的探针、`full` 专属字段出现在 core 用例、语料文件头过期 |
 | `conformance/stats.ts` | `pnpm conformance:stats`：条数/档位/类型/探针分布与 CJK 定义（文档里的数字必须由它产出） |
-| `conformance/conformance.test.ts` | **参考实现的主跑法**：语料作为 vitest 用例跑 → `results-nobj-ref.json` |
+| `conformance/conformance.test.ts` | **工程实现的主跑法**：语料作为 vitest 用例逐条断言 → 信封写入 `conformance/.out/` |
+| `conformance/run-ref.ts` / `run-py.ts` | 两个实现的**跑法封装**：`refEnvelope()` 在进程内跑 `src/`，`pyEnvelope()` 现场 `python3 … --stdout`；`OUT_DIR = conformance/.out/` |
+| `conformance/run-logs.test.ts` | 闸门：run log 不得被 `git` 跟踪、必须落在忽略目录、判第二实现的测试必须**执行**它而不是读文件（I-31） |
 | `conformance/py/nobj_core.py` | **第二实现（Python，仅 `core-0.1`）**，独立编写；只跟随裁决，不跟随 JS 行为 |
-| `conformance/second-impl.test.ts` | 第二实现的语义闸门：三态判定与 JS 侧一致、未实现的开关值必须显式 skip、core 判定用例全覆盖 |
-| `conformance/report.ts` / `report.test.ts` | 合并结果 → `REPORT.md` / `REPORT.json`；完整性检查与列和断言 |
+| `conformance/second-impl.test.ts` | 第二实现的语义闸门：三态判定与 JS 侧一致、未实现的开关值必须显式 skip、core 判定用例全覆盖（数据源 = 现场执行的信封） |
+| `conformance/report.ts` / `report.test.ts` | 合并 `conformance/.out/` 里的信封 → `REPORT.md` / `REPORT.json`；完整性检查与列和断言 |
 | `conformance/docs-hygiene.test.ts` | 文档闸门：文档里的命令必须存在、路径必须存在、一致性数字不得手抄、记账条目必须标时间片 |
-| `conformance/conformance.test.ts` | **参考实现的主跑法**：语料作为 vitest 用例跑 → `results-nobj-ref.json`（B1 已解：重依赖链在 vite 解析器下可加载） |
-| `conformance/py/nobj_core.py` | **第二实现（Python，仅 `core-0.1`）**，独立编写，未阅读参考实现源码 |
-| `conformance/report.ts` | 合并各实现结果 → `REPORT.md` / `REPORT.json` |
 
 ## 档位（profile）
 
@@ -44,10 +43,10 @@
 ## 跑一遍
 
 ```bash
-pnpm run conformance         # 示例→语料同步检查 → JS 实现 → Python 实现 → 报告（论文口径的全链）
+pnpm run conformance         # 示例→语料同步检查 → JS 实现 → Python 实现 → 报告（工程口径的全链）
 pnpm run conformance:all     # 同上但跳过语料生成检查：改完 src/ 后最快的一次全跑
-pnpm run conformance:ref     # 只跑参考实现 → results-nobj-ref.json
-pnpm run conformance:py      # 只跑 Python 实现 → results-nobj-py.json
+pnpm run conformance:ref     # 只跑工程实现 → conformance/.out/results-nobj-ref.json
+pnpm run conformance:py      # 只跑第二实现 → conformance/.out/results-nobj-py.json
 pnpm run conformance:report  # 只重新合并报告（会做完整性检查）
 pnpm run conformance:validate # 只校验语料本身（不跑实现）
 pnpm run conformance:stats   # 语料分布：条数、档位、类型、探针、CJK 定义、指纹
@@ -69,7 +68,10 @@ pnpm run examples:check      # CI：语料是否与 examples/nobj/ 同步
 `DUP`（同 id 两行）、`UNKNOWN`（语料里没有的 id）、`SUITE`（套件版本不符）、
 `STALE`（指纹与当前语料/源码不符，或没有指纹）**拒绝落盘并 exit 1**；有分歧则落盘并 exit 2。
 
-第三方实现要并入同一张分歧表，只需产出 `conformance/results-<label>.json`：
+**运行日志不是证据。**信封落在 `conformance/.out/`，不提交：提交过的 run log 是一张判定截图，
+实现坏了它还能让测试全绿（I-31）。要提交的只有带指纹的 `REPORT.md` / `REPORT.json`。
+
+第三方实现要并入同一张分歧表，只需把信封产出到 `conformance/.out/results-<label>.json`（该目录被 git 忽略）：
 
 ```jsonc
 {

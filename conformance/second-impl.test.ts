@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Tests about the *second* implementation — the one the paper's "implementable from the text
- * alone" claim rests on. It is Python, so the checks shell out to it.
+ * Tests about the *second* implementation — a parser written from the profile text alone, never
+ * from the JavaScript source. Its value is engineering, not paper evidence: it is what catches a
+ * spec we have over-fitted to one implementation (D9 is one it found).
  *
  * Why each check exists:
  *   - the three-state rule (graded / probe / skipped) is stated in two languages; when they
@@ -9,26 +10,15 @@
  *   - `expected: null` was read as "no expectation" by the Python runner while the JS runner
  *     asserted it — the two implementations were then judging different corpora;
  *   - an option the Python core cannot see used to be accepted and ignored, which scores a case
- *     that implementation never actually read.
+ *     that implementation never actually read;
+ *   - everything below judges an envelope produced by executing the runner *now*: reading the
+ *     committed run log let a broken `nobj_core.py` pass 204 tests (I-31).
  */
-import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SUITE, isGraded, isProbe, loadCases } from './corpus'
-import type { Run } from './report'
+import { pyEnvelope, pyEval as py } from './run-py'
 
-const PY_DIR = join(import.meta.dirname!, 'py')
-
-/** Evaluate an expression inside the paper implementation's module. */
-function py(expression: string): string {
-  return execFileSync('python3', ['-c', `import nobj_core as m; print(eval(${JSON.stringify(expression)}, vars(m)))`], {
-    cwd: PY_DIR,
-    encoding: 'utf-8'
-  }).trim()
-}
-
-const pyResults = JSON.parse(readFileSync(join(import.meta.dirname!, 'results-nobj-py.json'), 'utf-8')) as Run
+const pyResults = pyEnvelope()
 const corpus = loadCases()
 
 describe('the paper implementation grades the same three states we do', () => {

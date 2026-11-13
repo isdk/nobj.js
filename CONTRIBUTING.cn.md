@@ -19,7 +19,7 @@
   `src/` 的实际排版一致（~110）。改成 80 会让 README / guides 里的示例跟真实代码长得不一样。
 - **不交给 prettier 的东西**：`examples/`（`extract-examples.ts` 的输入，围栏里的 JSON 会被压成一行 →
   等于改判据本身）、`conformance/cases/`（手排判据，缩进各文件不一，重排会淹没“改了哪条”）、
-  `conformance/REPORT.*` 与 `conformance/results-*.json`（生成物）、`bench/**/out/`（基准原始证据）。
+  `conformance/REPORT.*`（生成物）与 `conformance/.out/`（运行日志，已被 git 忽略，见 I-31）、`bench/**/out/`（基准原始证据）。
 - **lint 现在真读 TS**：`eslint.config.mjs` 用 `@antfu/eslint-config`，src / test / conformance / bench
   下的 72 个 TS 文件都在射程内（旧配置没有 TS parser，对它们是假绿）。层的选择跟 mailbox 一致：
   stylistic、regexp、unicorn、imports、jsonc、yaml、markdown 均关，perfectionist/jsdoc/node/import/e18e

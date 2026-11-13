@@ -10,11 +10,11 @@
  * The report is a pure core (`runReport`) plus a thin `main()`; everything below drives
  * the pure core with fixtures, so a stale results file is reproduced without touching disk.
  */
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SUITE, caseMatches, canonical, corpusSha, isGraded, loadCases } from './corpus'
 import { type Run, currentStamps, runReport } from './report'
+import { refEnvelope } from './run-ref'
+import { pyEnvelope } from './run-py'
 
 const corpus = loadCases()
 const stamps = currentStamps()
@@ -165,16 +165,12 @@ describe('conformance report: output', () => {
     expect(a).not.toMatch(/\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/)
   })
 
-  it('the committed results files produce a table whose columns add up to the corpus', () => {
-    // The regression assertion for I-6: nobj-py's row used to sum to 220 out of 147.
-    const runs = ['results-nobj-ref.json', 'results-nobj-py.json'].map(f =>
-      JSON.parse(readFileSync(join(import.meta.dirname!, f), 'utf-8')) as Run
-    )
-    // Structural check only: the stamps are taken from the files themselves, so a source edit
-    // that nobody has re-run the runners against does not fail this test. Freshness is
-    // asserted where it is cheap and language-crossing: see the fingerprint test below.
-    const stamped = runs.find(r => r.stamps?.src !== undefined) ?? runs[0]
-    const res = runReport(runs, corpus, { corpus: stamped.stamps!.corpus!, src: stamped.stamps!.src })
+  it('both runners, executed now, produce a table whose columns add up to the corpus', async () => {
+    // The regression assertion for I-6: nobj-py's row used to sum to 220 out of 147. It is also
+    // the fix for I-31: the envelopes are produced by this test, so a stale run log — or an
+    // implementation nobody re-ran — cannot pass it.
+    const runs = [await refEnvelope(), pyEnvelope()]
+    const res = runReport(runs, corpus)
     const report = graded(res)
     expect(report.perImpl.length).toBe(2)
     for (const g of report.perImpl)
@@ -185,8 +181,7 @@ describe('conformance report: output', () => {
   })
 
   it("the Python runner's fingerprint must be computed the same way as ours (cross-language)", () => {
-    const py = JSON.parse(readFileSync(join(import.meta.dirname!, 'results-nobj-py.json'), 'utf-8')) as Run
-    expect(py.stamps?.corpus, 're-run pnpm conformance:py').toBe(corpusSha())
+    expect(pyEnvelope().stamps?.corpus, 'the Python corpus fingerprint disagrees with ours').toBe(corpusSha())
   })
 })
 

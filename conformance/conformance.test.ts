@@ -1,66 +1,27 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * The conformance corpus, executed as ordinary unit tests so that the same
- * command verifies unit tests and spec conformance.
+ * The conformance corpus, executed as ordinary unit tests so that the same command verifies unit
+ * tests and spec conformance.
  *
- * The reference implementation lives in ../src/nobj-parse.ts (step S2 done). A third-party
- * implementation plugs in by producing the same results envelope — see report.ts for what it
- * must stamp — and is then merged into the same divergence table.
+ * The engineering implementation lives in ../src. A third-party implementation plugs in by
+ * producing the same results envelope — see report.ts for what it must stamp — and is then merged
+ * into the same divergence table.
  *
- * The results file records the fingerprints of what was actually read (corpus + sources +
- * dependency versions), so report.ts can refuse to merge a file that predates a change.
+ * This file asserts per case and writes one envelope into the git-ignored run-log directory
+ * (`conformance/.out/`). Run logs are outputs: they are never read back as evidence, which is how
+ * I-31 happened. The envelope still carries the fingerprints of everything it read, so report.ts
+ * can refuse to merge one that predates a corpus or source change.
  */
-import { writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { SUITE, caseMatches, caseOptions, currentStamps, implDeps, isGraded, isProbe, loadCases, revive } from './corpus'
-import { NObjParseNext, stringifyNObj } from '../src'
+import { caseMatches, isGraded, isProbe, loadCases } from './corpus'
+import { refEnvelopeOf, refLabel, refRow, runRefCase, writeEnvelope, type Row } from './run-ref'
 
 const cases = loadCases()
-
-const IMPL_LABEL = process.env.NOBJ_LABEL ?? 'nobj-ref'
-const observed: any[] = []
-function record(c: any, actual: any, error?: string, diagnostics?: any[]) {
-  observed.push({ id: c.id, profile: c.profile, title: c.title, kind: c.kind ?? 'object', probe: c.probe ?? null, expected: c.expected, actual, diagnostics, error })
-}
-
-/** One execution path per example kind; both share the profile-gated options. */
-async function runCase(c: any): Promise<{ actual: any; diagnostics: any[] }> {
-  const diagnostics: any[] = []
-  const options = { ...caseOptions(c), onDiagnostic: (d: any) => diagnostics.push(d) }
-  if (c.kind === 'render')
-    return { actual: stringifyNObj(c.value, revive(c.schema), options), diagnostics }
-  return { actual: await NObjParseNext(c.input, revive(c.schema), options), diagnostics }
-}
+const observed: Row[] = []
 
 afterAll(() => {
-  // mirror what a third-party runner must produce so conformance/report.ts can merge both
-  const results = observed.map(x => ({
-    ...x,
-    match:
-      x.expected === undefined || x.expected === 'DIVERGENCE_PROBE'
-        ? undefined
-        : caseMatches(x.actual, x.expected)
-  }))
-  writeFileSync(
-    join(import.meta.dirname!, `results-${IMPL_LABEL}.json`),
-    JSON.stringify(
-      {
-        impl: IMPL_LABEL,
-        role: 'reference',
-        version: '0.1.0',
-        suite: SUITE,
-        profiles: ['core-0.1', 'full'],
-        kinds: ['object', 'render'],
-        via: 'vitest',
-        stamps: currentStamps(),
-        deps: implDeps(),
-        results
-      },
-      null,
-      2
-    ) + '\n'
-  )
+  // what a third-party runner must produce, so conformance/report.ts can merge both implementations
+  writeEnvelope(refEnvelopeOf(refLabel(), observed))
 })
 
 const graded = cases.filter(isGraded)
@@ -69,19 +30,18 @@ const probes = cases.filter(isProbe)
 describe(`conformance: graded cases (${graded.length})`, () => {
   it.each(graded)('$id — $title', async c => {
     let actual: any
-    let diagnostics: any[] = []
+    let diagnostics: unknown[] = []
     try {
-      ;({ actual, diagnostics } = await runCase(c))
+      ;({ actual, diagnostics } = await runRefCase(c))
     } catch (e: any) {
-      record(c, undefined, String(e?.message ?? e))
+      observed.push(refRow(c, undefined, [], String(e?.message ?? e)))
       throw e
     }
-    record(c, actual, undefined, diagnostics)
-    // the same predicate the results file records: the assertion and the report verdict must not
-    // be two different comparisons (key order once made them disagree)
+    observed.push(refRow(c, actual, diagnostics))
+    // the same predicate the envelope records: the assertion and the report verdict must not be
+    // two different comparisons (key order once made them disagree)
     expect(caseMatches(actual, c.expected)).toBe(true)
-    if (c.expectedDiagnostics !== undefined)
-      expect(diagnostics).toEqual(c.expectedDiagnostics)
+    if (c.expectedDiagnostics !== undefined) expect(diagnostics).toEqual(c.expectedDiagnostics)
   })
 })
 
@@ -95,8 +55,8 @@ describe('conformance: open questions (recorded, not judged)', () => {
   }
   it.each(probes)('$id — $title', async c => {
     // a probe only has to not throw; its value goes into the report
-    const { actual: probeActual, diagnostics } = await runCase(c)
-    record(c, probeActual, undefined, diagnostics)
-    expect(probeActual).toBeDefined()
+    const { actual, diagnostics } = await runRefCase(c)
+    observed.push(refRow(c, actual, diagnostics))
+    expect(actual).toBeDefined()
   })
 })

@@ -22,10 +22,10 @@
  * both of them grade. The output carries no wall clock: it is committed, and a report that
  * churns in git diffs is a report nobody reads.
  */
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { type Case, SUITE, currentStamps, isGraded, isProbe, loadCases } from './corpus'
+import { type Case, OUT_DIR, SUITE, currentStamps, isGraded, isProbe, loadCases } from './corpus'
 
 const HERE = typeof __dirname !== 'undefined' ? __dirname : import.meta.dirname!
 
@@ -34,7 +34,7 @@ export type Result = {
   profile: string
   title: string
   kind?: string
-  probe?: string | null
+  probe?: string | boolean | null
   match?: boolean
   expected?: any
   actual?: any
@@ -53,6 +53,8 @@ export type Run = {
   /** an option value outside this table must be reported as skipped, never accepted and ignored */
   options_supported?: Record<string, unknown[]>
   read_only?: boolean
+  /** how the envelope was produced: 'vitest', 'in-process', 'subprocess', a third-party tool name */
+  via?: string
   stamps?: { corpus?: string; src?: string }
   deps?: Record<string, string>
   results: Result[]
@@ -323,17 +325,19 @@ export function runReport(runs: Run[], corpus: Case[], stamps: Stamps = currentS
 }
 
 function loadRuns(): Run[] {
-  return readdirSync(HERE)
+  // run logs are regenerable outputs, so they live in a git-ignored directory next to the corpus
+  if (!existsSync(OUT_DIR)) return []
+  return readdirSync(OUT_DIR)
     .filter(f => /^results-.*\.json$/.test(f))
     .sort()
-    .map(f => ({ ...JSON.parse(readFileSync(join(HERE, f), 'utf-8')) as Run, file: f }))
+    .map(f => ({ ...JSON.parse(readFileSync(join(OUT_DIR, f), 'utf-8')) as Run, file: f }))
 }
 
 export function main(): number {
   const corpus = loadCases()
   const runs = loadRuns()
   if (!runs.length) {
-    console.error('no results-*.json found; run the runners first')
+    console.error(`no results-*.json in ${OUT_DIR}; run pnpm conformance:ref and conformance:py first`)
     return 1
   }
   const out = runReport(runs, corpus)

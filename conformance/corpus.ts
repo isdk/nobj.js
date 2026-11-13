@@ -35,6 +35,8 @@ export const PROFILE_FULL = 'full'
 
 const HERE = typeof __dirname !== 'undefined' ? __dirname : import.meta.dirname!
 export const CASES_DIR = join(HERE, 'cases')
+/** Where the runners drop their `results-*.json` envelopes: regenerable, not version-controlled. */
+export const OUT_DIR = join(HERE, '.out')
 export const PKG_ROOT = join(HERE, '..')
 
 export type Case = {

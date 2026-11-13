@@ -6,8 +6,10 @@
 |---|---|
 | 规范示例（语料来源） | `../examples/nobj/` |
 | 语料（生成物） | `../conformance/cases/` |
-| 两个实现的原始结果 | `../conformance/results-*.json` |
-| 分歧报告 | `../conformance/REPORT.md` |
+| 两个实现的原始结果 | 不提交：`../conformance/.out/`（可再生的运行日志；提交过的日志会伪造证据，见 `conformance/ISSUES.md` I-31） |
+| 分歧报告（**工程侧**，不是论文主张） | `../conformance/REPORT.md` |
+| 读侧理解力基准（论文主证据） | `../bench/model-read/`（协议与 `RESULTS.md`） |
+| 写侧解析容错基准（论文主证据） | `../bench/model-write/` |
 | 论文正文与图表 | 本目录（`paper.md` / `figures/` / `tables/`） |
 | 复现脚本 | `../package.json` 的 `pnpm run conformance` |
 

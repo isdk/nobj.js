@@ -834,3 +834,34 @@ README 写"76 core / 71 full、41 条含 CJK、3 条探针"，语料实为 **79 
 
 **并删掉 `conformance/run-ts.ts` 与 `conformance:cli`**（bfcf71e）：它的注释说参考实现还不在 `src/`，
 默认 `--impl` 路径指向已不存在的文件，而它写出的 `--label nobj-standalone` 能给分歧表凭空造第三行。
+
+## I-31（已修复）提交进仓库的 run log 让坏掉的实现全绿（截至 2026-11-11）
+
+**实测过程**（先破坏再验证）：把 `conformance/py/nobj_core.py` 改成"每个解析出的对象丢掉第一个键"，
+`nobj_parse('A: one\nB: two\n', …)` 返回 `{'B': 'two'}`。此时 `npx vitest run conformance` 的结果是
+**204 passed**。重跑 `python3 conformance/py/nobj_core.py` 之后才出现 2 failed。
+
+**根因**：`second-impl.test.ts` 判的是提交进仓库的 `conformance/results-nobj-py.json`（现已删），
+而且**不校验它的 `stamps.corpus`** —— 只有 `report.ts` 校验。所以那 8 条断言判的是一张判定截图，
+不是实现。`report.test.ts` 里那条同类测试甚至把这件事写成注释：
+"stamps 取自文件本身，所以没人重跑 runner 的源码改动不会让本测试失败"。当时它是对的（报告要能重算），
+错在把同一个豁免扩大到**测试**身上。
+
+**为什么不能靠"记得重跑"**：`results-*.json` 两份合计 91KB（工程侧 57KB / Python 侧 34KB），
+I-29 一个提交就给它们带来 241 insertions / 48 deletions 的噪音；而 `package.json` 的 `files` 白名单
+里它们从来不存在 —— 不发布、不进论文（论文要的是"语料 + 两个实现 + 一条命令"），对包也没有价值。
+唯一作用是让 `report.ts` 少跑一次。代价是它会伪造证据。
+
+**改法**：
+- 信封一律写入 `conformance/.out/`（新增 git 忽略规则）；两份 run log 从仓库删除（`git rm`）。
+- `conformance/run-ref.ts`：进程内构建工程实现的信封（`refEnvelope()` / `refRow()` / `writeEnvelope()`），
+  `conformance.test.ts` 只负责逐条断言 + 落盘，跑法与断言不再各写一份。
+- `conformance/run-py.ts`：唯一知道"怎么调 Python"的地方；`pyEnvelope()` 用新加的
+  `python3 conformance/py/nobj_core.py --stdout` 现场取信封。
+- `second-impl.test.ts` / `report.test.ts` 的数据源改成现场执行的信封。原来的"指纹与跨语言一致"
+  测试从**只能检查旧文件**变成**真正比较两侧现在的算法**。
+- 新闸门 `conformance/run-logs.test.ts`：run log 不得被 git 跟踪、必须落在忽略目录、
+  判第二实现必须执行它。破坏 `nobj_core.py` 而不重跑任何 runner，现在 = 2 failed。
+
+**留下的规矩**：可再生的东西不进仓库，除非它带**指纹**并且是**给人读的结论**（`REPORT.md` / `REPORT.json`）。
+测试判的是实现，不是实现某一次的输出。

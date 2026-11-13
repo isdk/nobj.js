@@ -456,7 +456,19 @@ def main(argv):
         "deps": {},
         "results": results,
     }
-    (here / "results-nobj-py.json").write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    # argv: --stdout (print the envelope, write nothing) | --out PATH
+    args = list(argv[1:])
+    payload = json.dumps(out, indent=2, ensure_ascii=False) + "\n"
+    if "--stdout" in args:
+        # A test that judges this implementation executes it. `--stdout` exists so the envelope
+        # never has to become a file that could go stale and be mistaken for evidence (I-31).
+        sys.stdout.write(payload)
+        return
+    path = here / ".out" / "results-nobj-py.json"
+    if "--out" in args:
+        path = Path(args[args.index("--out") + 1])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(payload, encoding="utf-8")
     graded = [r for r in results if "match" in r]
     print(f"nobj-py: {sum(1 for r in graded if r['match'])}/{len(graded)} graded; "
           f"{len([r for r in results if 'skipped' in r])} skipped; "
