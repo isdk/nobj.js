@@ -1,6 +1,6 @@
 # 宽容度阶梯结果（生成物，勿手改）
 
-由 `pnpm bench:tolerance && pnpm bench:tolerance:report` 生成于 commit `a56ade2`。
+由 `pnpm bench:tolerance && pnpm bench:tolerance:report` 生成于 commit `332affe`。
 输入：`bench/model-write/out/writer-1b.jsonl`（共 64 条模型输出；
 其中 40 条以 ``` 围栏开头、0 条能整体 `JSON.parse` ——
 所以 L0/L7 那两列的 0 是这批字节的性质，不是 reader 的 bug。
@@ -195,4 +195,3 @@
 | hazard\|yaml | 104 | 0 | 88 | 16 | 0 |
 | hazard\|nobj | 0 | 0 | 0 | 0 | 0 |
 | hazard\|freeform | 80 | 80 | 0 | 0 | 0 |
-

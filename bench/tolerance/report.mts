@@ -97,5 +97,5 @@ for (const run of runs) {
 
 const target = 'bench/tolerance/RESULTS.md'
 if (!existsSync(target)) writeFileSync(target, '')
-writeFileSync(target, rows.join('\n') + '\n')
+writeFileSync(target, rows.join('\n').trimEnd() + '\n')
 console.log(`wrote ${target} (${runs.length} run(s), ${LADDER.length} rungs)`)
