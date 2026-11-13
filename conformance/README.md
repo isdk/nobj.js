@@ -3,7 +3,10 @@
 **目的**：证明 NObj 的解析语义是**可实现的规范**，而不是某个代码文件的偶然行为。做法：语料 + 档位（profile）+ **两个互不参考的实现** + 分歧报告。这是 `../../programable-prompt-engine/wiki/license-arch.cn.md` §0.4 的落地：**一致性测试开源，只保护标志名**（不建 TCK 式门禁）。
 本套件现属 `@isdk/nobj`（Apache-2.0）。
 
-论文 `../../programable-prompt-engine/wiki/papers-a-pool.cn.md` 的 **A2**（规范 + 工具 + 一致性测试）就建立在这个目录上。
+**这里的东西不是论文主张。** 论文（`paper/README.md`）测的是模型行为：C1 读、C2 输出约束的撤除、C3 键名松紧。
+本目录评的是**实现**：语料 + 档位 + 两个互不参考的实现 + 分歧报告。两者的分母不同（本目录一次也没有评过模型），
+报告里的数字**不要**引成"格式对模型更好"的证据。第二实现 `conformance/py/nobj_core.py`（报告里 `role: core`）
+的价值是**探测规格过拟合**：它按档位文本实现，不参照 JS，所以规格里没写的东西会在两边行为上分开（I-32 就是这么照出来的）。
 
 **本文不写数字。**用例数、档位分布、探针数、分歧数都在生成物 `conformance/REPORT.md` / `REPORT.json` 里，分布明细跑 `pnpm conformance:stats`。手抄数字当年怎么失真的记在 `conformance/ISSUES.md` 的 I-30（当时文档写 11 条而文件里是 23 条、README 写 core 76 / full 71 而语料是 79/75）；现在由 `conformance/docs-hygiene.test.ts` 钉住。
 
@@ -81,7 +84,8 @@ pnpm run examples:check      # CI：语料是否与 examples/nobj/ 同步
 ```jsonc
 {
   "impl": "nobj-go",            // 报告里的行名
-  "role": "implementation",      // 'reference' = 工程实现；'paper' = 论文实现
+  "role": "implementation",      // 'reference' = 工程实现；'core' = 按档位文本独立实现的核心档实现
+                               //（不是论文主张的证据；见上文）
   "suite": "nobj-conformance/0.1.0",
   "profiles": ["core-0.1"],      // 声明支持面，未覆盖的档位记 skipped
   "kinds": ["object"],
@@ -97,7 +101,7 @@ pnpm run examples:check      # CI：语料是否与 examples/nobj/ 同步
 报告把三件事分开报，因为三个**分母不同**（这是之前"74/0/73/73 = 147"这类假数字的根源）：
 
 - **engineering conformance** —— 工程实现 `nobj-ref` 在**全部**判定用例上的通过数（含 `full`）。
-- **paper-core conformance** —— 论文实现 `nobj-py` 在它**声明支持**的判定用例上的通过数，并列出未覆盖数及其原因。
+- **core-profile independence** —— 按档位文本独立实现的核心档实现 `nobj-py` 在它**声明支持**的判定用例上的通过数，并列出未覆盖数及其原因。这是规格能不能脱离 JS 被实现的证据，不是论文主张的证据。
 - **cross-implementation agreement** —— 两个实现**都**判定的那个交集上的分歧数，并给出交集占判定用例的比例。
   只有这一项是"两个独立实现互相印证"的证据；另两项是单实现证据。
 

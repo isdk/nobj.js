@@ -853,6 +853,7 @@ I-29 一个提交就给它们带来 241 insertions / 48 deletions 的噪音；�
 唯一作用是让 `report.ts` 少跑一次。代价是它会伪造证据。
 
 **改法**：
+
 - 信封一律写入 `conformance/.out/`（新增 git 忽略规则）；两份 run log 从仓库删除（`git rm`）。
 - `conformance/run-ref.ts`：进程内构建工程实现的信封（`refEnvelope()` / `refRow()` / `writeEnvelope()`），
   `conformance.test.ts` 只负责逐条断言 + 落盘，跑法与断言不再各写一份。
@@ -903,6 +904,7 @@ I-29 一个提交就给它们带来 241 insertions / 48 deletions 的噪音；�
   本来靠大小写/格式命中，严格逐字后要靠 L2 才救得回来。生产用 `full`，不受影响；受影响的是 core 档用户。
 
 裁决前，这条在报告里显示为 **open disagreement**（见 I-33），不计入 divergence。
+
 ## I-33（已修复）报告把"缺裁决"数成 divergence，还把未判探针算进"双方都判分"的分母（截至 2026-11-13）
 
 **症状**（加入 `kn-probe-i32-021` 当场暴露）：`pnpm conformance:all` 退出码 **2**、报告写
@@ -921,3 +923,32 @@ I-32 这种洞的唯一发现渠道。
 
 **留下的规矩**：探针合法，但必须登记（`second-impl.test.ts` 的 `OPEN_PROBES` + 台账存在性检查）。
 "0 divergence" 只允许表示"判分的用例上没有分歧"，缺裁决在报告里另有其位。
+
+## I-34（已修复）四处文档把**工程产物**当论文主张卖；协议字段 `role: 'paper'` 邀请误引（截至 2026-11-13）
+
+**症状**（改前实测）：`README.md`、`README.cn.md`、`paper/README.md`、`conformance/README.md` 四处都写
+"A2 论文（规范 + 参考实现 + 一致性测试 + 两个独立实现 + 往返性质）"。这不是新框架下的论文主张——
+论文测的是模型行为（C1 读、C2 撤除输出约束的边界、C3 键名松紧），而一致性套件**一次也没评过模型**。
+协议里更糟：结果信封 `"role": "paper"`，第三方一看就以为自己是在生产论文证据。
+
+**改了什么**：
+
+- `paper/README.md` 重写为**三条主张 + 各自证据**表（C1 → `bench/model-read/`；C2、C3 → `bench/tolerance/`，
+  辅以 `bench/model-write/`），并单列"不是论文主张（别引）"表：套件、`nobj-py`、往返性质、`REPORT.md`。
+- 两处 README 的"与论文的关系"段改为 C1/C2/C3 + 一句"套件是工程侧保险"。
+- `conformance/README.md` 开头声明本目录评的是实现、分母与论文不同、报告数字不要引成"格式对模型更好"。
+- 协议：信封 `role` 的取值 `'paper'` → `'core'`（`conformance/py/nobj_core.py`、
+  `conformance/second-impl.test.ts`、协议示例）。`role` 是声明性字段，旧值的第三方不会炸，
+  但报告措辞按新语义走：`paper-core conformance` → **`core-profile independence`**
+  （`REPORT.json` 的 `paperCore` 同步改名 `coreProfile`）。理由见上一段：字段名会被当成主张。
+- 闸门（先写测试）：`conformance/docs-hygiene.test.ts` 新增两条——
+  (1) 任何一行同时提到"论文/paper"和"一致性测试 / conformance suite / 两个独立实现 / 往返性质 /
+  round-trip property"而没有"不是论文主张 / engineering"这类标记 ⇒ 失败；
+  (2) `paper/README.md` 必须按顺序声明 C1/C2/C3，每行的证据路径必须存在，且 C1 指向 `bench/model-read`、
+  C2/C3 指向 `bench/tolerance`。注入旧句子能复现红灯。
+- 顺手把路径闸门的"缺失但已声明不存在"豁免从**只允许台账**改为**任何文档都行、但同一行必须有标记**
+  （`paper/paper.md` 这类"尚未创建"的前瞻引用需要它；无标记的过期路径照样红）。
+
+**顺带澄清**（免得有人去"修副本"）：`docs/README.md` 里的旧数字（当时写 147 条 / 3 探针 / "frozen on purpose"）
+不是手抄漂移——`docs/` 由 `pnpm doc:md`（typedoc）生成，`.gitignore` 忽略，`release` 脚本 `clean` 后重建。
+仓库里没有这份副本，闸门也不扫它。

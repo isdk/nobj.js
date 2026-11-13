@@ -147,4 +147,10 @@ these runs: **one value per line**, and when continuation is unavoidable, **two-
 
 ## Relation to the paper
 
-The A2 paper (specification + reference implementation + conformance suite + two independent implementations + the round-trip property) is written in `paper/`, and this package _is_ its artifact: every number in the paper must come from the commands above.
+The A2 paper makes three claims, listed in `paper/README.md`: **C1** structured expression changes how accurately a
+model reads; **C2** there is a measurable frontier for how much output formatting we can stop demanding
+(`bench/tolerance/`); **C3** key names can be loosened while staying parseable (same directory: key compliance, plus
+recall scored both with and without key-name normalization). This package _is_ the artifact: every number in the
+paper comes from the commands above or from `bench/*/README.md`.
+The conformance suite, `nobj-py` and the round-trip property are engineering insurance, **not the paper claim**:
+they grade implementations, and this suite has never once graded a model.

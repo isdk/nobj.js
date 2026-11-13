@@ -59,7 +59,7 @@ describe('the paper implementation grades the same three states we do', () => {
 describe('the paper implementation covers what the paper claims', () => {
   it('its declared contract is read-only core-0.1, with no options beyond the fixed ones', () => {
     expect(pyResults.impl).toBe('nobj-py')
-    expect(pyResults.role).toBe('paper')
+    expect(pyResults.role).toBe('core')
     expect(pyResults.suite).toBe(SUITE)
     expect(pyResults.profiles).toEqual(['core-0.1'])
     expect(pyResults.read_only).toBe(true)

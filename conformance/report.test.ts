@@ -161,7 +161,7 @@ describe('conformance report: three claims, three denominators', () => {
     expect(graded(res).singleEvidence.ids).toContain('p1')
   })
 
-  it('engineering, paper-core and cross-implementation numbers are reported separately', () => {
+  it('engineering, core-profile and cross-implementation numbers are reported separately', () => {
     const ref = run('nobj-ref', [
       { id: 'k1', profile: 'core-0.1', title: '', match: true, actual: 1 },
       { id: 'k2', profile: 'core-0.1', title: '', match: true, actual: 2 },
@@ -174,8 +174,8 @@ describe('conformance report: three claims, three denominators', () => {
     ], { role: 'paper', stamps: { corpus: corpusSha() } })
     const report = graded(runReport([ref, py], gradedCases))
     expect(report.engineering).toMatchObject({ impl: 'nobj-ref', pass: 3, fail: 0 })
-    expect(report.paperCore[0]).toMatchObject({ impl: 'nobj-py', pass: 2, fail: 0, graded: 2 })
-    expect(report.paperCore[0].skippedReasons).toEqual({ "requires profile 'full'": 1 })
+    expect(report.coreProfile[0]).toMatchObject({ impl: 'nobj-py', pass: 2, fail: 0, graded: 2 })
+    expect(report.coreProfile[0].skippedReasons).toEqual({ "requires profile 'full'": 1 })
   })
 })
 

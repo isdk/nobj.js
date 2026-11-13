@@ -35,7 +35,7 @@ const DOCS = [
 const LEDGERS = ['conformance/ISSUES.md', 'conformance/OPEN-QUESTIONS.md']
 // Instructions must resolve; records may name things that are gone — that is what a ledger is for.
 // A ledger entry is only allowed to mention a dead command/path when the same line says so.
-const DEAD = /不存在|已删|删掉|删除|曾经|当时|之前|已废弃|失效|解析不到|已改名|历史|dead/
+const DEAD = /不存在|尚未|已删|删掉|删除|曾经|当时|之前|已废弃|失效|解析不到|已改名|历史|dead/
 const READMES = ['README.md', 'README.cn.md']
 
 const read = (file: string) => readFileSync(join(PKG_ROOT, file), 'utf-8')
@@ -82,7 +82,9 @@ describe('documented paths', () => {
         for (const m of line.matchAll(PATH_REF)) {
           const p = m[1]
           const ok = [p, join(base, p), resolve(PKG_ROOT, '..', p), resolve(PKG_ROOT, '..', '..', p)].some(existsSync)
-          if (!ok && !(LEDGERS.includes(doc) && DEAD.test(line))) missing.push(`${doc}: ${p}`)
+          // A path that is explicitly described as absent is a statement, not a broken reference —
+          // that holds for planned files in an instructional doc just as it does in a ledger.
+          if (!ok && !DEAD.test(line)) missing.push(`${doc}: ${p}`)
         }
       }
     }
@@ -159,5 +161,35 @@ describe('stats and the committed report agree', () => {
   it('per-file counts add up to the corpus', () => {
     expect(s.perFile.reduce((a, f) => a + f.cases, 0)).toBe(s.cases)
     expect(s.probes).toBe(s.perFile.reduce((a, f) => a + f.probes, 0))
+  })
+})
+
+describe('what the paper claims', () => {
+  // The reframing is a rule, not a paragraph: the paper's claim is how structured text changes model
+  // behaviour (C1/C2/C3). Cross-implementation agreement is engineering insurance. Before this test,
+  // four docs sold "spec + conformance suite + two implementations + round-trip" as the paper.
+  const PAPER_DOCS = ['README.md', 'README.cn.md', 'paper/README.md', 'conformance/README.md']
+  const ARTIFACT_AS_CLAIM = /一致性测试|一致性套件|conformance suite|两个独立实现|two independent implementations|往返性质|round-trip property/
+  const PAPER_WORD = /论文|paper/i
+  // the sentence is allowed when it says the artifact is engineering rather than the claim
+  const NOT_A_CLAIM = /不是论文|不作为论文|不属于论文|不是 A2|不是论文主张|not the paper|not the A2|engineering|工程侧|工程。/
+
+  it.each(PAPER_DOCS)('%s never sells an engineering artifact as the paper claim', doc => {
+    const bad = read(doc)
+      .split('\n')
+      .filter(l => PAPER_WORD.test(l) && ARTIFACT_AS_CLAIM.test(l) && !NOT_A_CLAIM.test(l))
+    expect(bad).toEqual([])
+  })
+
+  it('paper/README.md names the three claims and cites the evidence each one rests on', () => {
+    const text = read('paper/README.md')
+    const claimLines = text.split('\n').filter(l => /^\|\s*\*{0,2}C[123]\b/.test(l))
+    expect(claimLines.map(l => l.match(/\*\*?(C[123])/)?.[1])).toEqual(['C1', 'C2', 'C3'])
+    // C1 is read-side comprehension; C2/C3 are the tolerance ladder — and those paths must exist
+    expect(claimLines[0]).toContain('bench/model-read')
+    expect(claimLines[1]).toContain('bench/tolerance')
+    expect(claimLines[2]).toContain('bench/tolerance')
+    for (const p of [...text.matchAll(/`((?:bench|conformance|examples)\/[^`\s，、]+)`/g)].map(m => m[1]))
+      expect(existsSync(join(PKG_ROOT, p)), `paper/README.md cites ${p}, which does not exist`).toBe(true)
   })
 })

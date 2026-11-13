@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Merge the conformance results of every implementation into the report the paper quotes:
+ * Merge the conformance results of every implementation into the engineering report:
  *
  *   pnpm conformance:all     # ref + py + this report
  *   pnpm conformance:report  # merge only: conformance/REPORT.md / REPORT.json
@@ -17,7 +17,7 @@
  *   - a case silently not run, so "0 divergences" quietly means "0 cases compared".
  *
  * The report keeps the three claims apart instead of printing one "zero divergences" line:
- * the engineering implementation covers every profile, the paper implementation covers the
+ * the engineering implementation covers every profile, the core-profile implementation covers the
  * core read side, and cross-implementation agreement only means something over the cases
  * both of them grade. The output carries no wall clock: it is committed, and a report that
  * churns in git diffs is a report nobody reads.
@@ -44,7 +44,8 @@ export type Result = {
 
 export type Run = {
   impl: string
-  /** 'reference' = the engineering implementation; 'paper' = the paper's independent implementation */
+  /** 'reference' = the engineering implementation; 'core' = an independent implementation of
+   * the core profile, written from the profile text — spec evidence, not paper evidence */
   role?: string
   version?: string
   suite?: string
@@ -71,7 +72,7 @@ export type Report = {
   probeCases: number
   perImpl: ImplRow[]
   engineering: (ImplRow & { graded: number }) | null
-  paperCore: Array<ImplRow & { graded: number; skippedReasons: Record<string, number> }>
+  coreProfile: Array<ImplRow & { graded: number; skippedReasons: Record<string, number> }>
   crossImpl: { implementations: string[]; cases: number; divergences: any[] }
   singleEvidence: { graded: string[]; probes: string[]; ids: string[] }
   divergences: any[]
@@ -226,7 +227,7 @@ export function runReport(runs: Run[], corpus: Case[], stamps: Stamps = currentS
   const reference = runs.find(r => r.role === 'reference') ?? runs.find(r => r.impl === 'nobj-ref') ?? runs[0]
   const rowOf = (impl: string) => perImpl.find(g => g.impl === impl)!
   const engineering = { ...rowOf(reference.impl), graded: reference.results.filter(x => x.match !== undefined).length }
-  const paperCore = runs
+  const coreProfile = runs
     .filter(r => r !== reference)
     .map(r => ({
       ...rowOf(r.impl),
@@ -265,7 +266,7 @@ export function runReport(runs: Run[], corpus: Case[], stamps: Stamps = currentS
     probeCases: corpus.filter(isProbe).length,
     perImpl,
     engineering,
-    paperCore,
+    coreProfile,
     crossImpl,
     singleEvidence,
     divergences,
@@ -293,12 +294,13 @@ export function runReport(runs: Run[], corpus: Case[], stamps: Stamps = currentS
         `${e.pass}/${e.graded} graded cases pass, over every profile.`
     )
   }
-  for (const p of report.paperCore) {
+  for (const p of report.coreProfile) {
     const reasons = Object.entries(p.skippedReasons)
       .map(([why, n]) => `${n} × ${why}`)
       .join(', ')
     md.push(
-      `- **paper-core conformance** — \`${p.impl}\` (independent implementation, written from the profile text): ` +
+      `- **core-profile independence** — \`${p.impl}\` (independent implementation of \`core-0.1\`, ` +
+        `written from the profile text, not from the reference source): ` +
         `${p.pass}/${p.graded} graded cases pass. Not covered: ${p.skipped}${reasons ? ` (${reasons})` : ''}.`
     )
   }

@@ -445,7 +445,7 @@ def main(argv):
 
     out = {
         "impl": "nobj-py",
-        "role": "paper",
+        "role": "core",
         "version": "0.1.0",
         "suite": "nobj-conformance/0.1.0",
         "profiles": [PROFILE],
