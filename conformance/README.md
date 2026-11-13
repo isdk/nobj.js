@@ -64,6 +64,11 @@ pnpm run examples:check      # CI：语料是否与 examples/nobj/ 同步
 | **probe** | `expected: "DIVERGENCE_PROBE"` / `probe: true` / `descriptive: true` | 只记录实测值，不判 |
 | **skipped** | 实现主动声明不覆盖（档位、kind、未实现的开关值） | 不算 fail、不算分歧，但**必须可见** |
 
+**未判探针上两套实现给出不同实际值，不算 divergence。** 报告把它单列成
+`## Open disagreements — unadjudicated, not failures`，退出码不变：语料没有答案时，两套实现各自猜
+是**缺裁决**（记进 `ISSUES.md` / `OPEN-QUESTIONS.md`），不是实现判错；把两者压进同一个数，开探针就
+像开回归。"双方都判分"的分母也只数判分的用例，探针不混进去。
+
 **不许**出现的第四态：把用例静默丢掉。`report.ts` 对 `MISSING`（runner 没报的用例）、
 `DUP`（同 id 两行）、`UNKNOWN`（语料里没有的 id）、`SUITE`（套件版本不符）、
 `STALE`（指纹与当前语料/源码不符，或没有指纹）**拒绝落盘并 exit 1**；有分歧则落盘并 exit 2。

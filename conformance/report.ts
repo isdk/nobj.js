@@ -75,6 +75,8 @@ export type Report = {
   crossImpl: { implementations: string[]; cases: number; divergences: any[] }
   singleEvidence: { graded: string[]; probes: string[]; ids: string[] }
   divergences: any[]
+  /** probe cases where the implementations differ: a missing ruling, never a failure count */
+  openDisagreements: any[]
 }
 
 const j = (v: any) => (v === undefined ? '—' : JSON.stringify(v))
@@ -135,8 +137,12 @@ function summarize(runs: Run[]): ImplRow[] {
   })
 }
 
-/** Cases every implementation ran: the only set cross-implementation agreement can be claimed over. */
-function intersection(runs: Run[]): string[] {
+/**
+ * Cases every implementation ran and judged: the only set cross-implementation agreement can be
+ * claimed over. Probes are excluded on purpose — two implementations disagreeing about something the
+ * corpus has no answer for is an open question, not a measurement of agreement.
+ */
+function intersection(runs: Run[], gradedIds: Set<string>): string[] {
   if (runs.length < 2)
     return []
   const per = new Map<string, Result[]>()
@@ -147,12 +153,12 @@ function intersection(runs: Run[]): string[] {
       per.get(x.id)!.push(x)
     }
   return [...per.entries()]
-    .filter(([, xs]) => xs.length === runs.length && xs.every(ran))
+    .filter(([id, xs]) => gradedIds.has(id) && xs.length === runs.length && xs.every(ran))
     .map(([id]) => id)
     .sort()
 }
 
-function findDivergences(runs: Run[]): any[] {
+function findDivergences(runs: Run[], gradedIds: Set<string>): { divergences: any[]; openDisagreements: any[] } {
   const byId = new Map<string, Map<string, Result>>()
   for (const r of runs)
     for (const x of r.results) {
@@ -161,6 +167,7 @@ function findDivergences(runs: Run[]): any[] {
       byId.get(x.id)!.set(r.impl, x)
     }
   const out: any[] = []
+  const openOnes: any[] = []
   for (const id of [...byId.keys()].sort()) {
     const per = byId.get(id)!
     const fails = [...per.entries()].filter(([, x]) => x.match === false)
@@ -169,20 +176,28 @@ function findDivergences(runs: Run[]): any[] {
     if (!fails.length && !implMismatch)
       continue // a profile-coverage gap is not a divergence; it is counted as coverage
     const first = [...per.values()][0]
-    out.push({
+    const entry = {
       id,
       profile: first.profile,
       title: first.title,
-      kind: fails.length ? (implMismatch ? 'both' : 'vs-expectation') : 'impl-vs-impl',
+      kind: fails.length ? (implMismatch ? 'both' : 'vs-expectation') : implMismatch ? 'impl-vs-impl' : 'vs-expectation',
       expected: first.expected,
       impls: [...per.entries()].map(([impl, x]) => ({
         impl,
         actual: ran(x) ? JSON.stringify(x.actual ?? null) : `skipped (${x.skipped})`,
         error: x.error
       }))
-    })
+    }
+    // an unadjudicated probe the implementations disagree on: the corpus is asking for a ruling.
+    // Kept out of `divergences` so it neither inflates the failure count nor changes the exit code.
+    if (!fails.length && implMismatch && !gradedIds.has(id)) {
+      entry.kind = 'open-probe'
+      openOnes.push(entry)
+    } else {
+      out.push(entry)
+    }
   }
-  return out
+  return { divergences: out, openDisagreements: openOnes }
 }
 
 export function runReport(runs: Run[], corpus: Case[], stamps: Stamps = currentStamps()): {
@@ -204,8 +219,9 @@ export function runReport(runs: Run[], corpus: Case[], stamps: Stamps = currentS
       byId.get(x.id)!.set(r.impl, x)
     }
 
+  const gradedIds = new Set(corpus.filter(isGraded).map(c => c.id))
   const perImpl = summarize(runs)
-  const divergences = findDivergences(runs)
+  const { divergences, openDisagreements } = findDivergences(runs, gradedIds)
 
   const reference = runs.find(r => r.role === 'reference') ?? runs.find(r => r.impl === 'nobj-ref') ?? runs[0]
   const rowOf = (impl: string) => perImpl.find(g => g.impl === impl)!
@@ -220,7 +236,7 @@ export function runReport(runs: Run[], corpus: Case[], stamps: Stamps = currentS
         .reduce<Record<string, number>>((acc, x) => ({ ...acc, [x.skipped!]: (acc[x.skipped!] ?? 0) + 1 }), {})
     }))
 
-  const shared = intersection(runs)
+  const shared = intersection(runs, gradedIds)
   const crossImpl = {
     implementations: runs.map(r => r.impl),
     cases: shared.length,
@@ -252,7 +268,8 @@ export function runReport(runs: Run[], corpus: Case[], stamps: Stamps = currentS
     paperCore,
     crossImpl,
     singleEvidence,
-    divergences
+    divergences,
+    openDisagreements
   }
 
   const md: string[] = []
@@ -288,7 +305,8 @@ export function runReport(runs: Run[], corpus: Case[], stamps: Stamps = currentS
   const pct = report.gradedCases ? Math.round((100 * report.crossImpl.cases) / report.gradedCases) : 0
   md.push(
     `- **cross-implementation agreement** — \`${report.crossImpl.implementations.join('\` vs \`')}\` over the ` +
-      `${report.crossImpl.cases} cases both grade: ${report.crossImpl.divergences.length} divergence(s). ` +
+      `${report.crossImpl.cases} cases both grade: ${report.crossImpl.divergences.length} divergence(s)` +
+      `${report.openDisagreements.length ? ` + ${report.openDisagreements.length} open probe disagreement(s)` : ''}. ` +
       `That set is ${pct}% of the ${report.gradedCases} graded cases; the rest has single-implementation evidence only.`
   )
   md.push('')
@@ -308,6 +326,20 @@ export function runReport(runs: Run[], corpus: Case[], stamps: Stamps = currentS
       md.push(`- profile: \`${d.profile}\` · kind: ${d.kind}`)
       if (d.expected !== undefined)
         md.push(`- expected: \`${j(d.expected)}\``)
+      for (const a of d.impls)
+        md.push(`- ${a.impl}: \`${a.actual}\`${a.error ? ` · error: ${a.error}` : ''}`)
+      md.push('')
+    }
+  }
+
+  if (openDisagreements.length) {
+    md.push(`## Open disagreements (${openDisagreements.length}) — unadjudicated, not failures\n`)
+    md.push('The corpus has no expected value for these cases, so the two implementations answering')
+    md.push('differently is a missing ruling, not a regression. Adjudicate them (ISSUES.md /')
+    md.push('OPEN-QUESTIONS.md), then move them into the graded set.\n')
+    for (const d of openDisagreements) {
+      md.push(`### ${d.id} — ${d.title}`)
+      md.push(`- profile: \`${d.profile}\``)
       for (const a of d.impls)
         md.push(`- ${a.impl}: \`${a.actual}\`${a.error ? ` · error: ${a.error}` : ''}`)
       md.push('')

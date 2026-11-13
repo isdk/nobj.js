@@ -865,3 +865,22 @@ I-29 一个提交就给它们带来 241 insertions / 48 deletions 的噪音；�
 
 **留下的规矩**：可再生的东西不进仓库，除非它带**指纹**并且是**给人读的结论**（`REPORT.md` / `REPORT.json`）。
 测试判的是实现，不是实现某一次的输出。
+
+## I-33（已修复）报告把"缺裁决"数成 divergence，还把未判探针算进"双方都判分"的分母（截至 2026-11-13）
+
+**症状**（加入 `kn-probe-i32-021` 当场暴露）：`pnpm conformance:all` 退出码 **2**、报告写
+`1 divergence(s)`——把"语料还没有答案"和"实现判错了"压进同一个数；同时
+`cross-implementation agreement` 写"over the **79** cases both grade"，而其中 1 条是**未判**探针，
+分母混了状态。后果不只是难看：开一条探针像开了一次回归，人会停止写探针——而探针正是
+I-32 这种洞的唯一发现渠道。
+
+**修**：`findDivergences()` 拆成两个集合，`divergences`（可判用例上的失败/分歧）与
+`openDisagreements`（未判探针上两侧实际值不同，`kind: 'open-probe'`）；`intersection()` 只数
+**双方都判分**的用例（传 `gradedIds`）；退出码只由 `divergences` 决定；报告新增
+`## Open disagreements — unadjudicated, not failures` 段，写明"这是缺裁决，不是回归"，并指向台账。
+
+**测试**（先写后改）：`conformance/report.test.ts` 钉四件事——fixture 里 1 条可判一致 + 1 条探针两侧不同
+⇒ `divergences === []`、`code === 0`、`openDisagreements === ['p1']`、`crossImpl.cases === 1`（分母只数判分的）。
+
+**留下的规矩**：探针合法，但必须登记（`second-impl.test.ts` 的 `OPEN_PROBES` + 台账存在性检查）。
+"0 divergence" 只允许表示"判分的用例上没有分歧"，缺裁决在报告里另有其位。

@@ -124,6 +124,32 @@ describe('conformance report: three claims, three denominators', () => {
     expect(report.crossImpl.divergences[0].kind).toBe('both') // wrong value *and* implementations differ
   })
 
+  it('an unadjudicated probe the two implementations disagree on is an open disagreement, not a divergence', () => {
+    // A probe is the corpus admitting it has no answer. If two implementations differ there, the
+    // report must say "a ruling is missing", not "the suite failed" — otherwise opening a probe
+    // looks like a regression and people stop writing them (ISSUES I-31 is exactly such a case).
+    const mini = [
+      { id: 'g1', profile: 'core-0.1', title: '', expected: 1 },
+      { id: 'p1', profile: 'core-0.1', title: '', expected: 'DIVERGENCE_PROBE' }
+    ]
+    const ref = run('nobj-ref', [
+      { id: 'g1', profile: 'core-0.1', title: '', match: true, actual: 1 },
+      { id: 'p1', profile: 'core-0.1', title: '', probe: 'unadjudicated', actual: { Country: 'France' } }
+    ], { stamps })
+    const py = run('nobj-py', [
+      { id: 'g1', profile: 'core-0.1', title: '', match: true, actual: 1 },
+      { id: 'p1', profile: 'core-0.1', title: '', probe: 'unadjudicated', actual: { country: 'France' } }
+    ], { stamps })
+    const res = runReport([ref, py], mini)
+    const report = graded(res)
+    expect(report.divergences).toEqual([])
+    expect(res.code).toBe(0)
+    expect(report.openDisagreements.map(d => d.id)).toEqual(['p1'])
+    expect(res.markdown).toContain('Open disagreements')
+    // the agreement denominator stays graded-only: one graded case, not two
+    expect(report.crossImpl.cases).toBe(1)
+  })
+
   it('a probe that only one implementation runs is not a divergence, but is reported as single-evidence', () => {
     const ref = run('nobj-ref', [{ id: 'p1', profile: 'full', title: '', probe: 'OPEN', actual: 'a' }], { role: 'reference', stamps: currentStamps() })
     const py = run('nobj-py', [{ id: 'p1', profile: 'full', title: '', skipped: "requires profile 'full'" }], { role: 'paper', stamps: { corpus: corpusSha() } })
