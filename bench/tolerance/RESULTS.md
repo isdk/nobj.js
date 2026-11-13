@@ -1,6 +1,8 @@
 # 宽容度阶梯结果（生成物，勿手改）
 
-由 `pnpm bench:tolerance && pnpm bench:tolerance:report` 生成于 commit `332affe`。
+由 `pnpm bench:tolerance && pnpm bench:tolerance:report` 生成。
+`bench/model-write/out/writer-1b.jsonl`：采数时实现 commit `6fd0c4a`（clean）· 源指纹 `23c5a3bec747` · 评分代码 `c08e6ce473e1` · 判据 `df975949bb92` · 判据包 commit `6702d1a` · 生成器 `16dd270cdbfc` · 输入字节 sha `ec8f30e2d499`。
+本次生成时 HEAD 是 `6fd0c4a`——与采数 commit 不同并不作废结果，但引用时要说清引用的是采数那一个。
 输入：`bench/model-write/out/writer-1b.jsonl`（共 64 条模型输出；
 其中 40 条以 ``` 围栏开头、0 条能整体 `JSON.parse` ——
 所以 L0/L7 那两列的 0 是这批字节的性质，不是 reader 的 bug。

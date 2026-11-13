@@ -2,7 +2,7 @@
 
 Suite `nobj-conformance/0.1.0` · corpus fingerprint `df975949bb92ae93` · 155 cases (154 graded, 1 unadjudicated)
 
-Produced from: implementation commit `3fa42f0` clean, source fingerprint `23c5a3bec747122d` · judge `nobj-conformance/0.1.0` commit `6702d1a` clean, generator fingerprint `16dd270cdbfc780d`.
+Produced from: implementation commit `6fd0c4a` clean, source fingerprint `23c5a3bec747122d` · judge `nobj-conformance/0.1.0` commit `6702d1a` clean, generator fingerprint `16dd270cdbfc780d`.
 
 | implementation | role | graded pass | graded fail | ungraded | skipped |
 |---|---|---|---|---|---|
