@@ -6,7 +6,8 @@ export default defineConfig({
     // implementation is verified by the same command that verifies unit tests
     // bench unit tests run offline (fixtures over recorded output, never a model call); the GPU-facing
     // bench scripts are not tests and stay out of this list
-    include: ['src/**/*.test.ts', 'test/**/*.test.ts', 'conformance/**/*.test.ts', 'bench/**/*.test.mts'],
+    include: ['src/**/*.test.ts', 'test/**/*.test.ts', 'conformance/**/*.test.ts', 'conformance/**/*.test.mts',
+      'bench/**/*.test.mts'],
     globals: true,
     testTimeout: 30000,
   },

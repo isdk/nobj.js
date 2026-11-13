@@ -1030,10 +1030,20 @@ I-32 这种洞的唯一发现渠道。
 2. 加完 `DUPIMPL` 之后，`pnpm conformance:report` **仍然**接受了重复信封——因为它加载的是上一轮的 `dist`，
    新代码没进去。也就是说：**判据代码比源码旧**，而且这个偏差完全无声。
 
-**改了什么**：给需要套件产物入口的命令加构建前置脚本——`preconformance:report`、`pretest`、`pretypecheck`
-都跑 `pnpm --filter @isdk/nobj-conformance build`。套件包自己的 `validate` / `stats` / `py` / `examples` / `report`
-是 `tsx` 直跑 `src/`，不需要 `dist`，所以不加。
-`run-logs.test.ts` 里那条"合并后 impl 必须唯一"因此同时是"生成的报告用的是当前判据代码"的间接探针。
+**改了什么**：
 
-**为什么没做更硬的机制**：`dist` 的指纹不在信封的 `stamps` 里（`stamps` 只覆盖语料与实现源码）。
-把"生成器版本"也纳入指纹是 #6.5 的一部分（`srcSha`/`corpusSha`/`scorerSha` + commit），不在本条里假装做完。
+- 双格式产物（`esm` + `cjs`，`shims: true`），`exports` 按条件给 `index.js` / `index.cjs` 与
+  `index.d.ts` / `index.d.cts`。所有从 `import.meta.dirname` 取路径的地方改回 `__dirname` 守卫
+  （`src/run-py.ts`、本仓库 `conformance/stamps.ts`、`run-ref.ts`、`report-cli.ts`）。
+- **不是"每次都重建"**（那样单独 clone 本仓库时 `pnpm --filter` 会直接失败——发布的依赖不是 workspace 成员）。
+  新机制 `conformance/suite-build.mts`：`needsBuild()` 三态
+  `build` / `up-to-date` / `published`——有 `src/` 就当 `src/` 里任何文件比 `dist/index.cjs` 新时重建；
+  只有 `dist/`（从 registry 装的）就没事可做；**两边都没有 ⇒ 硬判 `build` 并失败**，绝不静默通过。
+  `pretest` / `pretypecheck` / `preconformance:report` / `preconformance` 都跑它。
+- 先写测试：`conformance/suite-build.test.mts` 6 条（源新于产物、产物新于源、**嵌套**源文件要算、
+  registry 布局、什么都没有、当前 workspace 布局不反复重建）。
+  注：`newest()` 必须递归——只看 `src/` 顶层会漏掉 `src/deep/…`，那正是"改了判据却没重建"的常见形状。
+
+**仍然没做完（记在这里，别以为已闭）**：`dist` 的**内容指纹**不在信封 `stamps` 里（`stamps` 只覆盖语料与
+实现源码）。也就是说现在能保证"用的是当前代码"，但报告里没有一行写着"生成这份报告用的是哪个生成器版本"。
+把生成器指纹纳入 provenance 属 #6.5（`commit` / `srcSha` / `corpusSha` / `scorerSha` / `deps` / `dirty`）。

@@ -13,6 +13,7 @@
 | `conformance/run-ref.ts` | 工程实现的跑法封装：在进程内跑 `src/`，产出结果信封 |
 | `conformance/stamps.ts` | 给**实现**打指纹：`src/` 内容指纹 + 依赖解析版本（语料指纹由套件提供） |
 | `conformance/report-cli.ts` | 合并两侧信封 → 写本仓库的 `conformance/REPORT.md` / `REPORT.json`（报告的所有者在这里） |
+| `conformance/suite-build.mts` | 判据包的**新鲜度**闸门：`src/` 比 `dist/` 新就重建；只有发布版 `dist/` 就不动；两边都没有就硬失败（I-37） |
 | `conformance/report.test.ts` | 报告语义闸门（完整性、列和、分歧定义、探针不计数） |
 | `conformance/run-logs.test.ts` | 闸门：run log 不得被 git 跟踪；判第二实现的测试必须**现场执行**它 |
 | `conformance/docs-hygiene.test.ts` | 文档闸门：命令/路径必须存在（跨包解析）、数字不得手抄、记账必须标时间片、论文口径不得混工程口径 |
@@ -34,3 +35,5 @@ pnpm run examples:check      # CI：语料是否与规范示例同步（套件�
 ```
 
 `.out/` 是运行日志目录：可再生，因此不提交（`ISSUES.md` I-31）。
+本仓库的 conformance 工具假设**同级 workspace 布局**（`../nobj-conformance`）：单独 clone 时语料侧命令只能
+用发布版包，`suite-build` 会明确失败而不是静默用旧生成器。
