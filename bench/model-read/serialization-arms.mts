@@ -42,6 +42,8 @@ export type FormatName =
   | 'nobj_term_space'
   | 'nobj_term_ascii'
   | 'nobj_sep_tight'
+  | 'nobj_sep_wide'
+  | 'nobj_ascii_tight'
   | 'prose'
 // REGISTER arms: identical keys, identical values, identical order, identical nesting — only the
 // punctuation of the line differs. This is the hypothesis that "what matters is how close the layout
@@ -63,6 +65,9 @@ const REGISTER: FormatName[] = ['nobj_bullet', 'nobj_bold', 'nobj_quoted', 'nobj
 //   space     two spaces, no mark: whitespace control for "any junk at the end of the line"
 //   ascii     `.` in Chinese text: the width mismatch that `nobj_ascii` measures for the colon
 //   sep_tight no space after the separator: where the VALUE begins, the other edge of the same boundary
+//   sep_wide  two spaces after the separator: is what costs anything the separator or the gap?
+//   ascii_tight (Chinese only) ASCII colon with no space: completes the 2x2 of {full-width, ASCII} x
+//               {space, no space}, so "width" and "gap" cannot be reported as one effect
 export const TERMINATOR_ARMS: FormatName[] = [
   'nobj_term_fullstop',
   'nobj_term_semicolon',
@@ -71,7 +76,16 @@ export const TERMINATOR_ARMS: FormatName[] = [
   'nobj_term_space',
   'nobj_term_ascii',
   'nobj_sep_tight',
+  'nobj_sep_wide',
+  'nobj_ascii_tight',
 ]
+// arms whose difference from the baseline is the separator or the gap after it, not a mark at the end
+export const GAP_ARMS: FormatName[] = ['nobj_sep_tight', 'nobj_sep_wide', 'nobj_ascii_tight']
+const GAP: Partial<Record<FormatName, { en: string; zh: string }>> = {
+  nobj_sep_tight: { en: ':', zh: '：' },
+  nobj_sep_wide: { en: ':  ', zh: '：  ' },
+  nobj_ascii_tight: { en: ':', zh: ':' },
+}
 const TERMINATOR: Partial<Record<FormatName, { en: string; zh: string }>> = {
   nobj_term_fullstop: { en: '.', zh: '。' },
   nobj_term_semicolon: { en: ';', zh: '；' },
@@ -86,6 +100,11 @@ const TERMINATOR: Partial<Record<FormatName, { en: string; zh: string }>> = {
 export function terminatorMark(fmt: FormatName, lang: Lang): string {
   const t = TERMINATOR[fmt]
   return t ? (lang === 'zh' ? t.zh : t.en) : ''
+}
+/** the separator+gap an arm puts between label and value; null when the arm keeps the baseline's */
+export function separatorOf(fmt: FormatName, lang: Lang): string | null {
+  const g = GAP[fmt]
+  return g ? (lang === 'zh' ? g.zh : g.en) : null
 }
 // INDENT arms: identical keys, values, order, nesting and line punctuation — only the unit that
 // carries the nesting changes (0, 1, 2, 4 spaces, tab). This is the mechanism check behind the depth
@@ -458,13 +477,17 @@ export function render(item: PayloadItem, fmt: FormatName, lang: Lang = 'en'): s
       )
     }
 
-    case 'nobj_sep_tight': {
-      // the other edge of the same boundary: nothing between the separator and the first value token
-      const sep = lang === 'zh' ? '：' : ':'
+    case 'nobj_sep_tight':
+    case 'nobj_sep_wide':
+    case 'nobj_ascii_tight': {
+      // the other edge of the same boundary: nothing between the separator and the first value token.
+      // `nobj_ascii_tight` is the Chinese-only half of a 2x2: ASCII colon AND no gap, so the width of
+      // the mark and the width of the gap are separate factors and not one "spacing" effect.
+      const sep = separatorOf(fmt, lang)!
       return walk(
         item,
         (l) => `${IND.repeat(l.level)}${keyOf(l.fact, fmt, lang)}${sep}${l.value}`,
-        (lv) => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}${sep}`,
+        (lv) => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}${lang === 'zh' ? '：' : ':'}`,
         () => null
       )
     }

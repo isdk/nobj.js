@@ -5,8 +5,10 @@ import { buildItems } from './corpus-synthetic.mts'
 import { buildCS, useCommonsenseKeyMaps } from './corpus-commonsense-records.mts'
 import { renderSet } from './record-set-arms-commonsense.mts'
 import {
+  GAP_ARMS,
   indentUnit,
   render,
+  separatorOf,
   terminatorMark,
   TERMINATOR_ARMS,
   type FormatName,
@@ -82,6 +84,49 @@ const deTerminate = (t: string, mark: string) =>
     .map((l) => (mark && l.endsWith(mark) ? l.slice(0, -mark.length) : l))
     .join('\n')
 
+// GAP arms: where the value BEGINS. The separator itself and the gap behind it are separate factors,
+// and in Chinese they cross: full-width vs ASCII mark x gap vs no gap is a 2x2, not one effect.
+describe('separator and gap arms (where a value begins)', () => {
+  const rewriteGap = (t: string, sep: string) =>
+    t
+      .split('\n')
+      .map((l) => (/[：:] /.test(l) ? l.replace(/[：:] /, sep) : l))
+      .join('\n')
+
+  it('every gap arm is the baseline with the separator+gap rewritten, and nothing else', () => {
+    for (const lang of ['en', 'zh'] as Lang[]) {
+      const base = render(ITEM, 'nobj', lang)
+      for (const arm of GAP_ARMS) {
+        const sep = separatorOf(arm, lang)!
+        expect(render(ITEM, arm, lang), `${String(arm)} (${lang})`).toBe(rewriteGap(base, sep))
+      }
+    }
+  })
+
+  it('the Chinese 2x2 has four distinct renderings; English has one axis, not two', () => {
+    const zh = ['nobj', 'nobj_sep_tight', 'nobj_ascii', 'nobj_ascii_tight'].map((a) =>
+      render(ITEM, a as FormatName, 'zh'),
+    )
+    expect(new Set(zh).size).toBe(4)
+    expect(zh.every((t) => /： ?\S/.test(t) || /: ?\S/.test(t))).toBe(true)
+    // in English the mark is already ASCII, so `ascii_tight` is the tight arm byte for byte
+    expect(render(ITEM, 'nobj_ascii_tight', 'en')).toBe(render(ITEM, 'nobj_sep_tight', 'en'))
+  })
+
+  it('the wide arm adds exactly one space per value line, and container lines keep the baseline', () => {
+    for (const lang of ['en', 'zh'] as Lang[]) {
+      const base = render(ITEM, 'nobj', lang).split('\n')
+      const wide = render(ITEM, 'nobj_sep_wide', lang).split('\n')
+      expect(wide.length).toBe(base.length)
+      wide.forEach((l, k) => {
+        const valueLines = /[：:] /.test(base[k]!)
+        if (!valueLines) expect(l).toBe(base[k])
+        else expect(l.length - base[k]!.length).toBe(1)
+      })
+    }
+  })
+})
+
 describe('terminator arms (where a value stops)', () => {
   it('the baseline does not already end its values with a mark, so the treatment is unambiguous', () => {
     for (const lang of ['en', 'zh'] as Lang[]) {
@@ -138,18 +183,6 @@ describe('terminator arms (where a value stops)', () => {
     expect(Buffer.byteLength(zhFull, 'utf8')).toBeGreaterThan(Buffer.byteLength(zhAscii, 'utf8'))
   })
 
-  it('the tight-separator arm changes only the space after the separator', () => {
-    for (const lang of ['en', 'zh'] as Lang[]) {
-      const base = render(ITEM, 'nobj', lang)
-      const tight = render(ITEM, 'nobj_sep_tight', lang)
-      const sep = lang === 'zh' ? '： ' : ': '
-      expect(tight.split('\n').filter((l) => /\S/.test(l)).length).toBe(
-        base.split('\n').filter((l) => /\S/.test(l)).length,
-      )
-      expect(tight).toBe(base.split('\n').map((l) => l.replace(sep, lang === 'zh' ? '：' : ':')).join('\n'))
-    }
-  })
-
   it('the CS dossier shape honours the same invariants, at every depth we run', () => {
     for (const lang of ['en', 'zh'] as Lang[]) {
       for (const depth of [1, 4, 7]) {
@@ -158,6 +191,14 @@ describe('terminator arms (where a value stops)', () => {
           const mark = terminatorMark(arm, lang)
           if (!mark) continue
           expect(deTerminate(renderSet(buildCS(3, depth, 0, lang)[0]!, arm, lang), mark), `${String(arm)} d${depth} ${lang}`).toBe(base)
+        }
+        for (const arm of GAP_ARMS) {
+          const sep = separatorOf(arm, lang)!
+          const baseGap = base
+            .split('\n')
+            .map((l) => (/[：:] /.test(l) ? l.replace(/[：:] /, sep) : l))
+            .join('\n')
+          expect(renderSet(buildCS(3, depth, 0, lang)[0]!, arm, lang), `${String(arm)} d${depth} ${lang}`).toBe(baseGap)
         }
       }
     }
