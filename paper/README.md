@@ -6,13 +6,21 @@
 把知识写成结构化文本之后，模型的行为变了多少。**
 不是"我们有两个实现且它们结果一致"——那是工程侧的回归保险，见下面"不是论文主张"。
 
-## 三条主张，各自的证据
+## 三条主张，各自的证据（2026-11-29 重定框架：见 `REVIEW-2026-11-29.md`）
 
-| 主张 | 一句话 | 证据（协议 + 生成物） |
+**论文不主张"NObj 比 JSON/YAML 更好读"**——手上这批数据不支持这种排名式主张（`nobj_snake` 在安全子集里与纯 YAML 字节相同，格式臂在 4B 上全同分）。论文主张是下面三条：
+
+| 主张 | 一句话 | 证据（表 = `paper/tables/` 生成物） |
 |---|---|---|
-| **C1** 理解力 | 同一批事实写成不同结构，模型**读**得更准、更少弃答，且随嵌套深度的衰减不同 | `bench/model-read/`（协议）· `bench/model-read/RESULTS.md`（生成） |
-| **C2** 宽容度前沿 | 对模型**输出**的格式约束能撤到哪一档，解析侧仍能还原结构；每撤一档，代价是什么 | `bench/tolerance/`（阶梯协议）· `bench/tolerance/RESULTS.md`（生成）· `bench/model-write/` |
-| **C3** 键名最小约束 | 要求模型给出合适的键名，但不要求逐字命中：归一化放在解析器里还是消费方里，各值多少 | `bench/tolerance/`（键名合规 + 逐字/归一化双路召回）· `bench/tolerance/RESULTS.md` |
+| **P1 效应可拆解** | "格式"是一捆处理：键名语义、问法、应答协议、结构标记各自的效应量不同，混成一个"格式排名"就不可复现 | `keyname-1b` `keyname-2b` `wording` `answer-protocol` `decode-blocks` |
+| **P2 效应被能力门控** | 格式维度随规模塌缩（1B 大 → 2B 小 → 4B 恰好为 0，且有泄漏对照），键名维度大部分留存 | `formats-by-scale` `keyname-2b` `representation-cost` `controls` |
+| **P3 宽容度可定价** | 对模型输出每撤一档格式约束，字段级 gained/lost/changed 可测；档位就是规格里的选项域，不是修辞 | `ladder` `reader-bracket` `criteria` |
+
+阶梯的每一档就是 P3 的**操作定义**（"少一点约束"必须可数）：档位开关取自一致性套件的选项域
+`@isdk/nobj-conformance` 的 `src/corpus.ts`（同一份档位定义），所以"宽容一档"不是修辞。
+
+旧 **C3（键名最小约束）** 作为独立主张**撤回**：写侧逐字 vs 归一化的双路召回只支撑"归一化改的是绑定不是值"，
+不构成独立结论；并入 P1 的键名臂（读侧）与 `ladder` 的 `keyNames` 档（写侧）。旧 C1/C2 的"哪种格式更可读"式表述同样改写为上表。
 
 阶梯的每一档就是 C2/C3 的**操作定义**（"少一点约束"必须可数）：档位开关取自一致性套件的选项域
 `@isdk/nobj-conformance` 的 `src/corpus.ts`（同一份档位定义），所以"宽容一档"不是修辞。
@@ -28,10 +36,12 @@
 
 ## 复现与纪律
 
-- 每个数字都由命令产出：C1 → `bench/model-read/README.md` 里的 `collect.mts` / `analyze.mts`
-  （需要本地模型服务），C2/C3 → `pnpm bench:tolerance && pnpm bench:tolerance:report`，
-  工程侧 → `pnpm conformance:all` / `pnpm conformance:stats`。**本文不抄数字**（抄数当年怎么失真：`conformance/ISSUES.md` 索引 I-30，正文与修复在提交 `0e8e1dd` 里），
-  数字只在各自的 `RESULTS.md` / `REPORT.md` 里，且带**采数时**的 commit 与指纹。
+- 每个数字都由命令产出：论文侧 **`npx tsx paper/gen-tables.mts`**（`paper/tables/*.md` → 正文 marker 内嵌；
+  `paper/paper.test.ts` 拒绝漂移的表、拒绝正文里凭空出现的百分数）；采数侧（需本地模型服务）
+  `bench/model-read/README.md` 里的 `collect.mts` / `analyze.mts` / `pairwise-compare.mts` / `token-cost.mts`，
+  C2/C3 → `pnpm bench:tolerance && pnpm bench:tolerance:report`，
+  工程侧 → `pnpm conformance:all` / `pnpm conformance:stats`。**`bench/*/RESULTS.md` 是实验日志**（含已撤回的结论与旧口径），不得直接引作论文证据；要引就引它对应的 JSONL/JSON 与生成表。**本文不抄数字**（抄数当年怎么失真：`conformance/ISSUES.md` 索引 I-30，正文与修复在提交 `0e8e1dd` 里），
+  数字只在各自的 `RESULTS.md` / `REPORT.md` / `paper/tables/` 里，且带**采数时**的 commit 与指纹。
 - **引用时引「采数时」那个 commit**，不是生成报告那一次的 HEAD：同一批数据可以在任何时刻被重新渲染，
   能复现它的是采数戳（实现 commit + 源指纹 + 评分代码指纹 + 判据指纹 + 判据包 commit）。
 - **未提交的代码不产出可引用的结果**：采数与生成两道都会拒绝；`--allow-dirty=dev` 只供本地挖掘，
@@ -39,4 +49,8 @@
   不会变成谎话；但引用时要写明引用的是哪一个 commit。
 - 论文不得先于专利申请提交（A/B 池规则：
   `../../programable-prompt-engine/wiki/ip/02-arxiv-and-publication-plan.cn.md`）。
-- **尚未创建**：`paper/paper.md`、`paper/figures/`、`paper/tables/` 目前不存在；创建后由上面的命令喂数。
+  **投稿前需 owner 确认：走 A 池防御性公开，还是先申请。**未确认前 `paper/paper.md` 只存在本地，不上 arXiv。
+- **当前状态（2026-11-29）**：已创建 `paper/paper.md`（英文正文）、`paper/tables/`（12 张生成表）、
+  `paper/gen-tables.mts`（生成器）、`paper/paper.test.ts`（正文闸门）。
+  **仍缺**：`paper/figures/`（正文目前不依赖图）、作者与许可声明、参考文献最终核对（正文末注已标）。
+  已知最大审稿风险与补法见 `REVIEW-2026-11-29.md`（受约束解码基线、只有小模型、单语料族）。
