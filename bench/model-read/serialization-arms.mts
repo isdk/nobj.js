@@ -35,6 +35,13 @@ export type FormatName =
   | 'nobj_rup'
   | 'nobj_rdown'
   | 'nobj_raggedmix'
+  | 'nobj_term_fullstop'
+  | 'nobj_term_semicolon'
+  | 'nobj_term_comma'
+  | 'nobj_term_exclaim'
+  | 'nobj_term_space'
+  | 'nobj_term_ascii'
+  | 'nobj_sep_tight'
   | 'prose'
 // REGISTER arms: identical keys, identical values, identical order, identical nesting — only the
 // punctuation of the line differs. This is the hypothesis that "what matters is how close the layout
@@ -42,6 +49,44 @@ export type FormatName =
 // the full-width vs ASCII colon in Chinese. Nothing here changes token count much, so a difference
 // cannot be waved away as length.
 const REGISTER: FormatName[] = ['nobj_bullet', 'nobj_bold', 'nobj_quoted', 'nobj_equal', 'nobj_ascii']
+// TERMINATOR arms: keys, values, order, nesting and the separator are the baseline's; what changes is
+// the mark that says "this value ends here". This is the axis the write-side probes keep hitting
+// (dropped fields, quote debris, looping replies) but the register pass never varied: register changed
+// how a label is decorated, not where a value stops. Each arm is the baseline once its mark is cut
+// (`serialization-arms.test.mts`), so no cell here is a content change wearing punctuation disguise.
+//
+//   fullstop  `.` / `。`   the language's own sentence terminator: stop, matched to the language
+//   semicolon `;` / `；`  stop for this field, continuation for the record
+//   comma     `,` / `，`   a continuation cue wearing a stop's position: predicts worst
+//   exclaim   `!` / `！`   a stop mark no data-interchange format uses as a boundary: is the effect
+//                         about stop semantics, or about any mark at line end?
+//   space     two spaces, no mark: whitespace control for "any junk at the end of the line"
+//   ascii     `.` in Chinese text: the width mismatch that `nobj_ascii` measures for the colon
+//   sep_tight no space after the separator: where the VALUE begins, the other edge of the same boundary
+export const TERMINATOR_ARMS: FormatName[] = [
+  'nobj_term_fullstop',
+  'nobj_term_semicolon',
+  'nobj_term_comma',
+  'nobj_term_exclaim',
+  'nobj_term_space',
+  'nobj_term_ascii',
+  'nobj_sep_tight',
+]
+const TERMINATOR: Partial<Record<FormatName, { en: string; zh: string }>> = {
+  nobj_term_fullstop: { en: '.', zh: '。' },
+  nobj_term_semicolon: { en: ';', zh: '；' },
+  nobj_term_comma: { en: ',', zh: '，' },
+  nobj_term_exclaim: { en: '!', zh: '！' },
+  nobj_term_space: { en: '  ', zh: '  ' },
+  // ASCII `.` in Chinese: the mismatch. In English there is nothing to mismatch, and this arm is the
+  // fullstop arm byte for byte — the contrast is Chinese-only, exactly like `nobj_ascii`.
+  nobj_term_ascii: { en: '.', zh: '.' },
+}
+/** the string an arm appends to each value line; '' for arms that do not terminate */
+export function terminatorMark(fmt: FormatName, lang: Lang): string {
+  const t = TERMINATOR[fmt]
+  return t ? (lang === 'zh' ? t.zh : t.en) : ''
+}
 // INDENT arms: identical keys, values, order, nesting and line punctuation — only the unit that
 // carries the nesting changes (0, 1, 2, 4 spaces, tab). This is the mechanism check behind the depth
 // cost: a format where indentation IS the structure (YAML) and a format where markers carry it
@@ -132,7 +177,7 @@ function keyOf(f: Fact, fmt: FormatName, lang: Lang): string {
   if (fmt === 'nobj_snake') return f.key
   if (lang === 'zh') return f.displayZh
   // the indent arms deliberately keep the baseline's display keys: only the left margin may differ
-  return fmt === 'nobj' || REGISTER.includes(fmt) || (fmt.startsWith('nobj_') && INDENT.includes(fmt))
+  return fmt === 'nobj' || REGISTER.includes(fmt) || TERMINATOR_ARMS.includes(fmt) || (fmt.startsWith('nobj_') && INDENT.includes(fmt))
     ? cap(f.display)
     : f.key
 }
@@ -391,6 +436,35 @@ export function render(item: PayloadItem, fmt: FormatName, lang: Lang = 'en'): s
         item,
         (l) => `${IND.repeat(l.level)}${keyOf(l.fact, fmt, lang)}: ${l.value}`,
         (lv) => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}:`,
+        () => null
+      )
+    }
+
+    case 'nobj_term_fullstop':
+    case 'nobj_term_semicolon':
+    case 'nobj_term_comma':
+    case 'nobj_term_exclaim':
+    case 'nobj_term_space':
+    case 'nobj_term_ascii': {
+      // the baseline's bytes, plus one mark that closes every value line. Container lines keep the
+      // baseline: the treatment is where a VALUE stops, not how a section is announced.
+      const sep = lang === 'zh' ? '：' : ':'
+      const mark = terminatorMark(fmt, lang)
+      return walk(
+        item,
+        (l) => `${IND.repeat(l.level)}${keyOf(l.fact, fmt, lang)}${sep} ${l.value}${mark}`,
+        (lv) => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}${sep}`,
+        () => null
+      )
+    }
+
+    case 'nobj_sep_tight': {
+      // the other edge of the same boundary: nothing between the separator and the first value token
+      const sep = lang === 'zh' ? '：' : ':'
+      return walk(
+        item,
+        (l) => `${IND.repeat(l.level)}${keyOf(l.fact, fmt, lang)}${sep}${l.value}`,
+        (lv) => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}${sep}`,
         () => null
       )
     }

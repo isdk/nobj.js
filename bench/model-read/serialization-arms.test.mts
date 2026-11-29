@@ -2,7 +2,18 @@
 import { load } from 'js-yaml'
 import { describe, expect, it } from 'vitest'
 import { buildItems } from './corpus-synthetic.mts'
-import { indentUnit, render, type FormatName } from './serialization-arms.mts'
+import { buildCS, useCommonsenseKeyMaps } from './corpus-commonsense-records.mts'
+import { renderSet } from './record-set-arms-commonsense.mts'
+import {
+  indentUnit,
+  render,
+  terminatorMark,
+  TERMINATOR_ARMS,
+  type FormatName,
+  type Lang,
+} from './serialization-arms.mts'
+
+useCommonsenseKeyMaps()
 
 const ITEM = buildItems(1, 4)[0]!
 const NOBJ_ARMS: FormatName[] = ['nobj', 'nobj_ind0', 'nobj_ind1', 'nobj_ind4', 'nobj_indtab']
@@ -59,5 +70,96 @@ describe('indent arms', () => {
     const two = load(render(ITEM, 'yaml'))
     const four = load(render(ITEM, 'yaml_ind4'))
     expect(four).toEqual(two)
+  })
+})
+
+// TERMINATOR arms: the mark that says "this value ends here". Keys, values, order, nesting and the
+// separator are the baseline's; the only difference is what closes a value line. The invariant that
+// makes the contrast mean anything: remove that mark and the arm IS the baseline, byte for byte.
+const deTerminate = (t: string, mark: string) =>
+  t
+    .split('\n')
+    .map((l) => (mark && l.endsWith(mark) ? l.slice(0, -mark.length) : l))
+    .join('\n')
+
+describe('terminator arms (where a value stops)', () => {
+  it('the baseline does not already end its values with a mark, so the treatment is unambiguous', () => {
+    for (const lang of ['en', 'zh'] as Lang[]) {
+      for (const line of render(ITEM, 'nobj', lang).split('\n')) {
+        const value = line.trimEnd().replace(/^[^:：]*[:：]\s*/, '')
+        if (!value) continue
+        expect(/[.。;；,，!！)]$/.test(value), `${lang}: ${line} already ends in punctuation`).toBe(false)
+      }
+    }
+  })
+
+  it('every terminator arm is the baseline once its mark is removed', () => {
+    for (const lang of ['en', 'zh'] as Lang[]) {
+      const base = render(ITEM, 'nobj', lang)
+      for (const arm of TERMINATOR_ARMS) {
+        const mark = terminatorMark(arm, lang)
+        if (!mark) continue
+        expect(deTerminate(render(ITEM, arm, lang), mark), `${String(arm)} (${lang})`).toBe(base)
+      }
+    }
+  })
+
+  it('only value lines carry the mark; container lines stay the baseline', () => {
+    for (const lang of ['en', 'zh'] as Lang[]) {
+      const baseLines = render(ITEM, 'nobj', lang).split('\n')
+      for (const arm of TERMINATOR_ARMS) {
+        const lines = render(ITEM, arm, lang).split('\n')
+        expect(lines.length).toBe(baseLines.length)
+        lines.forEach((l, k) => {
+          const isValue = /[:：]\s+\S/.test(baseLines[k]!)
+          if (!isValue) expect(l, `${String(arm)} (${lang}) line ${k}`).toBe(baseLines[k])
+        })
+      }
+    }
+  })
+
+  it('the mark is what the arm name claims, and the width mismatch is a Chinese-only contrast', () => {
+    expect(terminatorMark('nobj_term_fullstop', 'en')).toBe('.')
+    expect(terminatorMark('nobj_term_fullstop', 'zh')).toBe('。')
+    expect(terminatorMark('nobj_term_semicolon', 'zh')).toBe('；')
+    expect(terminatorMark('nobj_term_comma', 'zh')).toBe('，')
+    expect(terminatorMark('nobj_term_exclaim', 'zh')).toBe('！')
+    expect(terminatorMark('nobj_term_space', 'zh')).toBe('  ')
+    // ASCII `.` in Chinese text is the mismatch; in English there is nothing to mismatch
+    expect(terminatorMark('nobj_term_ascii', 'zh')).toBe('.')
+    expect(render(ITEM, 'nobj_term_ascii', 'en')).toBe(render(ITEM, 'nobj_term_fullstop', 'en'))
+    expect(render(ITEM, 'nobj_term_ascii', 'zh')).not.toBe(render(ITEM, 'nobj_term_fullstop', 'zh'))
+  })
+
+  it('a full-width mark is not a token-count free lunch: the zh marks are wider than the ascii ones', () => {
+    const zhFull = render(ITEM, 'nobj_term_fullstop', 'zh')
+    const zhAscii = render(ITEM, 'nobj_term_ascii', 'zh')
+    expect([...zhFull].length).toBe([...zhAscii].length) // same character count
+    expect(Buffer.byteLength(zhFull, 'utf8')).toBeGreaterThan(Buffer.byteLength(zhAscii, 'utf8'))
+  })
+
+  it('the tight-separator arm changes only the space after the separator', () => {
+    for (const lang of ['en', 'zh'] as Lang[]) {
+      const base = render(ITEM, 'nobj', lang)
+      const tight = render(ITEM, 'nobj_sep_tight', lang)
+      const sep = lang === 'zh' ? '： ' : ': '
+      expect(tight.split('\n').filter((l) => /\S/.test(l)).length).toBe(
+        base.split('\n').filter((l) => /\S/.test(l)).length,
+      )
+      expect(tight).toBe(base.split('\n').map((l) => l.replace(sep, lang === 'zh' ? '：' : ':')).join('\n'))
+    }
+  })
+
+  it('the CS dossier shape honours the same invariants, at every depth we run', () => {
+    for (const lang of ['en', 'zh'] as Lang[]) {
+      for (const depth of [1, 4, 7]) {
+        const base = renderSet(buildCS(3, depth, 0, lang)[0]!, 'nobj', lang)
+        for (const arm of TERMINATOR_ARMS) {
+          const mark = terminatorMark(arm, lang)
+          if (!mark) continue
+          expect(deTerminate(renderSet(buildCS(3, depth, 0, lang)[0]!, arm, lang), mark), `${String(arm)} d${depth} ${lang}`).toBe(base)
+        }
+      }
+    }
   })
 })
