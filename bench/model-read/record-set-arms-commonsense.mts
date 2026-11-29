@@ -77,6 +77,9 @@ export function renderSet(rs: CSRecordSet, fmt: FormatName, lang: Lang = 'en'): 
     case 'nobj_ind1':
     case 'nobj_ind4':
     case 'nobj_indtab':
+    case 'nobj_rup':
+    case 'nobj_rdown':
+    case 'nobj_raggedmix':
       return parts.map((p, k) => `${rs.containerLabel(k, lang)}:\n${indent(p, indentUnit(fmt))}`).join('\n')
     case 'prose':
       return parts

@@ -32,6 +32,9 @@ export type FormatName =
   | 'nobj_ind4'
   | 'nobj_indtab'
   | 'yaml_ind4'
+  | 'nobj_rup'
+  | 'nobj_rdown'
+  | 'nobj_raggedmix'
   | 'prose'
 // REGISTER arms: identical keys, identical values, identical order, identical nesting — only the
 // punctuation of the line differs. This is the hypothesis that "what matters is how close the layout
@@ -44,7 +47,21 @@ const REGISTER: FormatName[] = ['nobj_bullet', 'nobj_bold', 'nobj_quoted', 'nobj
 // cost: a format where indentation IS the structure (YAML) and a format where markers carry it
 // (label-per-line) should not react the same way to the width of the left margin, and "depth costs
 // tokens" is only an explanation if the two separate.
-export const INDENT: FormatName[] = ['nobj_ind0', 'nobj_ind1', 'nobj_ind4', 'nobj_indtab', 'yaml_ind4']
+export const INDENT: FormatName[] = [
+  'nobj_ind0',
+  'nobj_ind1',
+  'nobj_ind4',
+  'nobj_indtab',
+  'yaml_ind4',
+  'nobj_rup',
+  'nobj_rdown',
+  'nobj_raggedmix',
+]
+// The ragged arms ask the question a uniform width cannot: a document whose siblings do NOT agree on
+// the indent unit. `nobj_rup` widens with depth (3, 4, 5 ...), `nobj_rdown` narrows with depth
+// (4, 3, 2), and `nobj_raggedmix` puts siblings of the SAME level under different whitespace (two
+// spaces, then a tab). Every one of them is byte-identical to the baseline once the margin is
+// stripped, so any difference is the reader's nesting inference, not the document's content.
 // Key-name arms (structure held fixed = NObj). The three axes that `nobj_verbose` used to conflate:
 //   self-descriptiveness | corpus naturalness | length.
 //   nobj        display labels ("Capital")          self-descriptive, natural, short
@@ -115,7 +132,7 @@ function keyOf(f: Fact, fmt: FormatName, lang: Lang): string {
   if (fmt === 'nobj_snake') return f.key
   if (lang === 'zh') return f.displayZh
   // the indent arms deliberately keep the baseline's display keys: only the left margin may differ
-  return fmt === 'nobj' || REGISTER.includes(fmt) || (fmt.startsWith('nobj_ind') && INDENT.includes(fmt))
+  return fmt === 'nobj' || REGISTER.includes(fmt) || (fmt.startsWith('nobj_') && INDENT.includes(fmt))
     ? cap(f.display)
     : f.key
 }
@@ -217,6 +234,28 @@ export function render(item: PayloadItem, fmt: FormatName, lang: Lang = 'en'): s
       )
       // one root element: multiple top-level elements is not well-formed XML
       return `<order>\n${body}\n</order>`
+    }
+
+    case 'nobj_rup':
+    case 'nobj_rdown':
+    case 'nobj_raggedmix': {
+      // ragged margins: the nesting cue is no longer a constant, so the reader has to decide what is
+      // a sibling and what is a child. Keys, values, order and line punctuation stay the baseline's.
+      const sep = lang === 'zh' ? '：' : ':'
+      const seen = new Map<number, number>()
+      const unit = (level: number) => {
+        if (fmt === 'nobj_rup') return ' '.repeat(2 + level)
+        if (fmt === 'nobj_rdown') return ' '.repeat(Math.max(1, 5 - level))
+        const n = (seen.get(level) ?? 0) + 1
+        seen.set(level, n)
+        return n % 2 === 1 ? '  ' : '\t'
+      }
+      return walk(
+        item,
+        (l) => `${unit(l.level)}${keyOf(l.fact, fmt, lang)}${sep} ${l.value}`,
+        (lv) => `${unit(lv - 1)}${cname(item.containers[lv - 1], lang)}${sep}`,
+        () => null
+      )
     }
 
     case 'yaml':

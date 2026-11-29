@@ -31,6 +31,30 @@ describe('indent arms', () => {
     expect(render(ITEM, 'nobj_indtab')).toContain('\t')
   })
 
+  it('ragged arms change only the margin, and they are ragged where they claim to be', () => {
+    const base = stripMargin(render(ITEM, 'nobj'))
+    for (const arm of ['nobj_rup', 'nobj_rdown', 'nobj_raggedmix'] as const)
+      expect(stripMargin(render(ITEM, arm))).toBe(base)
+
+    // widening and narrowing steps: the margin per line is not constant, and it moves in opposite
+    // directions with depth
+    const widths = (t: string) =>
+      t
+        .split('\n')
+        .map((l) => (l.match(/^[ \t]*/)?.[0] ?? '').replace(/\t/g, '    ').length)
+        .filter((w) => w > 0)
+    const up = widths(render(ITEM, 'nobj_rup'))
+    const down = widths(render(ITEM, 'nobj_rdown'))
+    expect(new Set(up).size).toBeGreaterThan(1)
+    expect(new Set(down).size).toBeGreaterThan(1)
+
+    // the mixed arm is the one that asks the question directly: the same document contains BOTH a
+    // two-space run and a tab at the same depth
+    const mixed = render(ITEM, 'nobj_raggedmix')
+    expect(mixed).toContain('\t')
+    expect(mixed).toMatch(/^ {2}\S/m)
+  })
+
   it('yaml_ind4 is still legitimate YAML and still the same document', () => {
     const two = load(render(ITEM, 'yaml'))
     const four = load(render(ITEM, 'yaml_ind4'))
