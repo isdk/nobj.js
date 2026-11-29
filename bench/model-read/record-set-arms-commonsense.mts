@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Render a CSRecordSet with the same arm definitions as records.ts (the list marker itself
 // is part of the treatment: YAML uses a `- ` sequence, NObj uses labelled blocks).
-import { render, type FormatName, type Lang } from './serialization-arms.mts'
+import { indentUnit, render, type FormatName, type Lang } from './serialization-arms.mts'
 import type { CSRecordSet } from './corpus-commonsense-records.mts'
 
 const CONT_ZH: Record<string, string> = {
@@ -50,7 +50,15 @@ export function renderSet(rs: CSRecordSet, fmt: FormatName, lang: Lang = 'en'): 
       return `<dossiers>\n${parts.map((p) => indent(p, '  ')).join('\n')}\n</dossiers>`
     case 'yaml':
     case 'yaml_hazard':
-      return `${lang === 'zh' ? '档案' : 'dossiers'}:\n${parts.map((p, k) => seqEntry(fmt === 'yaml_hazard' ? p.replace(/&rec\b/g, `&rec${k}`).replace(/\*rec\b/g, `*rec${k}`) : p, '  ')).join('\n')}`
+    case 'yaml_ind4':
+      return `${lang === 'zh' ? '档案' : 'dossiers'}:\n${parts
+        .map((p, k) =>
+          seqEntry(
+            fmt === 'yaml_hazard' ? p.replace(/&rec\b/g, `&rec${k}`).replace(/\*rec\b/g, `*rec${k}`) : p,
+            indentUnit(fmt)
+          )
+        )
+        .join('\n')}`
     case 'nobj_verbose':
     case 'nobj_abbrev':
     case 'nobj_opaque':
@@ -65,7 +73,11 @@ export function renderSet(rs: CSRecordSet, fmt: FormatName, lang: Lang = 'en'): 
     case 'nobj_quoted':
     case 'nobj_equal':
     case 'nobj_ascii':
-      return parts.map((p, k) => `${rs.containerLabel(k, lang)}:\n${indent(p, '  ')}`).join('\n')
+    case 'nobj_ind0':
+    case 'nobj_ind1':
+    case 'nobj_ind4':
+    case 'nobj_indtab':
+      return parts.map((p, k) => `${rs.containerLabel(k, lang)}:\n${indent(p, indentUnit(fmt))}`).join('\n')
     case 'prose':
       return parts
         .map((p, k) => (lang === 'zh' ? `第 ${k + 1} 条档案。${p}` : `Dossier ${k + 1}. ${p}`))

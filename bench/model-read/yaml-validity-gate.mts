@@ -10,7 +10,7 @@ import { buildItems } from './corpus-synthetic.mts'
 import { render } from './serialization-arms.mts'
 
 for (const d of [1, 3, 6]) {
-  for (const f of ['yaml', 'yaml_hazard'] as const) {
+  for (const f of ['yaml', 'yaml_hazard', 'yaml_ind4'] as const) {
     const t = render(buildItems(1, d)[0], f)
     try {
       const v = load(t)
