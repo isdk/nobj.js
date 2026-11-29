@@ -10,7 +10,7 @@
  *
  * Run: npx tsx bench/model-read/reader-upper-bound.mts bench/model-read/out/*.jsonl [--block=protocol]
  */
-import { grade, isCorrect } from '../lib/answer-score.mts'
+import { bindingCeiling, grade } from '../lib/answer-score.mts'
 import { readRows } from '../lib/jsonl.mts'
 import { flag, knownFlags, positional } from '../lib/cli.mts'
 
@@ -31,19 +31,7 @@ for (const f of positional()) {
   for (const r of readRows<Row>(f)) {
     if (r.error || r.block !== block) continue
     const g = grade(r.expected, r.raw ?? '')
-    // drop the question marker so a reply that echoes `Q3:` is compared on its content
-    const body = (r.raw ?? '')
-      .split('\n')
-      .map(x => x.replace(/^\s*Q?\d{1,2}\s*[:.：）)]\s*/, '').trim())
-      .filter(Boolean)
-    const used = new Set<number>()
-    let recovered = 0
-    for (const e of r.expected) {
-      const i = body.findIndex((b, j) => !used.has(j) && isCorrect(e, b))
-      if (i < 0) continue
-      recovered++
-      used.add(i)
-    }
+    const recovered = bindingCeiling(r.expected, r.raw ?? '')
     for (const m of [positionalHits, recoverable]) {
       if (!m.has(r.format)) m.set(r.format, [0, 0])
     }

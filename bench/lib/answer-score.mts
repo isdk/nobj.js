@@ -139,3 +139,26 @@ export function grade(expected: string[], text: string): { hits: boolean[]; corr
     answered: expected.filter((_, i) => got.has(i)).length,
   }
 }
+
+/**
+ * The binding ceiling: how many expected values a reader could recover from a reply if it ignored
+ * which question each line was attached to. `grade` minus this gap is a BINDING failure; the ceiling
+ * itself is what any more forgiving extractor is limited to. One implementation on purpose — the
+ * bench tool and the paper generator must not disagree about what "could have been recovered" means.
+ */
+export function bindingCeiling(expected: string[], text: string): number {
+  // drop the question marker so a reply that echoes `Q3:` is compared on its content
+  const body = text
+    .split('\n')
+    .map(l => l.replace(/^\s*Q?\d{1,2}\s*[:.：）)]\s*/, '').trim())
+    .filter(Boolean)
+  const used = new Set<number>()
+  let got = 0
+  for (const e of expected) {
+    const i = body.findIndex((b, j) => !used.has(j) && isCorrect(e, b))
+    if (i < 0) continue
+    got++
+    used.add(i)
+  }
+  return got
+}

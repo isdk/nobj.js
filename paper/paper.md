@@ -14,7 +14,8 @@ _Manuscript draft (A2 in the paper pool). Working title — see `paper/README.md
 Structured text between a language model and a program is usually treated as one choice — "ask for
 JSON" — and evaluated as one axis: which format scores best. We measure it as four separable axes.
 Same facts, same questions, same scorer, judge-free, on three locally quantized models (1B, 2B, 4B
-parameters) plus a stronger local model as a ceiling control: **(i) serialization structure** (JSON,
+parameters) and two languages, with a no-message control that bounds how much of a correct answer
+could come from parametric memory: **(i) serialization structure** (JSON,
 XML, YAML, YAML-with-hostile-constructs, label-per-line, prose), **(ii) key naming** (opaque,
 abbreviated, conventional, self-descriptive, rare-word — structure held constant), **(iii) question
 wording**, and **(iv) the answer protocol** (whether the model produced an answer at all). The
@@ -165,8 +166,9 @@ parametric answer to copy (Table `controls`).
 
 ### 3.2 Models, decoding, scoring
 
-Three locally quantized checkpoints (1B, 2B, 4B) run in llama.cpp; a larger local model serves as a
-ceiling control. Checkpoint identity (quantization, architecture, pre-tokenizer, chat-template
+Three locally quantized checkpoints (1B, 2B, 4B) run in llama.cpp; 4B is the largest tier we ran, and
+the 4B result is reported as a ceiling within that family rather than as a stand-in for frontier
+models. Checkpoint identity (quantization, architecture, pre-tokenizer, chat-template
 fingerprint) is recorded per row from the GGUF; the checkpoints declare no author-recommended
 sampling, so sampling is fixed by protocol rather than invented per model. Two decode blocks are
 collected in the same pass and both are reported, because they can rank arms differently:
@@ -282,10 +284,13 @@ one language/tier combination, the arm with the _best_ comprehension has the _wo
 so its total score under-ranks it; at the next tier the protocol channel closes to zero and the
 ordering follows comprehension. A system that reports only a total accuracy cannot see this at all.
 
-The same split bounds what a forgiving extractor can do on the read side. Scanning every line of a
-reply for a gold value gives a recovery ceiling only a couple of points above the ordinary positional
-extractor: when the model answered wrongly, the value is not in the reply. Reader tolerance is
-therefore a write-side question, which is where §5.5 puts it.
+The same split bounds what a forgiving extractor can do on the read side, and Table
+`reader-ceiling` makes that precise. Allowing every expected value to match any unused line of the
+reply — that is, ignoring which question an answer was attached to, which is the most forgiving
+read-side extractor we can define — moves the ceiling by a small amount per arm and rescues no arm.
+When the model answered wrongly, the value was not in the reply. Reader tolerance is therefore a
+write-side question, which is where §5.5 puts it; the contrast between Table `reader-ceiling` and
+Table `ladder` is the claim that tolerance is a property of the direction, not of the format.
 
 ### 5.5 The tolerance ladder, priced
 
@@ -336,15 +341,16 @@ per-checkpoint provenance are mandatory in this artifact rather than optional ri
 ## 6 Threats to validity — what these numbers do not support
 
 - **Tiers.** Three locally quantized checkpoints, all small. The capability-gating result is measured,
-  not extrapolated: it says nothing about frontier endpoints, and our own ceiling control is a local
-  model. The practical consequence is scoped to the small/local tier where most of this reader
-  tolerance work is needed.
+  not extrapolated: the largest checkpoint in the study is 4B, and what bounds the memorisation
+  explanation is the no-message control (Table `controls`), not a bigger model. The practical
+  consequence is scoped to the small/local tier where most of this reader-tolerance work is needed.
 - **No constrained-decoding baseline.** The write-side study is a study of _readers over recorded
   unconstrained output_. Grammar-constrained decoding is a different intervention that removes a
-  large share of the failure modes we price; the verbatim-template control we ran on 2B — where the
-  reader recovers essentially everything the model emits — is the closest thing in this artifact to
-  that statement, and it is a compliance ceiling, not a decoder comparison. Our numbers may not be
-  read as "tolerant parsing beats constrained decoding".
+  large share of the failure modes we price, and this artifact contains no decoder comparison: what
+  we measure is what a reader can recover from bytes that were produced without one. A guided-decoding
+  arm against the same ladder is the obvious next experiment, and its absence is this paper's
+  principal limitation rather than a detail. Our numbers may not be read as "tolerant parsing beats
+  constrained decoding".
 - **One corpus family.** A country-dossier family in two languages, with counterfactual values. It is
   chosen to make reading necessary and scoring exact. It does not cover dialogue, code, tables, or
   long documents.
@@ -725,6 +731,39 @@ Note: `recall%` counts a field as recovered only when its value equals the gold 
 Note: `yaml`/`json_*` receive fence stripping as preprocessing (without it they score 0 on every cell and the comparison is vacuous); NObj handles fences inside the reader. Stated here, not hidden in code.
 
 <!-- END TABLE reader-bracket -->
+
+<!-- BEGIN TABLE reader-ceiling -->
+
+## On the read side, a forgiving extractor buys almost nothing
+
+| run (question wording) | arm | positional acc% | binding ceiling acc% | gap pp | answered facts |
+|:---|---:|---:|---:|---:|---:|
+| natural wording | `display` | 91.4 | 91.4 | +0.00 | 360 |
+| natural wording | `snake` | 85.6 | 85.8 | +0.28 | 360 |
+| natural wording | `abbrev` | 69.2 | 71.1 | +1.94 | 360 |
+| natural wording | `opaque` | 5.3 | 5.6 | +0.28 | 360 |
+| natural wording | `camel` | 90.6 | 90.6 | +0.00 | 360 |
+| natural wording | `verbose` | 91.4 | 91.4 | +0.00 | 360 |
+| per-question instruction | `display` | 53.6 | 56.1 | +2.50 | 360 |
+| per-question instruction | `snake` | 57.8 | 59.2 | +1.39 | 360 |
+| per-question instruction | `verbose` | 77.8 | 78.1 | +0.28 | 360 |
+| field-reference wording | `display` | 73.9 | 74.4 | +0.56 | 360 |
+| field-reference wording | `snake` | 74.7 | 76.1 | +1.39 | 360 |
+| field-reference wording | `verbose` | 75.6 | 76.4 | +0.83 | 360 |
+| rare-word arm (natural wording) | `rare` | 78.1 | 78.1 | +0.00 | 360 |
+| Chinese arms, restatement run | `display` | 20.0 | 20.0 | +0.00 | 135 |
+| Chinese arms, restatement run | `yaml` | 12.6 | 12.6 | +0.00 | 135 |
+| Chinese arms, restatement run | `prose` | 64.4 | 64.4 | +0.00 | 135 |
+| Chinese arms, restatement run | `snake` | 26.7 | 26.7 | +0.00 | 135 |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: natural wording = `bench/model-read/out/keys6-en-vk.jsonl` (sha `c5f9ec2384cd`)<br>per-question instruction = `bench/model-read/out/keys3-en-vk-instr.jsonl` (sha `7f5b693f8630`)<br>field-reference wording = `bench/model-read/out/keys3-en-vk-fieldref.jsonl` (sha `64c5a2f7c4ec`)<br>rare-word arm (natural wording) = `bench/model-read/out/rare-en-vk.jsonl` (sha `4fbd6bc5237e`)<br>Chinese arms, restatement run = `bench/model-read/out/fixed-zh-cpu.jsonl` (sha `11f3dfaf42e0`)
+Note: The ceiling ignores which question a line was attached to: every expected value may be matched against any unused line of the reply, so it is an upper bound on what any more forgiving read-side extractor could recover. Computed by the same scorer module the bench uses (`bindingCeiling` in `bench/lib/answer-score.mts`) — one implementation, so the tool and the paper cannot disagree about what "could have been recovered" means.
+Note: Read against Table `ladder`, where the same kind of tolerance on the write side is worth tens of points: tolerance is a property of the direction, not of the format.
+Note: The one large extraction artifact this project found on the read side was in its own scorer, which counted a restated question as an answer; fixing it moved scores by tens of points and is recorded as scorer history, not as a format effect.
+
+<!-- END TABLE reader-ceiling -->
 
 <!-- BEGIN TABLE ladder -->
 

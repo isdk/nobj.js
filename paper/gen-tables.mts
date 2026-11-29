@@ -18,6 +18,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { join } from 'node:path'
+import { bindingCeiling, grade } from '../bench/lib/answer-score.mts'
 import { codeProvenance, isDirty, staleness } from '../conformance/provenance.ts'
 import { conditions, type Cell, type Condition, type Row } from '../bench/model-read/analyze.mts'
 import { pairwise } from '../bench/model-read/pairwise-compare.mts'
@@ -453,6 +454,49 @@ function conformanceTable(): TableOut {
   }
 }
 
+/** T9b — the read-side counterpart of the write-side bracket: what a forgiving extractor could do. */
+function readerCeilingTable(): TableOut {
+  const files: Array<[string, string]> = [
+    ['natural wording', RUN.keysEn1B],
+    ['per-question instruction', RUN.instrEn1B],
+    ['field-reference wording', RUN.fieldrefEn1B],
+    ['rare-word arm (natural wording)', RUN.rareEn1B],
+    ['Chinese arms, restatement run', RUN.fmtZh1B],
+  ]
+  const rows: string[][] = []
+  for (const [label, f] of files) {
+    const agg = new Map<string, { k: number; ceil: number; n: number }>()
+    for (const r of readMany<Record<string, any>>([f])) {
+      if (r.error || r.block !== 'protocol' || typeof r.raw !== 'string') continue
+      const expected = r.expected as string[]
+      const g = grade(expected, r.raw)
+      const ceil = bindingCeiling(expected, r.raw)
+      const a = agg.get(String(r.format)) ?? { k: 0, ceil: 0, n: 0 }
+      a.k += g.correct
+      a.ceil += ceil
+      a.n += expected.length
+      agg.set(String(r.format), a)
+    }
+    for (const [fmt, a] of [...agg].sort((x, y) => y[1].n - x[1].n)) {
+      const pos = (100 * a.k) / a.n
+      const ce = (100 * a.ceil) / a.n
+      const arm = '`' + fmt.replace(/^nobj_/, '').replace(/^nobj$/, 'display') + '`'
+      rows.push([label, arm, f1(pos), f1(ce), (ce - pos >= 0 ? '+' : '') + f2(ce - pos), String(a.n)])
+    }
+  }
+  return {
+    name: 'reader-ceiling',
+    title: 'On the read side, a forgiving extractor buys almost nothing',
+    body: mdTable(['run (question wording)', 'arm', 'positional acc%', 'binding ceiling acc%', 'gap pp', 'answered facts'], rows),
+    sources: files.map(([label, file]) => ({ label, file })),
+    notes: [
+      'The ceiling ignores which question a line was attached to: every expected value may be matched against any unused line of the reply, so it is an upper bound on what any more forgiving read-side extractor could recover. Computed by the same scorer module the bench uses (`bindingCeiling` in `bench/lib/answer-score.mts`) — one implementation, so the tool and the paper cannot disagree about what "could have been recovered" means.',
+      'Read against Table `ladder`, where the same kind of tolerance on the write side is worth tens of points: tolerance is a property of the direction, not of the format.',
+      'The one large extraction artifact this project found on the read side was in its own scorer, which counted a restated question as an answer; fixing it moved scores by tens of points and is recorded as scorer history, not as a format effect.',
+    ],
+  }
+}
+
 /** T10 — controls: the corpus has no memorised answers, and the YAML arms are legal YAML. */
 function controlsTable(): TableOut {
   const rows = readRows<Row>([RUN.leak1B, RUN.leak2B])
@@ -713,6 +757,7 @@ export async function buildTables(): Promise<TableOut[]> {
     zhTable(),
     ladderTable(),
     await readerBracketTable(),
+    readerCeilingTable(),
     conformanceTable(),
     controlsTable(),
     tokenTable(),
