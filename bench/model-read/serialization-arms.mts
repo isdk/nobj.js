@@ -8,8 +8,32 @@
 
 import type { Fact, Leaf, PayloadItem } from './corpus-synthetic.mts'
 
-export type FormatName = 'json' | 'xml' | 'yaml' | 'yaml_hazard' | 'nobj' | 'nobj_snake' | 'nobj_verbose'
-  | 'nobj_abbrev' | 'nobj_opaque' | 'nobj_camel' | 'nobj_rare' | 'nobj_pinyin' | 'nobj_cjkstack' | 'prose'
+export type FormatName =
+  | 'json'
+  | 'xml'
+  | 'yaml'
+  | 'yaml_hazard'
+  | 'nobj'
+  | 'nobj_snake'
+  | 'nobj_verbose'
+  | 'nobj_abbrev'
+  | 'nobj_opaque'
+  | 'nobj_camel'
+  | 'nobj_rare'
+  | 'nobj_pinyin'
+  | 'nobj_cjkstack'
+  | 'nobj_bullet'
+  | 'nobj_bold'
+  | 'nobj_quoted'
+  | 'nobj_equal'
+  | 'nobj_ascii'
+  | 'prose'
+// REGISTER arms: identical keys, identical values, identical order, identical nesting — only the
+// punctuation of the line differs. This is the hypothesis that "what matters is how close the layout
+// is to the post-training register" is actually about: `- k: v`, `**k**: v`, `k: "v"`, `k = v`, and
+// the full-width vs ASCII colon in Chinese. Nothing here changes token count much, so a difference
+// cannot be waved away as length.
+const REGISTER: FormatName[] = ['nobj_bullet', 'nobj_bold', 'nobj_quoted', 'nobj_equal', 'nobj_ascii']
 // Key-name arms (structure held fixed = NObj). The three axes that `nobj_verbose` used to conflate:
 //   self-descriptiveness | corpus naturalness | length.
 //   nobj        display labels ("Capital")          self-descriptive, natural, short
@@ -20,30 +44,55 @@ export type FormatName = 'json' | 'xml' | 'yaml' | 'yaml_hazard' | 'nobj' | 'nob
 //   nobj_verbose low-frequency 3-word stacks (country_capital_city)  long AND rare: the strawman
 // nobj_snake isolates KEY STYLE from STRUCTURE: identical layout to `nobj`, snake_case keys.
 // Without it we cannot say whether a NObj/YAML difference comes from display-name keys or not.
-export const FORMATS: FormatName[] = ['json', 'xml', 'yaml', 'yaml_hazard', 'nobj', 'nobj_snake', 'nobj_verbose', 'prose']
+export const FORMATS: FormatName[] = [
+  'json',
+  'xml',
+  'yaml',
+  'yaml_hazard',
+  'nobj',
+  'nobj_snake',
+  'nobj_verbose',
+  'prose',
+]
 // verbose key map supplied by the corpus builder (self-explanatory names)
-let verboseKey: (key: string) => string = k => `${k}_value`
-export function setVerboseKeys(fn: (key: string) => string): void { verboseKey = fn }
+let verboseKey: (key: string) => string = (k) => `${k}_value`
+export function setVerboseKeys(fn: (key: string) => string): void {
+  verboseKey = fn
+}
 // key maps for the other key-style arms, keyed by arm suffix (`abbrev` -> nobj_abbrev)
 const KEYMAPS: Record<string, (key: string) => string> = {}
-export function setKeyMap(arm: string, fn: (key: string) => string): void { KEYMAPS[arm] = fn }
+export function setKeyMap(arm: string, fn: (key: string) => string): void {
+  KEYMAPS[arm] = fn
+}
 export type Lang = 'en' | 'zh'
 
 const IND = '  '
 
 const CONT_ZH: Record<string, string> = {
-  record: '记录', detail: '明细', shipping: '运输', billing: '账务', audit: '审计', misc: '其他', extra: '附加', deep: '深层',
+  record: '记录',
+  detail: '明细',
+  shipping: '运输',
+  billing: '账务',
+  audit: '审计',
+  misc: '其他',
+  extra: '附加',
+  deep: '深层',
 }
 
-function cap(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1) }
+function cap(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
 
 /** the key/label a given arm prints for a fact — this *is* one of the treatments */
 function keyOf(f: Fact, fmt: FormatName, lang: Lang): string {
   if (fmt === 'nobj_verbose') return verboseKey(f.key)
-  if (fmt.startsWith('nobj_')) { const m = KEYMAPS[fmt.slice(5)]; if (m) return m(f.key) }
+  if (fmt.startsWith('nobj_')) {
+    const m = KEYMAPS[fmt.slice(5)]
+    if (m) return m(f.key)
+  }
   if (fmt === 'nobj_snake') return f.key
   if (lang === 'zh') return f.displayZh
-  return fmt === 'nobj' ? cap(f.display) : f.key
+  return fmt === 'nobj' || REGISTER.includes(fmt) ? cap(f.display) : f.key
 }
 
 function cname(name: string, lang: Lang): string {
@@ -72,15 +121,20 @@ function tagOf(s: string): string {
 }
 
 /** chain nesting: open containers as we descend, close them in reverse order at the end */
-function walk(item: PayloadItem, emit: (leaf: Leaf, level: number) => string, open: (level: number) => string | null, close: (level: number) => string | null): string {
+function walk(
+  item: PayloadItem,
+  emit: (leaf: Leaf, level: number) => string,
+  open: (level: number) => string | null,
+  close: (level: number) => string | null
+): string {
   const lines: string[] = []
-  const maxLevel = Math.max(...item.leaves.map(l => l.level))
+  const maxLevel = Math.max(...item.leaves.map((l) => l.level))
   for (let level = 0; level <= maxLevel; level++) {
     if (level > 0) {
       const o = open(level)
       if (o) lines.push(o)
     }
-    for (const l of item.leaves.filter(x => x.level === level)) lines.push(emit(l, level))
+    for (const l of item.leaves.filter((x) => x.level === level)) lines.push(emit(l, level))
   }
   for (let level = maxLevel; level >= 1; level--) {
     const c = close(level)
@@ -94,9 +148,9 @@ function walk(item: PayloadItem, emit: (leaf: Leaf, level: number) => string, op
 export function renderNobjSnake(item: PayloadItem, lang: Lang = 'en'): string {
   return walk(
     item,
-    l => `${IND.repeat(l.level)}${keyOf(l.fact, 'yaml', lang)}: ${l.value}`,
-    lv => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}:`,
-    () => null,
+    (l) => `${IND.repeat(l.level)}${keyOf(l.fact, 'yaml', lang)}: ${l.value}`,
+    (lv) => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}:`,
+    () => null
   )
 }
 
@@ -106,12 +160,24 @@ export function render(item: PayloadItem, fmt: FormatName, lang: Lang = 'en'): s
       // build a real nested object and let JSON.stringify guarantee validity
       const root: any = {}
       let node = root
-      item.leaves.filter(l => l.level === 0).forEach(l => { node[keyOf(l.fact, fmt, lang)] = jsonValue(l) })
-      for (let lv = 1; lv < item.containers.length + 1 && lv <= Math.max(...item.leaves.map(l => l.level)); lv++) {
+      item.leaves
+        .filter((l) => l.level === 0)
+        .forEach((l) => {
+          node[keyOf(l.fact, fmt, lang)] = jsonValue(l)
+        })
+      for (
+        let lv = 1;
+        lv < item.containers.length + 1 && lv <= Math.max(...item.leaves.map((l) => l.level));
+        lv++
+      ) {
         const child: any = {}
         node[cname(item.containers[lv - 1], lang)] = child
         node = child
-        item.leaves.filter(l => l.level === lv).forEach(l => { node[keyOf(l.fact, fmt, lang)] = jsonValue(l) })
+        item.leaves
+          .filter((l) => l.level === lv)
+          .forEach((l) => {
+            node[keyOf(l.fact, fmt, lang)] = jsonValue(l)
+          })
       }
       return JSON.stringify(root, null, 2)
     }
@@ -119,9 +185,10 @@ export function render(item: PayloadItem, fmt: FormatName, lang: Lang = 'en'): s
     case 'xml': {
       const body = walk(
         item,
-        l => `${IND.repeat(l.level + 1)}<${tagOf(keyOf(l.fact, fmt, lang))}>${xmlEscape(String(l.value))}</${tagOf(keyOf(l.fact, fmt, lang))}>`,
-        lv => `${IND.repeat(lv)}<${tagOf(cname(item.containers[lv - 1], lang))}>`,
-        lv => `${IND.repeat(lv)}</${tagOf(cname(item.containers[lv - 1], lang))}>`,
+        (l) =>
+          `${IND.repeat(l.level + 1)}<${tagOf(keyOf(l.fact, fmt, lang))}>${xmlEscape(String(l.value))}</${tagOf(keyOf(l.fact, fmt, lang))}>`,
+        (lv) => `${IND.repeat(lv)}<${tagOf(cname(item.containers[lv - 1], lang))}>`,
+        (lv) => `${IND.repeat(lv)}</${tagOf(cname(item.containers[lv - 1], lang))}>`
       )
       // one root element: multiple top-level elements is not well-formed XML
       return `<order>\n${body}\n</order>`
@@ -130,9 +197,9 @@ export function render(item: PayloadItem, fmt: FormatName, lang: Lang = 'en'): s
     case 'yaml':
       return walk(
         item,
-        l => `${IND.repeat(l.level)}${keyOf(l.fact, fmt, lang)}: ${scalarYamlPlain(l)}`,
-        lv => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}:`,
-        () => null,
+        (l) => `${IND.repeat(l.level)}${keyOf(l.fact, fmt, lang)}: ${scalarYamlPlain(l)}`,
+        (lv) => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}:`,
+        () => null
       )
 
     case 'yaml_hazard': {
@@ -142,29 +209,37 @@ export function render(item: PayloadItem, fmt: FormatName, lang: Lang = 'en'): s
       //  - YAML 1.1 style bare booleans
       //  - an anchor + alias and a merge key that *duplicate* (never replace) a fact,
       //    so every fact still appears literally at least once
-      const hasContainers = Math.max(...item.leaves.map(l => l.level)) > 0
+      const hasContainers = Math.max(...item.leaves.map((l) => l.level)) > 0
       let anchored = false
       const text = walk(
         item,
-        l => {
+        (l) => {
           const pad = IND.repeat(l.level)
           const k = keyOf(l.fact, fmt, lang)
-          if (!hasContainers && !anchored) { anchored = true; return `${pad}${k}: &rec ${l.value}` }
+          if (!hasContainers && !anchored) {
+            anchored = true
+            return `${pad}${k}: &rec ${l.value}`
+          }
           if (l.fact.kind === 'note') return `${pad}${k}: |\n${pad}${IND}${String(l.value)}`
           if (l.fact.kind === 'code') return `${pad}${k}: !!str ${l.value}`
           if (typeof l.value === 'boolean') return `${pad}${k}: ${l.value ? 'yes' : 'no'}`
           return `${pad}${k}: ${l.value}`
         },
-        lv => {
+        (lv) => {
           const pad = IND.repeat(lv - 1)
-          const anchor = lv === 1 && !hasContainers ? '' : (lv === 1 ? ' &rec' : '')
+          const anchor = lv === 1 && !hasContainers ? '' : lv === 1 ? ' &rec' : ''
           return `${pad}${cname(item.containers[lv - 1], lang)}:${anchor}`
         },
-        () => null,
+        () => null
       )
       // append the merge-key / alias block (redundant restatement of two root facts)
-      const root = item.leaves.filter(l => l.level === 0).slice(0, 2)
-      const merged = root.map(l => `  ${keyOf(l.fact, fmt, lang)}: ${l.fact.kind === 'note' ? (lang === 'zh' ? '见上文' : 'See above') : String(l.value)}`).join('\n')
+      const root = item.leaves.filter((l) => l.level === 0).slice(0, 2)
+      const merged = root
+        .map(
+          (l) =>
+            `  ${keyOf(l.fact, fmt, lang)}: ${l.fact.kind === 'note' ? (lang === 'zh' ? '见上文' : 'See above') : String(l.value)}`
+        )
+        .join('\n')
       // merge keys need a mapping anchor; with no containers the anchor sits on a scalar,
       // so depth-1 gets the alias without the merge (still an indirection hazard)
       return hasContainers
@@ -186,40 +261,98 @@ export function render(item: PayloadItem, fmt: FormatName, lang: Lang = 'en'): s
       const sep = lang === 'zh' ? '：' : ':'
       return walk(
         item,
-        l => `${IND.repeat(l.level)}${keyOf(l.fact, fmt, lang)}${sep} ${l.value}`,
-        lv => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}${sep}`,
-        () => null,
+        (l) => `${IND.repeat(l.level)}${keyOf(l.fact, fmt, lang)}${sep} ${l.value}`,
+        (lv) => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}${sep}`,
+        () => null
+      )
+    }
+
+    case 'nobj_bullet': {
+      // the chat/markdown register: what a model is rewarded for writing in an assistant turn
+      const sep = lang === 'zh' ? '：' : ':'
+      return walk(
+        item,
+        (l) => `${IND.repeat(l.level)}- ${keyOf(l.fact, fmt, lang)}${sep} ${l.value}`,
+        (lv) => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}${sep}`,
+        () => null
+      )
+    }
+
+    case 'nobj_bold': {
+      // markdown emphasis around the label, keys and values untouched
+      const sep = lang === 'zh' ? '：' : ':'
+      return walk(
+        item,
+        (l) => `${IND.repeat(l.level)}**${keyOf(l.fact, fmt, lang)}**${sep} ${l.value}`,
+        (lv) => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}${sep}`,
+        () => null
+      )
+    }
+
+    case 'nobj_quoted': {
+      // values quoted the way JSON quotes them, layout still label-per-line
+      const sep = lang === 'zh' ? '：' : ':'
+      return walk(
+        item,
+        (l) => `${IND.repeat(l.level)}${keyOf(l.fact, fmt, lang)}${sep} "${l.value}"`,
+        (lv) => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}${sep}`,
+        () => null
+      )
+    }
+
+    case 'nobj_equal': {
+      // env / ini / .properties register
+      return walk(
+        item,
+        (l) => `${IND.repeat(l.level)}${keyOf(l.fact, fmt, lang)} = ${l.value}`,
+        (lv) => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)} =`,
+        () => null
+      )
+    }
+
+    case 'nobj_ascii': {
+      // the zh-only pair: full-width `：` (what Chinese text uses) vs ASCII `:` (what code uses)
+      return walk(
+        item,
+        (l) => `${IND.repeat(l.level)}${keyOf(l.fact, fmt, lang)}: ${l.value}`,
+        (lv) => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}:`,
+        () => null
       )
     }
 
     case 'prose':
       // depth-free control: same facts, no structure at all
-      return item.leaves.map(l => sentence(l, lang)).join(lang === 'zh' ? '' : ' ')
+      return item.leaves.map((l) => sentence(l, lang)).join(lang === 'zh' ? '' : ' ')
   }
 }
 
 function sentence(l: Leaf, lang: Lang): string {
   const boolV = typeof l.value === 'boolean' ? l.value : null
   if (lang === 'zh') {
-    const v = boolV === null ? String(l.value) : (l.value ? '是' : '否')
+    const v = boolV === null ? String(l.value) : l.value ? '是' : '否'
     return `${l.fact.displayZh}是${v}。`
   }
-  const v = boolV === null ? String(l.value) : (l.value ? 'yes' : 'no')
+  const v = boolV === null ? String(l.value) : l.value ? 'yes' : 'no'
   switch (l.fact.kind) {
-    case 'boolean': return `The ${l.fact.display} is set to ${v}.`
-    case 'note': return `The note reads: ${v}.`
-    default: return `The ${l.fact.display} is ${v}.`
+    case 'boolean':
+      return `The ${l.fact.display} is set to ${v}.`
+    case 'note':
+      return `The note reads: ${v}.`
+    default:
+      return `The ${l.fact.display} is ${v}.`
   }
 }
 
 export function questions(item: PayloadItem, lang: Lang, zh?: Record<string, string>): string[] {
-  return item.leaves.map((l, i) => `Q${i + 1}: ${lang === 'zh' ? (zh?.[l.fact.key] ?? l.fact.question) : l.fact.question}`)
+  return item.leaves.map(
+    (l, i) => `Q${i + 1}: ${lang === 'zh' ? (zh?.[l.fact.key] ?? l.fact.question) : l.fact.question}`
+  )
 }
 
 export function factKeys(item: PayloadItem): string[] {
-  return item.leaves.map(l => l.fact.key)
+  return item.leaves.map((l) => l.fact.key)
 }
 
 export function _factsOf(item: PayloadItem): Fact[] {
-  return item.leaves.map(l => l.fact)
+  return item.leaves.map((l) => l.fact)
 }

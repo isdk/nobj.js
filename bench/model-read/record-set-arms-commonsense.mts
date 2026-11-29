@@ -4,22 +4,50 @@
 import { render, type FormatName, type Lang } from './serialization-arms.mts'
 import type { CSRecordSet } from './corpus-commonsense-records.mts'
 
-const CONT_ZH: Record<string, string> = { record: '记录', detail: '明细', shipping: '运输', billing: '账务', audit: '审计', misc: '其他', extra: '附加', deep: '深层' }
+const CONT_ZH: Record<string, string> = {
+  record: '记录',
+  detail: '明细',
+  shipping: '运输',
+  billing: '账务',
+  audit: '审计',
+  misc: '其他',
+  extra: '附加',
+  deep: '深层',
+}
 
 function containersFor(depth: number): string[] {
-  return ['record', 'detail', 'shipping', 'billing', 'audit', 'misc', 'extra', 'deep'].slice(0, Math.max(0, depth - 1))
+  return ['record', 'detail', 'shipping', 'billing', 'audit', 'misc', 'extra', 'deep'].slice(
+    0,
+    Math.max(0, depth - 1)
+  )
 }
 function seqEntry(s: string, pad: string): string {
-  return s.split('\n').map((l, i) => (i === 0 ? `${pad}- ${l.trimStart()}` : `${pad}  ${l}`)).join('\n')
+  return s
+    .split('\n')
+    .map((l, i) => (i === 0 ? `${pad}- ${l.trimStart()}` : `${pad}  ${l}`))
+    .join('\n')
 }
-function indent(s: string, pad: string): string { return s.split('\n').map(l => pad + l).join('\n') }
+function indent(s: string, pad: string): string {
+  return s
+    .split('\n')
+    .map((l) => pad + l)
+    .join('\n')
+}
 
 export function renderSet(rs: CSRecordSet, fmt: FormatName, lang: Lang = 'en'): string {
-  const cont = containersFor(rs.depth).map(c => (lang === 'zh' ? CONT_ZH[c] ?? c : c))
-  const parts = rs.records.map((leaves, k) => render({ index: k, depth: rs.depth, containers: cont, leaves }, fmt, lang))
+  const cont = containersFor(rs.depth).map((c) => (lang === 'zh' ? (CONT_ZH[c] ?? c) : c))
+  const parts = rs.records.map((leaves, k) =>
+    render({ index: k, depth: rs.depth, containers: cont, leaves }, fmt, lang)
+  )
   switch (fmt) {
-    case 'json': return JSON.stringify(parts.map(p => JSON.parse(p)), null, 2)
-    case 'xml': return `<dossiers>\n${parts.map(p => indent(p, '  ')).join('\n')}\n</dossiers>`
+    case 'json':
+      return JSON.stringify(
+        parts.map((p) => JSON.parse(p)),
+        null,
+        2
+      )
+    case 'xml':
+      return `<dossiers>\n${parts.map((p) => indent(p, '  ')).join('\n')}\n</dossiers>`
     case 'yaml':
     case 'yaml_hazard':
       return `${lang === 'zh' ? '档案' : 'dossiers'}:\n${parts.map((p, k) => seqEntry(fmt === 'yaml_hazard' ? p.replace(/&rec\b/g, `&rec${k}`).replace(/\*rec\b/g, `*rec${k}`) : p, '  ')).join('\n')}`
@@ -32,8 +60,15 @@ export function renderSet(rs: CSRecordSet, fmt: FormatName, lang: Lang = 'en'): 
     case 'nobj_cjkstack':
     case 'nobj_snake':
     case 'nobj':
+    case 'nobj_bullet':
+    case 'nobj_bold':
+    case 'nobj_quoted':
+    case 'nobj_equal':
+    case 'nobj_ascii':
       return parts.map((p, k) => `${rs.containerLabel(k, lang)}:\n${indent(p, '  ')}`).join('\n')
     case 'prose':
-      return parts.map((p, k) => (lang === 'zh' ? `第 ${k + 1} 条档案。${p}` : `Dossier ${k + 1}. ${p}`)).join('\n\n')
+      return parts
+        .map((p, k) => (lang === 'zh' ? `第 ${k + 1} 条档案。${p}` : `Dossier ${k + 1}. ${p}`))
+        .join('\n\n')
   }
 }
