@@ -1,0 +1,908 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
+# Where the cost of structured text actually is: key names, question wording, and a priced tolerance ladder for reading model output
+
+_Manuscript draft (A2 in the paper pool). Working title — see `paper/README.md` for the claim map and `paper/REVIEW-2026-11-29.md` for the pre-submission review._
+
+> Every number in this document is produced by `npx tsx paper/gen-tables.mts` from recorded model
+> output and from the generated criteria report. No number is copied by hand: `paper/paper.test.ts`
+> fails if a table drifts from its sources, or if a percentage appearing in this prose does not
+> appear in one of the embedded tables.
+
+## Abstract
+
+Structured text between a language model and a program is usually treated as one choice — "ask for
+JSON" — and evaluated as one axis: which format scores best. We measure it as four separable axes.
+Same facts, same questions, same scorer, judge-free, on three locally quantized models (1B, 2B, 4B
+parameters) plus a stronger local model as a ceiling control: **(i) serialization structure** (JSON,
+XML, YAML, YAML-with-hostile-constructs, label-per-line, prose), **(ii) key naming** (opaque,
+abbreviated, conventional, self-descriptive, rare-word — structure held constant), **(iii) question
+wording**, and **(iv) the answer protocol** (whether the model produced an answer at all). The
+format axis turns out to be the one that disappears: spread over formats is large at 1B, small at 2B
+and exactly zero at 4B, so a format study run on a capable model measures nothing. The axes that do
+not disappear are key naming — a field labelled with a placeholder instead of a word costs more than
+every structural marker combined, and most of that penalty survives scaling — and question wording:
+repeating an answer-format instruction after _each_ question, rather than once in the system prompt,
+is one of the largest single effects we observe. On the write side we price the mirror question —
+how much tolerance the reader needs when the model was _not_ constrained — by re-reading recorded
+replies with a ladder of readers whose rungs are defined in a conformance package rather than in
+prose: strict JSON recovers nothing on recorded replies that do not parse as JSON even inside their
+own code fences, a declared-key line channel recovers most of the fields, and a general-purpose JSON
+repair tool applied to raw bytes recovers nothing either. We report what our readers could not
+recover, three instruments that failed and were retired, and two places where our own specification
+is still undecided. All measurements re-run from recorded bytes; the criteria package contains an
+independent second implementation used as a probe of over-fitting to our own parser.
+
+## 1 Introduction
+
+Two operations surround every LLM integration that carries data: something renders a structure into
+text for the model to read, and something parses what the model wrote back into a structure. The
+literature treats these as a naming problem — pick a format — and the applied literature mostly
+reports a ranking: format _A_ beats format _B_ by _n_ points on this benchmark.
+
+We find that framing is not stable enough to build on, for three reasons that our data make
+concrete.
+
+First, **a "format" is a bundle of treatments.** A label-per-line rendering differs from JSON in
+marker density, in nesting cost, in how many tokens depth buys you, and — most importantly in our
+measurements — in how the field labels are spelled. Holding the layout fixed and changing only the
+spelling of the labels moves accuracy further than changing JSON into XML. A ranking over bundles
+therefore reports something about the bundle, not about "structure".
+
+Second, **the effect of the bundle is capability-gated.** At the smallest model the format spread is
+large; at a 2B model it is small; at a 4B model it is exactly zero on our task, with a leak control
+showing the answers were not retrievable from parametric memory. Papers that report "format does not
+matter" (frontier-tier results) and papers that report "format swings the score by tens of points"
+are both right, on different tiers; a system built on locally quantized small models lives on the
+tier where it matters.
+
+Third, **the two directions are different problems, and tolerance is only worth anything in one of
+them.** When a model reads structured text and answers a question, a forgiving extractor recovers
+essentially nothing: the wrong answers are wrong because the answer is not in the reply, not because
+it was mis-extracted. When a model _writes_, the same tolerance question becomes a ladder of
+decisions the parser makes about the model's bytes, and those decisions are worth a great deal — and
+they are specifiable, testable, and portable across implementations.
+
+This paper is a measurement study of those four axes plus a priced reader-side ladder.
+
+**Questions.**
+
+- **RQ1 (read).** For a fixed set of facts and fixed questions, how much does each of structure, key
+  naming, wording, and answer protocol contribute to accuracy, and how does each behave with model
+  scale?
+- **RQ2 (write).** Given recorded, unconstrained model replies, what is each unit of reader
+  tolerance worth in recovered fields, and what does it cost in altered values?
+- **RQ3 (definition).** Can "one rung more tolerant" be a defined, portable operation rather than a
+  description of one parser?
+
+**Contributions.**
+
+1. A decomposition of "structured text is easier" into four measurable treatments, with effect sizes
+   at three model tiers and paired significance tests at question level (Tables
+   `formats-by-scale`, `keyname-1b`, `keyname-2b`, `wording`, `answer-protocol`).
+2. A **tolerance ladder** whose rungs are option values in a conformance package
+   (`OPTION_DOMAINS`), applied to recorded bytes so that every rung-to-rung difference is a paired
+   field-level difference, with a decomposition of what a rung did: fields gained, fields lost, values
+   changed for the better, values changed for the worse (Tables `ladder`, `reader-bracket`).
+3. A set of design rules for schema-to-text authors that are cheap to check and were each measured
+   (§7).
+4. An artifact discipline: no hand-copied numbers, capture-time provenance, refusal to score on an
+   uncommitted tree, and a criteria package with an independent second implementation that has
+   already caught places where our own documentation and code disagreed (§8).
+
+**What this paper does not claim.** It does not claim that any format, including the one our tool
+implements, is the best thing to ask a model to read or write. Where our reader's line channel is
+byte-identical to a plain YAML rendering of the same facts, we say so and the comparison carries no
+information (§3.1). We do not evaluate constrained decoding: the write-side study is deliberately
+about the reader side of unconstrained output, and §6 states the consequences for how our numbers may
+be used.
+
+## 2 The contract, and what "one rung looser" means
+
+Our parser reads text into a value described by a JSON Schema-shaped contract. The relevant thing for
+this paper is not the parser but the fact that its tolerance is **a small set of named switches with
+declared domains**, defined in the criteria package and used verbatim as the rungs of the ladder in
+§5:
+
+| switch | domain | what it decides |
+|:---|:---|:---|
+| `profile` | `core-0.1`, `full` | the interop subset vs the model-output-tolerant profile |
+| `keyNames` | `literal`, `normalized` | whether `official_language` may bind the declared label `Official language` |
+| `boundaries` | `declared-only`, `any-field-line` | whether an undeclared `key:` line ends the previous value |
+| `fences` | `extract`, `off` | whether a Markdown code fence is formatting rather than content |
+| `emphasis` | `keep`, `unwrap-lines` | whether whole-line `**bold**` markers enter the value |
+| `pseudoJson` | `repair`, `off` | whether an unquoted-braces body is repaired as JSON-ish |
+| `emptyValue` | `drop`, `null`, `raw`, `byType` | what `Key:` with nothing after it means |
+
+Two properties make these usable as an experiment rather than as configuration trivia. (a) Each
+value is _judged_: the criteria package contains cases that pin the behaviour, with the ruling that
+adopted it recorded and dated. (b) The domain is machine-readable, so the ladder generator can refuse
+a rung that uses a switch that does not exist, and can assert that its top rung reproduces the
+published profile byte-for-byte. Rungs are therefore not a rhetorical scale.
+
+Table `criteria` reports the state of the criteria package; it is cited here for **construct
+validity**, not as evidence about models. It measures implementations: the reference parser, and a
+second implementation of the minimal profile written from the profile text rather than from our
+source. The second implementation exists as an over-fitting probe, and it has earned its keep: it is
+how we found that "case folding of a declared key" was never specified (Table `criteria`, open
+disagreement), which in turn changes what rung `keyNames: literal` means. Two rungs in the ladder
+below rest on rules the specification has **not** adopted; they are reported as "what a rule we did
+not adopt would have been worth", and that distinction is the point of RQ3.
+
+## 3 Method: reading
+
+### 3.1 Treatments
+
+The same facts are rendered by code in one place (`bench/model-read/serialization-arms.mts`); no arm
+is hand-written, so no arm can be accidentally easier or harder to read.
+
+- **Structure arms**: `json`, `xml`, `yaml`, `yaml_hazard`, label-per-line (`nobj`), `prose`.
+  `yaml_hazard` replaces nothing but the _YAML constructs_: anchors/aliases, `<<` merge keys, block
+  scalars, `!!str` tags, and bare `yes`/`no`. It is legal YAML 1.2 — checked by a gate that parses
+  every arm with a YAML 1.2 parser (Table `controls`) — so a low score on it is not a strawman.
+  A diagnostic arm renders the label-per-line style with snake_case labels; on the shapes we tested
+  that arm is **byte-identical to plain YAML**, and it exists precisely to say so: that pair of arms
+  carries no contrast, and any claim resting on it would be a rendering accident.
+- **Key-naming arms**, structure held fixed at label-per-line. Each arm changes only how a field is
+  labelled: placeholder (`attr_01`), abbreviation (`cap`), conventional short (`capital`),
+  camelCase, display-name with spaces (`Capital`), low-frequency three-word stacks
+  (`country_capital_city`), rare-word synonyms (`administrative_seat`, `vexillary_colour_count`).
+  Table `keyname-1b` prints the labels each arm actually renders, generated from the same code that
+  produced the prompts, and Table `representation-cost` prices them in the model's own tokens.
+- **Wording arms**: a natural question; the same question plus an answer-format instruction repeated
+  per question; and a field-reference question that names the declared field. These separate two
+  things that "mention the field name" conflates: naming the field, and repeating an instruction.
+- **Depth**: the same facts are packed into 1, 4 or 7 nesting levels; the number of facts is constant
+  per depth, so depth changes marker density and token growth, not information content
+  (Table `representation-cost`).
+- **Decoys**: each payload contains the target record plus near-miss records, so a correct answer
+  requires binding a property to the right record, not locating a leaf value.
+
+The corpus is a country-dossier family (fifteen slots, including long note fields) with values
+deliberately set against world knowledge (the capital of France is Berlin in this corpus), so a
+correct answer requires reading. A leak control with no message given shows the corpus has no
+parametric answer to copy (Table `controls`).
+
+### 3.2 Models, decoding, scoring
+
+Three locally quantized checkpoints (1B, 2B, 4B) run in llama.cpp; a larger local model serves as a
+ceiling control. Checkpoint identity (quantization, architecture, pre-tokenizer, chat-template
+fingerprint) is recorded per row from the GGUF; the checkpoints declare no author-recommended
+sampling, so sampling is fixed by protocol rather than invented per model. Two decode blocks are
+collected in the same pass and both are reported, because they can rank arms differently:
+`protocol` (greedy) and `replicate` (sampling, several seeds) (Table `decode-blocks`).
+
+Scoring is programmatic — no LLM judge. It normalizes whitespace/case, understands numeric and
+boolean equivalence and spelled numerals in both languages, and distinguishes **no usable answer**
+(the answer line is missing, or the model restated the question) from a wrong answer. That split is
+not cosmetic: in one language arm it turns a five-fold apparent "format gap" into a small comprehension
+gap plus a large answer-protocol failure (Table `answer-protocol`). Every stored row keeps the raw
+reply, so a scorer fix is replayed offline over recorded bytes rather than paid for again in GPU time.
+
+The unit of observation is one answered question, not one payload. Comparisons inside a condition use
+McNemar on question-level pairs; the pairing key includes the design condition, so a run collected
+with a different wording is never silently pooled with another (an earlier version of the analysis
+did exactly that and produced a table that looked fine). Comparisons _across_ conditions are paired
+question-by-question across runs by a dedicated tool, and we label which run each column came from.
+
+Two instruments were built, used, and retired as unusable, and we keep them in the artifact so they
+are not rebuilt: whole-document perplexity as a proxy for "distance from training conventions"
+(arm-to-arm differences fall inside noise, and placeholder keys are _more_ predictable than
+conventional ones), and per-token unigram scores (absent from the local server). The frequency
+question is instead answered behaviourally, by an arm pair with identical token counts
+(Table `representation-cost`).
+
+## 4 Method: writing
+
+The write-side study never re-runs a model. It takes recorded replies — the actual bytes, including
+fences, pseudo-JSON, stray Markdown, and long values folded onto the next line — and re-reads them
+with a ladder of readers. Nothing about the model changes between rungs, so a difference between two
+adjacent rungs is a paired difference at field level, counted as fields gained and fields lost.
+
+The ladder is built in code from the switches of §2, and pinned by tests: each rung adds exactly one
+unit of tolerance; the rung marked "production" reproduces the published profile exactly; and a rung
+that rescues no gold field on the test fixtures is rejected as decoration rather than kept for the
+convenience of a complete-looking table. Two bracket rungs are included on purpose and are not
+formats we ship: strict JSON parsing, and a general-purpose JSON repair tool applied to the raw bytes
+without fence handling.
+
+Fields are judged by one scorer, shared by every reader and every rung. Field identity is decided on
+a normalized label unless byte-exact identity is requested; both are reported, because the gap
+between them is itself a measurement (how many outputs rename a field versus lose it). We also report
+a ceiling that no reader can beat: how often the gold value appears anywhere in the reply text.
+
+## 5 Results
+
+### 5.1 The format axis is capability-gated
+
+Table `formats-by-scale`. At 1B the spread across formats is large and ordering is meaningful; at 2B
+it collapses; at 4B every arm reaches the same ceiling, and the same holds under sampled decoding.
+The leak control (Table `controls`) says the 2B/4B results are comprehension, not recognition.
+
+Two supporting measurements stop "depth is hard" from being read as a property of reasoning. Prose
+has one token count at every depth and one accuracy at every depth; the bracketed formats grow tens
+of percent in tokens between depth 1 and depth 7 and their slopes track that growth
+(Table `representation-cost`). Depth per se is not what is paid for; the marker and token growth that
+depth brings is.
+
+Decode block matters independently of model size: greedy and sampled blocks rank arms differently, and
+at least one hostile-construct arm is indistinguishable from its benign twin under greedy but not
+under sampling. A format study that reports only greedy misses that difference entirely
+(Table `decode-blocks`).
+
+### 5.2 Key naming is the largest read-side treatment, and it is not about length
+
+Table `keyname-1b` (1B) and Table `keyname-2b` (2B). With layout, facts, depth and questions fixed and
+only the labels changed, the spread across naming arms at 1B exceeds the spread across _formats_
+(Table `formats-by-scale`), and a substantial part of it survives scaling while most of the format
+spread does not.
+
+The decomposition that the arms support:
+
+- **A label must carry recoverable meaning.** A formulaic placeholder is catastrophic at 1B and stays
+  far behind at 2B, with the steepest depth slope of any arm measured. This is not "small models
+  struggle": it is "this input contains no retrievable cue".
+- **Abbreviation costs something that scale mostly absorbs.** Short but non-descriptive labels lose a
+  measurable amount at 1B and a small amount at 2B.
+- **Word frequency and word formation are different axes.** An arm using rare synonyms for the field
+  concepts loses materially at 1B and nothing at 2B; an arm using long, low-frequency _compound_
+  labels performs as well as the best arm. The two arms have **the same token count**
+  (Table `representation-cost`), so the token-budget explanation is excluded by construction, not by
+  argument.
+- **Naming convention is a secondary axis.** camelCase, display-name-with-spaces and snake_case
+  differ by little next to the above, and the direction is not stable across tiers.
+
+### 5.3 Wording beats naming, and the two interact
+
+Table `wording`. Adding an answer-format instruction after every question — a wording change that
+adds no information and repeats one already stated once in the system prompt — is a larger effect than
+the entire key-naming spread in the same table. Asking the model for "the value written in field X"
+behaves differently again, and its direction relative to the natural question depends on the naming
+arm: for the arm whose labels already match how the question is phrased it costs more than for the arm
+whose labels are explicit compounds. Practically: instructions belong in the system prompt, and label
+design buys robustness to prompt noise rather than a higher average score. An earlier draft of this
+result was wrong in the opposite direction; the arm that produced it was broken (a key map that was
+never installed), and the correction is what the current tables show.
+
+### 5.4 Two failure channels, and only one of them is comprehension
+
+Table `answer-protocol`. Splitting "no usable answer" from "answered, wrong" changes conclusions. In
+one language/tier combination, the arm with the _best_ comprehension has the _worst_ answer protocol,
+so its total score under-ranks it; at the next tier the protocol channel closes to zero and the
+ordering follows comprehension. A system that reports only a total accuracy cannot see this at all.
+
+The same split bounds what a forgiving extractor can do on the read side. Scanning every line of a
+reply for a gold value gives a recovery ceiling only a couple of points above the ordinary positional
+extractor: when the model answered wrongly, the value is not in the reply. Reader tolerance is
+therefore a write-side question, which is where §5.5 puts it.
+
+### 5.5 The tolerance ladder, priced
+
+Table `reader-bracket` first establishes that the recorded replies are not a synthetic difficulty:
+none of them parse as JSON, including the replies produced under an explicit "write it as JSON"
+instruction and including the text inside their own code fences; some drop field labels entirely;
+some wrap whole lines in quotes. The ceiling column states what any reader could recover at best.
+
+Table `ladder` then prices tolerance. Reading the same bytes with a strict JSON reader recovers
+nothing; reading them with a declared-key line channel recovers the great majority of fields in every
+output group. The intermediate rungs are where the interesting accounting is:
+
+- treating a code fence as formatting rescues a measurable number of fields and corrupts none;
+- key-name normalization changes _binding_, not values: where it moves, it moves field binding from
+  "invented key" to "declared key", and where the loss is in the value it does nothing at all — the
+  one cell where it appears to help is the artifact that led us to discover the case-folding
+  specification gap (Table `criteria`);
+- the not-yet-adopted boundary rule (`boundaries: any-field-line`) is worth a measurable amount on
+  YAML-shaped output and nothing on the other groups; because the rule is not adopted, this row is
+  priced evidence for a pending specification decision, not a claim about our parser;
+- the general-purpose repair tool over raw bytes recovers nothing on this corpus, which is a statement
+  about the composition (no fence handling before repair), and we label it as a bracket rather than
+  pretending it is a competing parser.
+
+The rung-by-rung decomposition (gained / lost / value changed / changed-for-the-better /
+changed-for-the-worse) is the reason the ladder exists. "Parses more" is not a goal: a tolerance rule
+that recovers 16 fields and silently rewrites 16 values is a bad rule, and a table of parse rates
+cannot see that. One pair of adjacent rungs in the ladder is exactly such a candidate, and it is
+rejected in the report rather than adopted.
+
+### 5.6 Negative results and retired instruments
+
+Reported so they are not re-derived by someone else: greedy-only measurement understates the harm of
+hostile YAML constructs; single-payload runs produce confident, wrong confidence intervals (an early
+grid reused one payload per cell, which inflated _n_ while adding no independent observation); an
+apparently large label-style effect disappeared under a balanced design and reappeared under a fixed
+arm; perplexity probes of "convention distance" are unusable for this question; and the same prompt
+replayed on a different backend can move an argmax at 1B, which is why two decode blocks and
+per-checkpoint provenance are mandatory in this artifact rather than optional rigour.
+
+## 6 Threats to validity — what these numbers do not support
+
+- **Tiers.** Three locally quantized checkpoints, all small. The capability-gating result is measured,
+  not extrapolated: it says nothing about frontier endpoints, and our own ceiling control is a local
+  model. The practical consequence is scoped to the small/local tier where most of this reader
+  tolerance work is needed.
+- **No constrained-decoding baseline.** The write-side study is a study of _readers over recorded
+  unconstrained output_. Grammar-constrained decoding is a different intervention that removes a
+  large share of the failure modes we price; the verbatim-template control we ran on 2B — where the
+  reader recovers essentially everything the model emits — is the closest thing in this artifact to
+  that statement, and it is a compliance ceiling, not a decoder comparison. Our numbers may not be
+  read as "tolerant parsing beats constrained decoding".
+- **One corpus family.** A country-dossier family in two languages, with counterfactual values. It is
+  chosen to make reading necessary and scoring exact. It does not cover dialogue, code, tables, or
+  long documents.
+- **Prompt-version sensitivity.** A wording change can move a single cell by an enormous amount in the
+  write-side probes; prompt text is versioned into every row and the ledger of versions and what each
+  measured is published. Any single-version write-side number quoted without its version is not
+  evidence.
+- **Cross-run columns.** The wording table compares columns collected in separate passes of the same
+  design; pairing is done question-by-question, but this is not one factorial run.
+- **Specification is still open in two places** that touch ladder rungs (§2), and one of the ladder
+  rungs measures a rule we deliberately did not adopt. Criteria coverage across implementations is
+  partial (Table `criteria`), so "independently implemented" applies to the minimal profile, not to
+  the tolerant profile.
+- **Scorer sensitivity.** The scorer has been wrong three times in this project's history
+  (numeral/unit equivalence, treating a restated question as an answer, first-match extraction). Each
+  fix was replayed over recorded bytes and changed published numbers; that history is why the scorer
+  is a single implementation and why replay is a first-class command.
+
+## 7 Design rules that came out of measurement
+
+Stated as things an author of a schema-to-text mapping can check cheaply:
+
+1. A field label must carry meaning that appears in the model's language. Placeholders and counters
+   are the single worst choice measured, and the penalty is the one that survives scaling.
+2. Do not abbreviate to save tokens; the saving is small and the cost is not zero at any tier.
+3. Prefer a descriptive compound over a rare synonym: formation rarity is free, vocabulary rarity is
+   not, and the two are separable only if you count tokens (Table `representation-cost`).
+4. Put answer-format instructions in the system prompt once. Repeating them per question is a
+   negative intervention in every naming arm we measured.
+5. Two spaces of continuation indentation is a stable protocol choice; four spaces and tab both fail
+   more often, because the small model does not reproduce them and the continuation marker is lost.
+6. Do not trust a single decode block, and do not trust a single backend at the small tier.
+7. Expect the answer protocol to fail before comprehension does; log "no usable answer" separately,
+   or you will attribute a protocol failure to a format.
+
+## 8 Artifact and reproducibility
+
+Every table above is regenerated by one command from recorded inputs; the tables carry the file
+fingerprints of the runs they were computed from. Capture-time provenance is enforced, not
+recommended: a collector refuses to call a model when the implementation, the scorer or the criteria
+package has uncommitted changes, and each stored row records the commit and fingerprints of the code
+that produced it (Table `runs` shows which recorded runs predate that rule and are therefore
+citable only by file fingerprint plus protocol text). Reports refuse stale or duplicated envelopes,
+and a documentation gate fails if a hand-copied count appears where a generated one belongs.
+
+The artifact contains: the parser and its test suite; the criteria package (corpus, profiles, option
+domains, report generator, and an independent second implementation of the minimal profile); the
+read-side and write-side collectors and analysts; the ladder generator and its tests; the YAML
+validity gate; the leak control; and the retired probes, kept so that a failed instrument is not
+silently rebuilt.
+
+## 9 Related work, and where the boundary sits
+
+Output-format sensitivity in extraction and SLU is established and contested at the same time:
+measured swings of tens of F1 points across JSON/XML/key-value renderings
+([Format Matters, LREC 2026]; [Lost in Formatting, EACL 2026]; [LLMs Are Biased Towards Output
+Formats!, arXiv 2408.08656]), and a corresponding literature arguing that restricting output to
+structured formats costs reasoning ([Let Me Speak Freely?, arXiv 2408.02442]). Recent large-scale
+context-engineering studies report that format does _not_ move aggregate accuracy at frontier tiers
+([Structured Context Engineering for File-Native Agentic Systems, arXiv 2602.05447]), and dedicated
+metrics for wrapper/format sensitivity now exist ([Format Sensitivity Index, arXiv 2607.09665]). Our
+contribution to this line is not another format ranking but the decomposition plus the tier
+conditioning: we show which sub-treatment of a format bundle survives scaling and which disappears,
+and we hold the bundle's layout fixed while varying labels, which format rankings cannot do.
+
+Schema keys as carriers of instruction, and constrained decoding as a compliance mechanism, are
+active: schema-key wording acts as an instruction channel under constrained decoding
+([arXiv 2604.14862, AACL 2026]); constrained decoding removes structural failures in small models
+while leaving a scale-dependent semantic gap ([arXiv 2609.23742]); schema compliance is benchmarked
+directly ([JSONSchemaBench, arXiv 2501.10868; The Structured Output Benchmark, arXiv 2604.25359]),
+including comparisons of alternative notations under constrained decoding
+([TOON vs JSON, arXiv 2603.03306]). We deliberately do not compete with those studies: our write-side
+numbers describe readers over unconstrained output and §6 states the boundary.
+
+The hostile-construct arm rests on documented specification behaviour rather than folklore: the YAML
+1.1 → 1.2 core-schema change (bare `yes`/`no`/`on` stop being booleans; octal requires a `0o`
+prefix), and the long tail of parser disagreement about it ([YAML 1.2.2 change log]; [go-yaml #214]).
+Conformance corpora for data-interchange syntax are an old and effective tradition (JSON test suites
+for browsers, W3C/JSON Schema test collections); the criteria package here follows that pattern, with
+the twist that its second implementation is used as a probe for over-fitting to the reference code.
+
+_Reference list to be finalized before submission: the identifiers above were checked against arXiv
+and ACL Anthology listings on 2026-11-29; the local project notes cite one adjacent paper
+(relay-tier format results) whose identifier we have not yet re-verified, and it is not cited here
+until verified._
+
+## Appendix A — Run manifest
+
+Table `runs` names every recorded run cited above, with its model, language, condition, decode
+blocks, payload count, fingerprint, and whether it carries capture-time provenance.
+
+## Appendix B — Tables
+
+<!-- BEGIN TABLE formats-by-scale -->
+
+## The format axis is capability-gated: 50 pp at 1B, 0 pp at 4B
+
+| format arm | 1B acc% | 1B noans% | 2B acc% | 2B noans% | 4B acc% | 4B noans% | 1B slope | 2B slope | 4B slope |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| prose | 92.2 | 0.0 | 95.6 | 0.0 | 100.0 | 0.0 | -0.28 | 0.00 | 0.00 |
+| nobj | 88.9 | 0.0 | 94.8 | 0.0 | 100.0 | 0.0 | -0.28 | -0.37 | 0.00 |
+| json | 69.4 | 0.0 | 97.8 | 0.0 | 100.0 | 0.0 | 0.28 | 0.74 | 0.00 |
+| xml | 61.7 | 0.0 | 96.3 | 0.0 | 100.0 | 0.0 | 0.00 | -0.37 | 0.00 |
+| yaml | 56.7 | 0.0 | 98.5 | 0.0 | 100.0 | 0.0 | -0.28 | -0.37 | 0.00 |
+| yaml_hazard | 68.3 | 0.0 | 94.1 | 0.0 | 100.0 | 0.0 | 7.50 | -0.74 | 0.00 |
+| **spread (max − min)** | 50.0 |  | 4.4 |  | 0.0 |  |  |  |  |  |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: 1B (CPU) = `bench/model-read/out/fixed-en-cpu.jsonl` (sha `06cb8dbb6c90`)<br>2B = `bench/model-read/out/scale-2b-en.jsonl` (sha `53750c52164c`)<br>4B = `bench/model-read/out/scale-4b-en.jsonl` (sha `6587298d8e90`)
+Note: `noans%` = share of questions with no usable answer (answer line missing, or the model restated the question). `acc%` counts those as wrong; accuracy among answered questions is in the split table `answer-protocol`.
+Note: depth slope in pp per nesting level, depths 1/4/7, same facts per depth. Pairing is by question; greedy (protocol block) only.
+
+<!-- END TABLE formats-by-scale -->
+
+<!-- BEGIN TABLE representation-cost -->
+
+## Representation overhead per arm, counted by the model’s own tokenizer
+
+| arm (lang/format) | tokenizer | mean tokens | d1 | d7 | token growth d1→d7 | chars/token |
+|:---|---:|---:|---:|---:|---:|---:|
+| `en/nobj` | MiniCPM5-1B-Q4_K_M | 475.1 | 448 | 502 | +12.1% | 3.96 |
+| `en/nobj_snake` | MiniCPM5-1B-Q4_K_M | 457.1 | 430 | 484 | +12.6% | 3.52 |
+| `en/nobj_camel` | MiniCPM5-1B-Q4_K_M | 460.1 | 433 | 487 | +12.5% | 3.71 |
+| `en/nobj_verbose` | MiniCPM5-1B-Q4_K_M | 604.1 | 577 | 631 | +9.4% | 3.84 |
+| `en/nobj_rare` | MiniCPM5-1B-Q4_K_M | 604.1 | 577 | 631 | +9.4% | 3.65 |
+| `en/nobj_abbrev` | MiniCPM5-1B-Q4_K_M | 418.1 | 391 | 445 | +13.8% | 3.20 |
+| `en/nobj_opaque` | MiniCPM5-1B-Q4_K_M | 508.1 | 481 | 535 | +11.2% | 2.98 |
+| `en/json` | MiniCPM5-1B-Q4_K_M | 590.3 | 522 | 660 | +26.4% | 3.53 |
+| `en/xml` | MiniCPM5-1B-Q4_K_M | 707.1 | 625 | 793 | +26.9% | 3.57 |
+| `en/yaml` | MiniCPM5-1B-Q4_K_M | 446.1 | 419 | 473 | +12.9% | 3.81 |
+| `en/yaml_hazard` | MiniCPM5-1B-Q4_K_M | 549.1 | 506 | 584 | +15.4% | 3.85 |
+| `en/prose` | MiniCPM5-1B-Q4_K_M | 457.1 | 457 | 457 | +0.0% | 4.14 |
+| `zh/nobj` | MiniCPM5-1B-Q4_K_M | 556.8 | 521 | 593 | +13.8% | 1.68 |
+| `zh/nobj_snake` | MiniCPM5-1B-Q4_K_M | 499.8 | 464 | 536 | +15.5% | 2.33 |
+| `zh/nobj_verbose` | MiniCPM5-1B-Q4_K_M | 646.8 | 611 | 683 | +11.8% | 2.90 |
+| `zh/nobj_cjkstack` | MiniCPM5-1B-Q4_K_M | 610.8 | 575 | 647 | +12.5% | 1.69 |
+| `zh/nobj_pinyin` | MiniCPM5-1B-Q4_K_M | 604.8 | 569 | 641 | +12.7% | 1.95 |
+| `zh/nobj_opaque` | MiniCPM5-1B-Q4_K_M | 550.8 | 515 | 587 | +14.0% | 1.94 |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: tokenize output = `bench/model-read/out/tokens-keyarms-en.json` (sha `805df07c22a5`)<br>tokenize output = `bench/model-read/out/tokens-formats-en.json` (sha `cb1e680a75cd`)<br>tokenize output = `bench/model-read/out/tokens-keyarms-zh.json` (sha `fb1edfeb3895`)
+Note: Two controls live here. (1) The low-frequency-stack arm and the rare-word arm have the SAME token count, so an accuracy gap between them cannot be a token-budget effect. (2) Prose has one token count at every depth, and its accuracy does not move with depth: depth itself is not what is paid for — what is paid for is the marker/token growth that depth brings in the bracketed formats.
+Note: Produced by `npx tsx bench/model-read/token-cost.mts --base-url … --model … --formats … --depths 1,4,7 --items 8 --langs en,zh --json …` against a loaded server: the tokenizer is the model’s own, not a character estimate.
+Note: Two collections measured the same `en/nobj` and `en/nobj_snake` arms; the duplicate rows are collapsed and the numbers agreed.
+
+<!-- END TABLE representation-cost -->
+
+<!-- BEGIN TABLE keyname-1b -->
+
+## Key names carry the effect; structure markers do not (1B, English)
+
+| key-name arm | keys as rendered (capital · currency · flag colours) | acc% [95%CI] | n | noans% | McNemar vs `nobj_snake` | depth slope pp/level |
+|:---|---:|---:|---:|---:|---:|---:|
+| `display` | `Capital · Currency · Number of colours on the flag` | 91.4 [91.4±2.9] | 360 | 0.0 | 6/27 z=-3.66 p<0.01 | -0.69 |
+| `verbose` | `country_capital_city · country_currency · flag_number_of_colors` | 91.4 [91.4±2.9] | 360 | 0.0 | 7/28 z=-3.55 p<0.01 | 0.97 |
+| `camel` | `capital · currency · flagColors` | 90.6 [90.6±3.0] | 360 | 0.0 | 2/20 z=-3.84 p<0.01 | 0.00 |
+| `snake` | `capital · currency · flag_colors` | 85.6 [85.6±3.6] | 360 | 0.0 | (reference) | -1.53 |
+| `rare` | `administrative_seat · legal_tender · vexillary_colour_count` | 78.1 [78.1±4.3] | 360 | 0.0 | 51/24 z=3.12 p<0.01 | 0.83 |
+| `abbrev` | `cap · curr · ncolors` | 69.2 [69.2±4.7] | 360 | 0.0 | 68/9 z=6.72 p<0.01 | -0.97 |
+| `opaque` | `attr_01 · attr_03 · attr_06` | 5.3 [5.3±2.3] | 360 | 0.0 | 296/7 z=16.60 p<0.01 | -0.28 |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: run = `bench/model-read/out/keys6-en-vk.jsonl` (sha `c5f9ec2384cd`)<br>run = `bench/model-read/out/rare-en-vk.jsonl` (sha `4fbd6bc5237e`)
+Note: spread (max − min) = 86.1 pp; unit of observation = one answered question; depths 1/4/7, 8 payloads, 15 questions each.
+Note: pairing: question level, reference arm fixed to `nobj_snake` (a design choice, not the observed winner).
+
+<!-- END TABLE keyname-1b -->
+
+<!-- BEGIN TABLE keyname-2b -->
+
+## The same arms at 2B: what scale absorbs and what it does not
+
+| key-name arm | keys as rendered (capital · currency · flag colours) | acc% [95%CI] | n | noans% | McNemar vs `nobj_snake` | depth slope pp/level |
+|:---|---:|---:|---:|---:|---:|---:|
+| `camel` | `capital · currency · flagColors` | 96.7 [96.7±1.9] | 360 | 0.0 | 3/6 z=-1.00 n.s. | 0.28 |
+| `snake` | `capital · currency · flag_colors` | 95.8 [95.8±2.1] | 360 | 0.0 | (reference) | 0.14 |
+| `rare` | `administrative_seat · legal_tender · vexillary_colour_count` | 94.7 [94.7±2.3] | 360 | 0.0 | 10/6 z=1.00 n.s. | -1.39 |
+| `verbose` | `country_capital_city · country_currency · flag_number_of_colors` | 94.7 [94.7±2.3] | 360 | 0.0 | 13/9 z=0.85 n.s. | -0.69 |
+| `display` | `Capital · Currency · Number of colours on the flag` | 93.6 [93.6±2.6] | 360 | 0.0 | 8/0 z=2.83 p<0.01 | 0.00 |
+| `abbrev` | `cap · curr · ncolors` | 92.2 [92.2±2.8] | 360 | 0.0 | 18/5 z=2.71 p<0.01 | 0.56 |
+| `opaque` | `attr_01 · attr_03 · attr_06` | 63.3 [63.3±5.0] | 360 | 0.0 | 118/1 z=10.73 p<0.01 | -4.31 |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: run = `bench/model-read/out/keys7-2b-en.jsonl` (sha `746da8fb0160`)
+Note: spread (max − min) = 33.3 pp; unit of observation = one answered question; depths 1/4/7, 8 payloads, 15 questions each.
+Note: pairing: question level, reference arm fixed to `nobj_snake` (a design choice, not the observed winner).
+
+<!-- END TABLE keyname-2b -->
+
+<!-- BEGIN TABLE wording -->
+
+## Question wording moves the score more than key names do
+
+| key-name arm | natural (baseline) acc% | + per-question instruction acc% (Δpp) | paired McNemar | field-reference wording acc% (Δpp) | paired McNemar |
+|:---|---:|---:|---:|---:|---:|
+| `display` | 91.4 | 53.6 (-37.8) | 143/7 z=11.10 p<0.01 | 73.9 (-17.5) | 67/4 z=7.48 p<0.01 |
+| `snake` | 85.6 | 57.8 (-27.8) | 106/6 z=9.45 p<0.01 | 74.7 (-10.8) | 59/20 z=4.39 p<0.01 |
+| `verbose` | 91.4 | 77.8 (-13.6) | 54/5 z=6.38 p<0.01 | 75.6 (-15.8) | 61/4 z=7.07 p<0.01 |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: natural = `bench/model-read/out/keys6-en-vk.jsonl` (sha `c5f9ec2384cd`)<br>per-question instruction = `bench/model-read/out/keys3-en-vk-instr.jsonl` (sha `7f5b693f8630`)<br>field reference = `bench/model-read/out/keys3-en-vk-fieldref.jsonl` (sha `64c5a2f7c4ec`)
+Note: Three collections of the SAME design (1B, Vulkan, greedy, items 0–7, depths 1/4/7); the columns are not one factorial run, so the comparison is paired question-by-question across runs (`pairwise-compare.mts`), never a pooled mean.
+Note: `per-question instruction` = the natural question plus “Answer with the value only.” repeated on every question; `field reference` = asks for the value written in the declared field (which also repeats the instruction).
+Note: nobj: n=360 paired questions
+Note: nobj_snake: n=360 paired questions
+Note: nobj_verbose: n=360 paired questions
+
+<!-- END TABLE wording -->
+
+<!-- BEGIN TABLE answer-protocol -->
+
+## Two failure channels: comprehension (acc|ans) and answer protocol (noans)
+
+_MiniCPM5-1B-Q4_K_M, lang=zh, spread 28.6 pp_
+
+| key-name arm | acc% | noans% | acc|ans | n | McNemar vs best |
+|:---|---:|---:|---:|---:|---:|
+| `verbose` | 41.4 | 0.0 | 41.4 | 360 | (reference) |
+| `display` | 24.7 | 0.0 | 24.7 | 360 | 75/15 z=6.32 p<0.01 |
+| `cjkstack` | 20.3 | 0.0 | 20.3 | 360 | 85/9 z=7.84 p<0.01 |
+| `snake` | 19.7 | 0.0 | 19.7 | 360 | 87/9 z=7.96 p<0.01 |
+| `pinyin` | 16.1 | 0.0 | 16.1 | 360 | 115/24 z=7.72 p<0.01 |
+| `opaque` | 12.8 | 0.0 | 12.8 | 360 | 124/21 z=8.55 p<0.01 |
+
+_Qwen3.5-2B-Q4_K_M, lang=zh, spread 44.4 pp_
+
+| key-name arm | acc% | noans% | acc|ans | n | McNemar vs best |
+|:---|---:|---:|---:|---:|---:|
+| `display` | 91.9 | 0.0 | 91.9 | 360 | (reference) |
+| `verbose` | 82.2 | 0.0 | 82.2 | 360 | 39/4 z=5.34 p<0.01 |
+| `opaque` | 47.5 | 0.0 | 47.5 | 360 | 165/5 z=12.27 p<0.01 |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: zh arms 1B = `bench/model-read/out/keys6-zh-1b.jsonl` (sha `b38a7c6dde6a`)<br>zh arms 2B = `bench/model-read/out/keys3-zh-2b.jsonl` (sha `14dfb886ea9c`)
+Note: The ranking by `acc%` and by `acc|ans` is not the same: at 1B the CJK display arm has the best comprehension (best acc|ans) and the worst answer protocol (highest noans), so its `acc%` under-ranks it. At 2B the noans channel closes to 0 and the ordering follows comprehension.
+
+<!-- END TABLE answer-protocol -->
+
+<!-- BEGIN TABLE decode-blocks -->
+
+## Greedy and sampled decode rank the same formats differently
+
+| model | decode block | format arm | acc% | noans% | acc|ans | n |
+|:---|---:|---:|---:|---:|---:|---:|
+| MiniCPM5-1B-fixed | protocol | `json` | 69.4 | 0.0 | 69.4 | 180 |
+| MiniCPM5-1B-fixed | protocol | `nobj` | 88.9 | 0.0 | 88.9 | 180 |
+| MiniCPM5-1B-fixed | protocol | `nobj_snake` | 42.2 | 0.0 | 42.2 | 180 |
+| MiniCPM5-1B-fixed | protocol | `prose` | 92.2 | 0.0 | 92.2 | 180 |
+| MiniCPM5-1B-fixed | protocol | `xml` | 61.7 | 0.0 | 61.7 | 180 |
+| MiniCPM5-1B-fixed | protocol | `yaml` | 56.7 | 0.0 | 56.7 | 180 |
+| MiniCPM5-1B-fixed | protocol | `yaml_hazard` | 68.3 | 0.0 | 68.3 | 180 |
+| MiniCPM5-1B-fixed | replicate | `json` | 65.3 | 0.0 | 65.3 | 360 |
+| MiniCPM5-1B-fixed | replicate | `nobj` | 74.2 | 0.0 | 74.2 | 360 |
+| MiniCPM5-1B-fixed | replicate | `nobj_snake` | 34.7 | 0.0 | 34.7 | 360 |
+| MiniCPM5-1B-fixed | replicate | `prose` | 89.2 | 0.0 | 89.2 | 360 |
+| MiniCPM5-1B-fixed | replicate | `xml` | 40.8 | 0.0 | 40.8 | 360 |
+| MiniCPM5-1B-fixed | replicate | `yaml` | 52.2 | 0.0 | 52.2 | 360 |
+| MiniCPM5-1B-fixed | replicate | `yaml_hazard` | 64.2 | 0.0 | 64.2 | 360 |
+| Qwen3.5-2B-Q4_K_M | protocol | `json` | 97.8 | 0.0 | 97.8 | 135 |
+| Qwen3.5-2B-Q4_K_M | protocol | `nobj` | 94.8 | 0.0 | 94.8 | 135 |
+| Qwen3.5-2B-Q4_K_M | protocol | `nobj_snake` | 97.0 | 0.0 | 97.0 | 135 |
+| Qwen3.5-2B-Q4_K_M | protocol | `nobj_verbose` | 97.8 | 0.0 | 97.8 | 135 |
+| Qwen3.5-2B-Q4_K_M | protocol | `prose` | 95.6 | 0.0 | 95.6 | 135 |
+| Qwen3.5-2B-Q4_K_M | protocol | `xml` | 96.3 | 0.0 | 96.3 | 135 |
+| Qwen3.5-2B-Q4_K_M | protocol | `yaml` | 98.5 | 0.0 | 98.5 | 135 |
+| Qwen3.5-2B-Q4_K_M | protocol | `yaml_hazard` | 94.1 | 0.0 | 94.1 | 135 |
+| Qwen3.5-2B-Q4_K_M | replicate | `json` | 97.0 | 0.0 | 97.0 | 135 |
+| Qwen3.5-2B-Q4_K_M | replicate | `nobj` | 92.6 | 0.0 | 92.6 | 135 |
+| Qwen3.5-2B-Q4_K_M | replicate | `nobj_snake` | 94.8 | 0.0 | 94.8 | 135 |
+| Qwen3.5-2B-Q4_K_M | replicate | `nobj_verbose` | 94.8 | 0.0 | 94.8 | 135 |
+| Qwen3.5-2B-Q4_K_M | replicate | `prose` | 95.6 | 0.0 | 95.6 | 135 |
+| Qwen3.5-2B-Q4_K_M | replicate | `xml` | 93.3 | 0.0 | 93.3 | 135 |
+| Qwen3.5-2B-Q4_K_M | replicate | `yaml` | 97.0 | 0.0 | 97.0 | 135 |
+| Qwen3.5-2B-Q4_K_M | replicate | `yaml_hazard` | 91.1 | 0.0 | 91.1 | 135 |
+| Qwen3.5-4B-Q4_K_M | protocol | `json` | 100.0 | 0.0 | 100.0 | 135 |
+| Qwen3.5-4B-Q4_K_M | protocol | `nobj` | 100.0 | 0.0 | 100.0 | 135 |
+| Qwen3.5-4B-Q4_K_M | protocol | `nobj_snake` | 100.0 | 0.0 | 100.0 | 135 |
+| Qwen3.5-4B-Q4_K_M | protocol | `nobj_verbose` | 100.0 | 0.0 | 100.0 | 135 |
+| Qwen3.5-4B-Q4_K_M | protocol | `prose` | 100.0 | 0.0 | 100.0 | 135 |
+| Qwen3.5-4B-Q4_K_M | protocol | `xml` | 100.0 | 0.0 | 100.0 | 135 |
+| Qwen3.5-4B-Q4_K_M | protocol | `yaml` | 100.0 | 0.0 | 100.0 | 135 |
+| Qwen3.5-4B-Q4_K_M | protocol | `yaml_hazard` | 100.0 | 0.0 | 100.0 | 135 |
+| Qwen3.5-4B-Q4_K_M | replicate | `json` | 100.0 | 0.0 | 100.0 | 135 |
+| Qwen3.5-4B-Q4_K_M | replicate | `nobj` | 100.0 | 0.0 | 100.0 | 135 |
+| Qwen3.5-4B-Q4_K_M | replicate | `nobj_snake` | 100.0 | 0.0 | 100.0 | 135 |
+| Qwen3.5-4B-Q4_K_M | replicate | `nobj_verbose` | 100.0 | 0.0 | 100.0 | 135 |
+| Qwen3.5-4B-Q4_K_M | replicate | `prose` | 100.0 | 0.0 | 100.0 | 135 |
+| Qwen3.5-4B-Q4_K_M | replicate | `xml` | 100.0 | 0.0 | 100.0 | 135 |
+| Qwen3.5-4B-Q4_K_M | replicate | `yaml` | 100.0 | 0.0 | 100.0 | 135 |
+| Qwen3.5-4B-Q4_K_M | replicate | `yaml_hazard` | 100.0 | 0.0 | 100.0 | 135 |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: run = `bench/model-read/out/fixed-en-cpu.jsonl` (sha `06cb8dbb6c90`)<br>run = `bench/model-read/out/scale-2b-en.jsonl` (sha `53750c52164c`)<br>run = `bench/model-read/out/scale-4b-en.jsonl` (sha `6587298d8e90`)
+Note: `protocol` = temperature 0, top_p 1, seed 42. `replicate` = temperature 0.7, top_p 0.8, seeds 1337+r (3 seeds). The blocks are collected in the same pass; ranking differences are reported, not averaged away.
+
+<!-- END TABLE decode-blocks -->
+
+<!-- BEGIN TABLE reader-bracket -->
+
+## Same recorded outputs, seven readers (nothing re-run)
+
+| output group | reader | recall% | wrong% | miss% | fail% | extra fields | raw presence cap |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| hazard\|freeform | `json_strict` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
+| hazard\|freeform | `json_repair` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
+| hazard\|freeform | `yaml` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
+| hazard\|freeform | `nobj` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
+| hazard\|freeform | `nobj_schema` | 75.0 | 6.3 | 18.8 | 0.0 | 0 | 100.0 |
+| hazard\|freeform | `nobj_schema_core` | 75.0 | 6.3 | 18.8 | 0.0 | 0 | 100.0 |
+| hazard\|freeform | `regex_line` | 81.3 | 0.0 | 18.8 | 0.0 | 0 | 100.0 |
+| hazard\|json | `json_strict` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
+| hazard\|json | `json_repair` | 81.3 | 0.0 | 18.8 | 0.0 | 16 | 100.0 |
+| hazard\|json | `yaml` | 81.3 | 0.0 | 18.8 | 0.0 | 24 | 100.0 |
+| hazard\|json | `nobj` | 81.3 | 0.0 | 18.8 | 0.0 | 16 | 100.0 |
+| hazard\|json | `nobj_schema` | 81.3 | 0.0 | 18.8 | 0.0 | 16 | 100.0 |
+| hazard\|json | `nobj_schema_core` | 75.0 | 6.3 | 18.8 | 0.0 | 0 | 100.0 |
+| hazard\|json | `regex_line` | 0.0 | 81.3 | 18.8 | 0.0 | 0 | 100.0 |
+| hazard\|nobj | `json_strict` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 81.3 |
+| hazard\|nobj | `json_repair` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 81.3 |
+| hazard\|nobj | `yaml` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 81.3 |
+| hazard\|nobj | `nobj` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 81.3 |
+| hazard\|nobj | `nobj_schema` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 81.3 |
+| hazard\|nobj | `nobj_schema_core` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 81.3 |
+| hazard\|nobj | `regex_line` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 81.3 |
+| hazard\|yaml | `json_strict` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 81.3 |
+| hazard\|yaml | `json_repair` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 81.3 |
+| hazard\|yaml | `yaml` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 81.3 |
+| hazard\|yaml | `nobj` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 81.3 |
+| hazard\|yaml | `nobj_schema` | 50.0 | 18.8 | 31.3 | 0.0 | 0 | 81.3 |
+| hazard\|yaml | `nobj_schema_core` | 50.0 | 12.5 | 37.5 | 0.0 | 16 | 81.3 |
+| hazard\|yaml | `regex_line` | 68.8 | 0.0 | 31.3 | 0.0 | 16 | 81.3 |
+| plain\|freeform | `json_strict` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
+| plain\|freeform | `json_repair` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
+| plain\|freeform | `yaml` | 93.8 | 6.3 | 0.0 | 0.0 | 0 | 100.0 |
+| plain\|freeform | `nobj` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
+| plain\|freeform | `nobj_schema` | 100.0 | 0.0 | 0.0 | 0.0 | 0 | 100.0 |
+| plain\|freeform | `nobj_schema_core` | 100.0 | 0.0 | 0.0 | 0.0 | 0 | 100.0 |
+| plain\|freeform | `regex_line` | 100.0 | 0.0 | 0.0 | 0.0 | 0 | 100.0 |
+| plain\|json | `json_strict` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
+| plain\|json | `json_repair` | 81.3 | 0.0 | 18.8 | 0.0 | 16 | 100.0 |
+| plain\|json | `yaml` | 81.3 | 0.0 | 18.8 | 0.0 | 24 | 100.0 |
+| plain\|json | `nobj` | 81.3 | 0.0 | 18.8 | 0.0 | 16 | 100.0 |
+| plain\|json | `nobj_schema` | 81.3 | 0.0 | 18.8 | 0.0 | 16 | 100.0 |
+| plain\|json | `nobj_schema_core` | 75.0 | 6.3 | 18.8 | 0.0 | 0 | 100.0 |
+| plain\|json | `regex_line` | 0.0 | 81.3 | 18.8 | 0.0 | 0 | 100.0 |
+| plain\|nobj | `json_strict` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
+| plain\|nobj | `json_repair` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
+| plain\|nobj | `yaml` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
+| plain\|nobj | `nobj` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
+| plain\|nobj | `nobj_schema` | 75.0 | 6.3 | 18.8 | 0.0 | 0 | 100.0 |
+| plain\|nobj | `nobj_schema_core` | 75.0 | 6.3 | 18.8 | 0.0 | 0 | 100.0 |
+| plain\|nobj | `regex_line` | 81.3 | 0.0 | 18.8 | 0.0 | 0 | 100.0 |
+| plain\|yaml | `json_strict` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
+| plain\|yaml | `json_repair` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
+| plain\|yaml | `yaml` | 68.8 | 6.3 | 25.0 | 0.0 | 32 | 100.0 |
+| plain\|yaml | `nobj` | 68.8 | 6.3 | 25.0 | 0.0 | 32 | 100.0 |
+| plain\|yaml | `nobj_schema` | 62.5 | 12.5 | 25.0 | 0.0 | 0 | 100.0 |
+| plain\|yaml | `nobj_schema_core` | 56.3 | 18.8 | 25.0 | 0.0 | 0 | 100.0 |
+| plain\|yaml | `regex_line` | 75.0 | 0.0 | 25.0 | 0.0 | 32 | 100.0 |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: recorded model outputs = `bench/model-write/out/writer-1b.jsonl` (sha `ec8f30e2d499`)
+Note: `recall%` counts a field as recovered only when its value equals the gold literal; `wrong%` = field present but value differs (silent coercion), which is how a parser can “parse more” and be less right. `raw presence cap` = share of gold values that appear anywhere in the model text: the ceiling any reader could reach.
+Note: `yaml`/`json_*` receive fence stripping as preprocessing (without it they score 0 on every cell and the comparison is vacuous); NObj handles fences inside the reader. Stated here, not hidden in code.
+
+<!-- END TABLE reader-bracket -->
+
+<!-- BEGIN TABLE ladder -->
+
+## Tolerance ladder: the same recorded bytes re-read by 8 readers
+
+_field recall % per tolerance rung (key identity judged after scorer normalization)_
+
+| output group | L0 | L1 | L2 | L3 | L4 | L5 | L6 | L7 |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| hazard\|freeform | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
+| hazard\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
+| hazard\|nobj | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| hazard\|yaml | 0.0 | 50.0 | 50.0 | 50.0 | 50.0 | 50.0 | 62.5 | 0.0 |
+| plain\|freeform | 0.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 0.0 |
+| plain\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
+| plain\|nobj | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
+| plain\|yaml | 0.0 | 56.3 | 56.3 | 62.5 | 62.5 | 62.5 | 75.0 | 0.0 |
+
+_the same recalls when the declared key must match BYTE-EXACT (what a name-indexed consumer sees)_
+
+| output group | L0 | L1 | L2 | L3 | L4 | L5 | L6 | L7 |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| hazard\|freeform | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
+| hazard\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
+| hazard\|nobj | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| hazard\|yaml | 0.0 | 18.8 | 50.0 | 50.0 | 50.0 | 50.0 | 62.5 | 0.0 |
+| plain\|freeform | 0.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 0.0 |
+| plain\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
+| plain\|nobj | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
+| plain\|yaml | 0.0 | 56.3 | 56.3 | 62.5 | 62.5 | 62.5 | 75.0 | 0.0 |
+
+_what one rung does (Δpp, gained/lost fields, changed-value/helped/hurt, significance)_
+
+| output group | rung step | Δpp | gained/lost | changed/helped/hurt | sig. |
+|:---|---:|---:|---:|---:|---:|
+| hazard\|freeform | L0→L1 | +75.0 | 96/0 | 0/0/0 | p<0.01 |
+| hazard\|freeform | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|freeform | L2→L3 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|freeform | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|freeform | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|freeform | L5→L6 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|freeform | L6→L7 | -75.0 | 0/96 | 0/0/96 | p<0.01 |
+| hazard\|json | L0→L1 | +75.0 | 96/0 | 0/0/0 | p<0.01 |
+| hazard\|json | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|json | L2→L3 | +6.3 | 8/0 | 8/8/0 | p<0.01 |
+| hazard\|json | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|json | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|json | L5→L6 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|json | L6→L7 | -81.3 | 0/104 | 0/0/104 | p<0.01 |
+| hazard\|nobj | L0→L1 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|nobj | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|nobj | L2→L3 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|nobj | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|nobj | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|nobj | L5→L6 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|nobj | L6→L7 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|yaml | L0→L1 | +50.0 | 64/0 | 0/0/0 | p<0.01 |
+| hazard\|yaml | L1→L2 | +0.0 | 16/16 | 24/16/16 | n.s. |
+| hazard\|yaml | L2→L3 | +0.0 | 0/0 | 8/0/0 | no discordant pairs |
+| hazard\|yaml | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|yaml | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|yaml | L5→L6 | +12.5 | 16/0 | 16/16/0 | p<0.01 |
+| hazard\|yaml | L6→L7 | -62.5 | 0/80 | 0/0/80 | p<0.01 |
+| plain\|freeform | L0→L1 | +100.0 | 128/0 | 0/0/0 | p<0.01 |
+| plain\|freeform | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|freeform | L2→L3 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|freeform | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|freeform | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|freeform | L5→L6 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|freeform | L6→L7 | -100.0 | 0/128 | 0/0/128 | p<0.01 |
+| plain\|json | L0→L1 | +75.0 | 96/0 | 0/0/0 | p<0.01 |
+| plain\|json | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|json | L2→L3 | +6.3 | 8/0 | 8/8/0 | p<0.01 |
+| plain\|json | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|json | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|json | L5→L6 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|json | L6→L7 | -81.3 | 0/104 | 0/0/104 | p<0.01 |
+| plain\|nobj | L0→L1 | +75.0 | 96/0 | 0/0/0 | p<0.01 |
+| plain\|nobj | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|nobj | L2→L3 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|nobj | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|nobj | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|nobj | L5→L6 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|nobj | L6→L7 | -75.0 | 0/96 | 0/0/96 | p<0.01 |
+| plain\|yaml | L0→L1 | +56.3 | 72/0 | 0/0/0 | p<0.01 |
+| plain\|yaml | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|yaml | L2→L3 | +6.3 | 8/0 | 8/8/0 | p<0.01 |
+| plain\|yaml | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|yaml | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|yaml | L5→L6 | +12.5 | 16/0 | 16/16/0 | p<0.01 |
+| plain\|yaml | L6→L7 | -75.0 | 0/96 | 0/0/96 | p<0.01 |
+
+_key-name compliance, counted BEFORE normalization_
+
+| output group | keys typed | byte-exact hit | only normalized | renamed/invented | markdown-decorated |
+|:---|---:|---:|---:|---:|---:|
+| plain\|json | 80 | 80 | 0 | 0 | 80 |
+| plain\|yaml | 128 | 0 | 96 | 32 | 0 |
+| plain\|nobj | 80 | 80 | 0 | 0 | 0 |
+| plain\|freeform | 104 | 104 | 0 | 0 | 0 |
+| hazard\|json | 80 | 80 | 0 | 0 | 80 |
+| hazard\|yaml | 104 | 0 | 88 | 16 | 0 |
+| hazard\|nobj | 0 | 0 | 0 | 0 | 0 |
+| hazard\|freeform | 80 | 80 | 0 | 0 | 0 |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: recorded model outputs = `bench/model-write/out/writer-1b.jsonl` (sha `ec8f30e2d499`)
+Note: 64 recorded replies, 8 output groups, 1024 gold fields per rung; every rung re-reads the SAME bytes, so a rung-to-rung difference is a paired difference at field level.
+Note: of the 64 recorded replies, 40 begin with a code fence, 0 parse as JSON as-is, and 0 contain JSON even inside the fence — including the replies produced under the "write it as JSON" instruction. L0 and L7 (both bracket rungs) therefore score 0 by construction of the corpus, not because the readers are broken.
+Note: collection provenance recorded at capture time: input sha `ec8f30e2d499`; see `bench/tolerance/RESULTS.md` for the full stamp set (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint).
+Note: L0 (strict JSON) and L7 (external JSON repair over raw bytes) are BRACKETS, not formats we ship.
+Note: L6 (`boundaries: any-field-line`) measures a rule the specification has NOT adopted (ISSUES I-11 open); the L1/L2 pair exposes the case-folding question that is still open (I-32).
+
+<!-- END TABLE ladder -->
+
+<!-- BEGIN TABLE criteria -->
+
+## The criteria package: what the tolerance rungs are defined on
+
+| implementation | role | graded pass | graded fail | ungraded probe | skipped |
+|:---|---:|---:|---:|---:|---:|
+| `nobj-ref` | reference | 154 | 0 | 1 | 0 |
+| `nobj-py` | core | 78 | 0 | 1 | 76 |
+
+| claim | denominator | value |
+|:---|---:|---:|
+| engineering conformance of the reference implementation | 154 graded cases | 154/154 |
+| core-profile independence (second implementation, written from the profile text) | 78 graded cases | 78/78 |
+| cross-implementation coverage | 154 graded cases | 78 (51%) |
+| divergences among jointly graded cases | 78 | 0 |
+| open disagreements (no expected value in the corpus) | not counted | 1 |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: generated report = `conformance/REPORT.json` (sha `207f13cf7d6c`)
+Note: suite `nobj-conformance/0.1.0`, corpus fingerprint `df975949bb92`
+Note: This table measures IMPLEMENTATIONS, not models. It is cited for construct validity: the ladder rungs are option values in the criteria package (`OPTION_DOMAINS`), each with adjudicated cases, so “one rung looser” is a defined operation rather than a description of one parser.
+Note: skipped reasons on the second implementation: {"requires profile 'full'":75,"render examples are not covered by this implementation":1} — cross-implementation agreement therefore covers only 51% of graded cases.
+
+<!-- END TABLE criteria -->
+
+<!-- BEGIN TABLE controls -->
+
+## Two controls that keep the read-side result from being an artifact
+
+_no message given (the model cannot have read the facts)_:
+
+| model | format arm | acc% with no message | n |
+|:---|---:|---:|---:|
+| MiniCPM5-1B | `json` | 0.0 [0.0±5.7] | 30 |
+| MiniCPM5-1B | `nobj` | 0.0 [0.0±5.7] | 30 |
+| MiniCPM5-1B | `prose` | 0.0 [0.0±5.7] | 30 |
+| MiniCPM5-1B | `yaml` | 0.0 [0.0±5.7] | 30 |
+| Qwen3.5-2B-Q4_K_M | `nobj` | 0.0 [0.0±5.7] | 30 |
+| Qwen3.5-2B-Q4_K_M | `prose` | 0.0 [0.0±5.7] | 30 |
+| Qwen3.5-2B-Q4_K_M | `yaml` | 0.0 [0.0±5.7] | 30 |
+
+_the YAML arms really are YAML 1.2 (js-yaml), including the hazard arm_:
+
+| depth | arm | parse | top-level keys |
+|:---|---:|---:|---:|
+| `depth=1` | `yaml` | parses | top-level keys=18 |
+| `depth=1` | `yaml_hazard` | parses | top-level keys=19 |
+| `depth=3` | `yaml` | parses | top-level keys=7 |
+| `depth=3` | `yaml_hazard` | parses | top-level keys=8 |
+| `depth=6` | `yaml` | parses | top-level keys=4 |
+| `depth=6` | `yaml_hazard` | parses | top-level keys=5 |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: leak control 1B = `bench/model-read/out/1b-cs-leak.jsonl` (sha `0f5ad950c6fe`)<br>leak control 2B = `bench/model-read/out/leak-2b.jsonl` (sha `1959b71a5369`)
+Note: The leak arms are small by design (they are a check that the corpus has no parametric answer to copy, not an effect size) — cite the n, not a percentage alone.
+Note: The hazard arm uses anchors/aliases, `<<` merge keys, block scalars, `!!str` tags and bare `yes`/`no`: it is legal YAML that a YAML-competent reader must still handle, so a low score on it is not a strawman.
+
+<!-- END TABLE controls -->
+
+<!-- BEGIN TABLE runs -->
+
+## Recorded runs cited by the manuscript
+
+| file | rows | model | lang | arm | qstyle | decode blocks | depths | payloads | sha12 | capture stamp |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `keys6-en-vk.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | c5f9ec2384cd | — (pre-provenance) |
+| `keys7-2b-en.jsonl` | 168 | Qwen3.5-2B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | 746da8fb0160 | — (pre-provenance) |
+| `rare-en-vk.jsonl` | 24 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | 4fbd6bc5237e | — (pre-provenance) |
+| `keys6-zh-1b.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | b38a7c6dde6a | — (pre-provenance) |
+| `keys3-zh-2b.jsonl` | 72 | Qwen3.5-2B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | 14dfb886ea9c | — (pre-provenance) |
+| `keys3-en-vk-instr.jsonl` | 72 | MiniCPM5-1B-Q4_K_M | en | cs | instr | protocol | 1 4 7 | 8 | 7f5b693f8630 | — (pre-provenance) |
+| `keys3-en-vk-fieldref.jsonl` | 72 | MiniCPM5-1B-Q4_K_M | en | cs | fieldref | protocol | 1 4 7 | 8 | 64c5a2f7c4ec | — (pre-provenance) |
+| `fixed-en-cpu.jsonl` | 252 | MiniCPM5-1B-fixed | en | cs | undefined | protocol replicate | 1 4 7 | 4 | 06cb8dbb6c90 | — (pre-provenance) |
+| `1b-cs-en-vk.jsonl` | 252 | MiniCPM5-1B | en | cs | undefined | protocol replicate | 1 4 7 | 4 | f452301379e6 | — (pre-provenance) |
+| `scale-2b-en.jsonl` | 144 | Qwen3.5-2B-Q4_K_M | en | cs | undefined | protocol replicate | 1 4 7 | 3 | 53750c52164c | — (pre-provenance) |
+| `scale-4b-en.jsonl` | 144 | Qwen3.5-4B-Q4_K_M | en | cs | undefined | protocol replicate | 1 4 7 | 3 | 6587298d8e90 | — (pre-provenance) |
+| `fixed-zh-cpu.jsonl` | 36 | MiniCPM5-1B-fixed | zh | cs | undefined | protocol | 1 4 7 | 3 | 11f3dfaf42e0 | — (pre-provenance) |
+| `1b-cs-leak.jsonl` | 8 | MiniCPM5-1B | en | leak | undefined | protocol | 4 | 2 | 0f5ad950c6fe | — (pre-provenance) |
+| `leak-2b.jsonl` | 6 | Qwen3.5-2B-Q4_K_M | en | leak | undefined | protocol | 4 | 2 | 1959b71a5369 | — (pre-provenance) |
+| `writer-1b.jsonl` | 64 | MiniCPM5-1B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 1 | ec8f30e2d499 | — (pre-provenance) |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: (no recorded run behind this table)
+Note: `capture stamp` = whether the JSONL rows carry the `code` provenance object (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint). Rows recorded before that rule was introduced carry only the file sha plus the protocol document, and the manuscript says so rather than calling them reproducible.
+
+<!-- END TABLE runs -->

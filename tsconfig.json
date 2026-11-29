@@ -29,6 +29,6 @@
   // bench/ 用 .mts：根 package.json 没有 "type": "module"，tsx 会把 .ts 归为 CJS，
   // 而读侧 reader 要 import 带 top-level await 的 eld（见 bench/model-write/readers.mts 开头）。
   // 直接运行入口用 .mts 就够，不需要在 bench/ 里埋 {"type":"module"} 占位 package.json。
-  "include": ["src/**/*", "test/**/*", "conformance/**/*.ts", "bench/**/*.mts"],
+  "include": ["src/**/*", "test/**/*", "conformance/**/*.ts", "bench/**/*.mts", "paper/**/*.mts"],
   "exclude": ["node_modules", "dist", "web", "docs"]
 }

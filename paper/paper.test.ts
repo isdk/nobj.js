@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: Apache-2.0
+/**
+ * The manuscript gate.
+ *
+ * A paper that survives review has to be re-runnable by someone who does not trust its tables. Three
+ * properties are enforced here rather than promised in a footnote:
+ *
+ * 1. every table in `paper/tables/` is what the generator derives from the recorded runs — a table
+ *    edited by hand drifts, and drift fails the suite;
+ * 2. the manuscript embeds those generated tables verbatim between markers (whitespace and table
+ *    alignment are ignored, content is not);
+ * 3. the prose contains no result number that no generated table contains — the cheap way for a
+ *    manuscript to acquire an unsourced number is for someone to type one into a sentence.
+ */
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { buildTables, renderTable } from './gen-tables.mts'
+
+/** compare content, not formatting: prettier aligns table pipes inside the manuscript */
+const norm = (s: string): string =>
+  s
+    .split('\n')
+    .map(l => l.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n')
+
+const block = (md: string, name: string): string | null => {
+  const m = md.match(new RegExp(`<!-- BEGIN TABLE ${name} -->\\n([\\s\\S]*?)<!-- END TABLE ${name} -->`))
+  return m ? m[1]! : null
+}
+
+const blockPattern = /<!-- BEGIN TABLE [a-z0-9-]+ -->\n[\s\S]*?<!-- END TABLE [a-z0-9-]+ -->/g
+
+// regenerating every table reads every recorded run, so these get a longer budget than unit tests
+describe('paper tables are derived, not typed', { timeout: 180_000 }, () => {
+  it('regenerating from recorded runs reproduces every committed table', async () => {
+    const tables = await buildTables()
+    expect(tables.length).toBeGreaterThanOrEqual(12)
+    for (const t of tables) {
+      const disk = readFileSync(`paper/tables/${t.name}.md`, 'utf8')
+      expect(norm(disk), `paper/tables/${t.name}.md drifted from its sources — run \`npx tsx paper/gen-tables.mts\``).toBe(
+        norm(renderTable(t)),
+      )
+    }
+  })
+
+  it('the manuscript embeds each generated table, and only generated tables', async () => {
+    const tables = await buildTables()
+    const md = readFileSync('paper/paper.md', 'utf8')
+    for (const t of tables) {
+      const b = block(md, t.name)
+      expect(b, `paper/paper.md has no \`<!-- BEGIN TABLE ${t.name} -->\` block`).not.toBeNull()
+      expect(norm(b!), `the ${t.name} block in paper/paper.md differs from paper/tables/${t.name}.md`).toBe(norm(renderTable(t)))
+    }
+    const unknown = [...md.matchAll(/<!-- BEGIN TABLE ([a-z0-9-]+) -->/g)].map(m => m[1]!).filter(n => !tables.some(t => t.name === n))
+    expect(unknown, 'paper/paper.md cites tables the generator does not produce').toEqual([])
+  })
+
+  it('no percentage or percentage-point figure in the prose is absent from the tables', async () => {
+    const tables = await buildTables()
+    const md = readFileSync('paper/paper.md', 'utf8')
+    const tableText = tables.map(renderTable).join('\n')
+    const prose = md.replace(blockPattern, ' ')
+    const cited = [...prose.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|pp\b)/g)].map(m => m[1]!)
+    const unsourced = cited.filter(n => !new RegExp(`(?<![\\d.])${n.replace('.', '\\.')}(?![\\d])`).test(tableText))
+    expect(unsourced, `result numbers typed into prose with no table behind them: ${[...new Set(unsourced)].join(', ')}`).toEqual([])
+  })
+
+  it('the manuscript keeps the statements that bound its claims', async () => {
+    const md = readFileSync('paper/paper.md', 'utf8')
+    for (const must of [
+      'does not claim',
+      'constrained decoding',
+      'byte-identical to plain YAML',
+      'not adopted',
+      'one corpus family',
+      'no LLM judge',
+      'retired',
+    ]) {
+      expect(md.toLowerCase(), `paper/paper.md lost the bounding statement "${must}"`).toContain(must.toLowerCase())
+    }
+  })
+})

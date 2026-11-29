@@ -7,7 +7,9 @@ export default defineConfig({
     // bench unit tests run offline (fixtures over recorded output, never a model call); the GPU-facing
     // bench scripts are not tests and stay out of this list
     include: ['src/**/*.test.ts', 'test/**/*.test.ts', 'conformance/**/*.test.ts', 'conformance/**/*.test.mts',
-      'bench/**/*.test.mts'],
+      'bench/**/*.test.mts',
+      // the manuscript gate: paper tables and paper/paper.md must agree with their sources
+      'paper/**/*.test.ts'],
     globals: true,
     testTimeout: 30000,
   },

@@ -53,7 +53,7 @@ const config = await antfu({
   },
 }, {
   // bench / conformance / test 是命令行工具：stdout 就是它们的产出。库代码（src）仍然不允许打印。
-  files: ['bench/**/*.mts', 'conformance/**/*.ts', 'conformance/**/*.mts', 'test/**/*.ts'],
+  files: ['bench/**/*.mts', 'paper/**/*.mts', 'conformance/**/*.ts', 'conformance/**/*.mts', 'test/**/*.ts'],
   rules: { 'no-console': 'off' },
 })
 

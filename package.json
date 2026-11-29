@@ -43,6 +43,8 @@
     "conformance:report:dev": "tsx conformance/report-cli.ts --allow-dirty=dev",
     "conformance:validate": "pnpm --filter @isdk/nobj-conformance validate",
     "conformance:stats": "pnpm --filter @isdk/nobj-conformance stats",
+    "paper:tables": "tsx paper/gen-tables.mts",
+    "paper:tables:dev": "tsx paper/gen-tables.mts --allow-dirty=dev",
     "bench:tolerance": "tsx bench/tolerance/collect.mts",
     "bench:tolerance:dev": "tsx bench/tolerance/collect.mts --allow-dirty=dev",
     "bench:tolerance:report": "tsx bench/tolerance/report.mts",
