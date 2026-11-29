@@ -60,6 +60,8 @@
   语法把阶梯定价的结构失败**全部**消掉（recall 0→100），但 1B 在语法替它吐出占位键时仍然把值放错槽
   （按槽正确率 23.5），2B 全对；六个 hazard 值在**每种**条件下都逐字节相同（48/48）→ 强制解码与阶梯
   管的是管道两端，不是竞品。
+  当天再补：register 臂（只改行标点，`bench/model-read/out/register-zh-1b.jsonl`、`bench/model-read/out/register-en-2b.jsonl` 等 4 个文件，表 `register`）：英文 ≤1.9 pp 且符号不稳；
+  中文全角 `：`→ASCII `:` 在 1B −3.9 pp、2B −1.4 pp，且 2B 一个 token 都不多花 → 语域效应真实但窄。
   **仍缺**：作者与许可声明（署名 Riceball LEE / independent，正文按 CC BY 4.0 计划）、参考文献最终逐条核对、
   投稿渠道的篇幅裁剪。
   已知审稿风险与补法见 `REVIEW-2026-11-29.md`（只有小模型、单语料族、写侧只有 8 个输出组——阶梯只主张

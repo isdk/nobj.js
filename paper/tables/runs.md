@@ -18,6 +18,10 @@
 | `fixed-zh-cpu.jsonl` | 36 | MiniCPM5-1B-fixed | zh | cs | undefined | protocol | 1 4 7 | 3 | none | 11f3dfaf42e0 | — (pre-provenance) | — (not recorded) |
 | `1b-cs-leak.jsonl` | 8 | MiniCPM5-1B | en | leak | undefined | protocol | 4 | 2 | none | 0f5ad950c6fe | — (pre-provenance) | — (not recorded) |
 | `leak-2b.jsonl` | 6 | Qwen3.5-2B-Q4_K_M | en | leak | undefined | protocol | 4 | 2 | none | 1959b71a5369 | — (pre-provenance) | — (not recorded) |
+| `register-en-1b.jsonl` | 120 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | 7514cb0db000 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12627-225a5345b |
+| `register-zh-1b.jsonl` | 96 | MiniCPM5-1B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | none | dd20ed8fa650 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12627-225a5345b |
+| `register-en-2b.jsonl` | 120 | Qwen3.5-2B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | 5538e07e1f90 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12627-225a5345b |
+| `register-zh-2b.jsonl` | 96 | Qwen3.5-2B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | none | 3afc76a98fc8 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12627-225a5345b |
 | `writer-1b.jsonl` | 64 | MiniCPM5-1B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 16 | none | ec8f30e2d499 | — (pre-provenance) | — (not recorded) |
 | `writer-2b.jsonl` | 64 | Qwen3.5-2B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 16 | none | 18fb5e17b15d | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
 | `cd-line-display-1b.jsonl` | 16 | MiniCPM5-1B-Q4_K_M | undefined | nobj | undefined | protocol | undefined | 16 | line/display | 0cc54828d685 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |

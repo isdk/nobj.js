@@ -521,3 +521,27 @@ npx tsx bench/model-read/collect.mts --base-url=http://127.0.0.1:8099/v1 --model
 - 结果复现：极差 **85.6 pp**（Vulkan 86.1 pp）；`nobj_opaque` 两边都是 5.3；display/camel/verbose 90.3–90.8，
   snake 83.3，abbrev 68.3，rare 77.2。→ 论文里最大的一条读侧主张不再吊在一个后端上（`paper/tables/keyname-1b-cpu.md`）。
 - 这一轮的行带采数戳（含 `/props` 读到的服务配置）；更早的轮次没有，引用它们仍然只能是"文件 sha + 协议"。
+
+---
+
+## 2026-11-29：register 臂——只改一行的标点（`out/register-{en,zh}-{1b,2b}.jsonl`）
+
+假设（外部提出）："模型越小越依赖格式，越靠近后训练 register（连标点都算）的格式，输出质量越好。"
+这一轮把"标点"单独拆出来：键、值、顺序、层级、问题全部不动，只换行分隔符/包裹方式。
+
+```bash
+npx tsx bench/model-read/collect.mts --base-url=http://127.0.0.1:8099/v1 --model=MiniCPM5-1B-Q4_K_M \
+  --corpus cs --lang zh --qstyle natural --formats nobj,nobj_ascii,nobj_bullet,nobj_bold \
+  --depths 1,4,7 --items 8 --records 3 --blocks protocol \
+  --gguf ~/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf --out bench/model-read/out/register-zh-1b.jsonl
+npx tsx bench/model-read/token-cost.mts --base-url=... --formats nobj,nobj_ascii,... --langs en,zh \
+  --json=bench/model-read/out/tokens-register.json   # 每个模型各存一份（各自的 tokenizer）
+```
+
+- **英文（1B）**：五个臂极差 **1.9 pp**，没有一个到 p<0.05。markdown 装饰不是 hazard：`- ` 0.6 pp、`**` 0.3 pp；
+  给值加引号在 1B 是 −1.9 pp，在 2B 变成 **+1.7 pp** → 符号在层间翻转，这就是"小效应"的样子，照实写。
+- **中文（两档都复现）**：把全角 `：` 换成 ASCII `:`，1B **−3.9 pp**（17/0 不一致对，z=3.50），2B **−1.4 pp**（z=2.24）。
+  token 数：2B **+0.0%**（一样多），1B **+1.1%**（更多）→ 不是长度、不是标记密度，就是**语域**。
+- 结论边界（论文 §5.8）：同一个"有标签通道"的布局内部，标点最多值 1.9 pp；跨布局族同一档位极差 50.0 pp。
+  所以"贴近后训练 register"这条直觉方向对、粒度错：**按档位选布局族，按语言选标点**，别把预算花在 markdown 装饰上。
+- 未做：4B 的 register 轮（只有 1B/2B 各一遍），故 §5.8 明说测了两档。

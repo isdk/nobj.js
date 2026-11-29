@@ -54,6 +54,10 @@ const RUN = {
   fmtZh1B: 'bench/model-read/out/fixed-zh-cpu.jsonl',
   leak1B: 'bench/model-read/out/1b-cs-leak.jsonl',
   leak2B: 'bench/model-read/out/leak-2b.jsonl',
+  regEn1B: 'bench/model-read/out/register-en-1b.jsonl',
+  regZh1B: 'bench/model-read/out/register-zh-1b.jsonl',
+  regEn2B: 'bench/model-read/out/register-en-2b.jsonl',
+  regZh2B: 'bench/model-read/out/register-zh-2b.jsonl',
   writer1B: 'bench/model-write/out/writer-1b.jsonl',
   writer2B: 'bench/model-write/out/writer-2b.jsonl',
 } as const
@@ -1052,6 +1056,113 @@ export function buildFigures(): Array<{ name: string; svg: string }> {
   ]
 }
 
+// ---------------------------------------------------------------- register (punctuation)
+
+const REG_FILES: Array<{ lang: 'en' | 'zh'; model: string; file: RunKey }> = [
+  { lang: 'en', model: '1B', file: 'regEn1B' },
+  { lang: 'en', model: '2B', file: 'regEn2B' },
+  { lang: 'zh', model: '1B', file: 'regZh1B' },
+  { lang: 'zh', model: '2B', file: 'regZh2B' },
+]
+const REG_ARMS = ['nobj', 'nobj_bullet', 'nobj_bold', 'nobj_quoted', 'nobj_equal', 'nobj_ascii']
+// token counts come from the tokenizer of the model that ran the arm, not from one shared tokenizer
+const REG_TOKENS: Record<string, string> = {
+  '1B': 'bench/model-read/out/tokens-register.json',
+  '2B': 'bench/model-read/out/tokens-register-2b.json',
+}
+
+/** question-level correctness map for one arm, keyed the same way `pairwise-compare` keys it */
+function questionMap(rows: Array<Record<string, any>>, fmt: string): Map<string, boolean> {
+  const m = new Map<string, boolean>()
+  for (const r of rows) {
+    if (r.error || r.format !== fmt || r.block !== 'protocol') continue
+    const g = grade(r.expected, String(r.raw ?? ''))
+    ;(r.expected as unknown[]).forEach((_, idx) =>
+      m.set(`${r.item}|${r.depth}|${r.rep ?? 0}|${idx}`, g.hits[idx]!)
+    )
+  }
+  return m
+}
+
+function registerTable(): TableOut | null {
+  const files = REG_FILES.map((f) => RUN[f.file]).filter(existsSync)
+  if (files.length < REG_FILES.length) return null
+  const tokFor = (model: string) => {
+    const f = REG_TOKENS[model]
+    if (!f || !existsSync(f)) return null
+    return (
+      JSON.parse(readFileSync(f, 'utf8')) as { rows: Array<{ lang: string; fmt: string; tokens: number }> }
+    ).rows
+  }
+  const meanTok = (model: string, lang: string, fmt: string) => {
+    const cs = tokFor(model)?.filter((c) => c.lang === lang && c.fmt === fmt) ?? []
+    return cs.length ? cs.reduce((a, c) => a + c.tokens, 0) / cs.length : null
+  }
+
+  const blocks = REG_FILES.map(({ lang, model, file }) => {
+    const rows = readRows<Record<string, any>>([RUN[file]])
+    const conds = conditions(rows as any, 'protocol', 'cs', 'nobj')
+    const base = questionMap(rows, 'nobj')
+    const refAcc = conds.flatMap((c) => c.cells).find((x) => x.format === 'nobj')!.acc
+    const arms = REG_ARMS.filter((a) => rows.some((r) => r.format === a))
+    const t0 = meanTok(model, lang, 'nobj')
+    const body = mdTable(
+      [
+        'arm (punctuation of the line)',
+        'acc%',
+        'noans%',
+        'n',
+        'Δ vs bare labels (pp)',
+        'paired McNemar vs bare labels',
+        'mean tokens (this model\u2019s tokenizer)',
+        'Δ tokens',
+      ],
+      arms.map((a) => {
+        const cell = conds.flatMap((c) => c.cells).find((x) => x.format === a)!
+        const other = questionMap(rows, a)
+        const keys = [...base.keys()].filter((k) => other.has(k))
+        const bOnly = keys.filter((k) => base.get(k) && !other.get(k)).length
+        const cOnly = keys.filter((k) => !base.get(k) && other.get(k)).length
+        const n = bOnly + cOnly
+        const z = n ? Math.abs(bOnly - cOnly) / Math.sqrt(n) : null
+        const note =
+          a === 'nobj'
+            ? '(reference)'
+            : n
+              ? `z=${f2(z)} ${z! >= 2.58 ? 'p<0.01' : z! >= 1.96 ? 'p<0.05' : z! >= 1.64 ? 'p<0.10' : 'n.s.'}`
+              : 'no discordant pairs'
+        const tk = meanTok(model, lang, a)
+        return [
+          a === 'nobj' ? 'bare `Key: value`' : `\`${a.replace('nobj_', '')}\``,
+          f1(cell.acc),
+          f1(cell.noans),
+          String(cell.n),
+          a === 'nobj' ? '—' : `${cell.acc - refAcc >= 0 ? '+' : ''}${(cell.acc - refAcc).toFixed(1)}`,
+          note,
+          tk === null ? '—' : f1(tk),
+          tk === null || t0 === null ? '—' : `${tk >= t0 ? '+' : ''}${(((tk - t0) / t0) * 100).toFixed(1)}%`,
+        ]
+      })
+    )
+    return `_${model}, lang=${lang}, same keys, same values, same order, same questions_
+
+${body}`
+  })
+
+  return {
+    name: 'register',
+    title: 'Punctuation inside a working layout is cheap; the layout family is not',
+    body: blocks.join('\n\n'),
+    sources: REG_FILES.map((f) => ({ label: `${f.model} ${f.lang}`, file: RUN[f.file] })),
+    notes: [
+      'the reference arm in every block is bare `Key: value` labels rendered by the same code path, collected in the same pass on the same server, so every Δ here is a within-pass paired contrast on question-level hits',
+      'mean tokens are counted by `POST /tokenize` on the serving process, per model (`bench/model-read/token-cost.mts`), so a punctuation effect cannot be re-described as a length effect: at 1B the ASCII-colon arm costs MORE tokens (+1.1%) and scores 3.9 pp worse; at 2B it costs exactly the same number of tokens and still scores 1.4 pp worse',
+      '`nobj_ascii` is the Chinese-only pair: full-width `：` (what Chinese text uses) against ASCII `:` (what code uses), keys and values untouched',
+      'direction is not stable across tiers (quoted values cost 1.9 pp at 1B and gain 1.6 pp at 2B), which is why the paper states the one contrast that repeats in both tiers - the full-width colon - and treats the rest as small and sign-unstable',
+    ],
+  }
+}
+
 // ---------------------------------------------------------------- constrained writing
 
 const cdArm = (kind: string) => (kind.startsWith('schema') ? 'json' : 'nobj')
@@ -1281,6 +1392,7 @@ export async function buildTables(): Promise<TableOut[]> {
     await readerBracketTable(),
     readerCeilingTable(),
     constrainedTable(),
+    registerTable(),
     conformanceTable(),
     controlsTable(),
     tokenTable(),
