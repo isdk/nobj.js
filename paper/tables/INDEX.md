@@ -4,9 +4,9 @@ Every table below is produced by `npx tsx paper/gen-tables.mts`. `paper/paper.md
 between markers; `paper/paper.test.ts` fails if a table drifted from its sources or if the
 manuscript contains a number that only appears in hand-written prose.
 
-- generated from nobj HEAD `3ed01af` (clean)
-- source fingerprint `23c5a3bec747` · scorer fingerprint `17a3b3c780ea`
-- criteria `6702d1a` generator fingerprint `16dd270cdbfc` · corpus `df975949bb92`
+- generated from nobj HEAD `90d9c5d` (clean)
+- source fingerprint `23c5a3bec747` · scorer fingerprint `f70b57db2cd0`
+- criteria `c98c071` generator fingerprint `2709f23792a3` · corpus `1f909d8ebdf3`
 
 | table | paper id | source of numbers |
 |:---|---:|---:|
@@ -23,9 +23,10 @@ manuscript contains a number that only appears in hand-written prose.
 | `reader-ceiling.md` | T11 | `bench/model-read/out/keys6-en-vk.jsonl`<br>`bench/model-read/out/keys3-en-vk-instr.jsonl`<br>`bench/model-read/out/keys3-en-vk-fieldref.jsonl`<br>`bench/model-read/out/rare-en-vk.jsonl`<br>`bench/model-read/out/fixed-zh-cpu.jsonl` |
 | `constrained.md` | T12 | `bench/model-write/out/cd-line-display-1b.jsonl`<br>`bench/model-write/out/cd-line-abbrev-1b.jsonl`<br>`bench/model-write/out/cd-line-opaque-1b.jsonl`<br>`bench/model-write/out/cd-json-display-1b.jsonl`<br>`bench/model-write/out/cd-json-object-1b.jsonl`<br>`bench/model-write/out/cd-line-display-2b.jsonl`<br>`bench/model-write/out/cd-line-abbrev-2b.jsonl`<br>`bench/model-write/out/cd-line-opaque-2b.jsonl`<br>`bench/model-write/out/cd-json-display-2b.jsonl`<br>`bench/model-write/out/cd-json-object-2b.jsonl` |
 | `indentation.md` | T13 | `bench/model-read/out/indent3-en-1b.jsonl`<br>`bench/model-read/out/indent3-en-2b.jsonl`<br>`bench/model-read/out/indent3-en-4b.jsonl`<br>`bench/model-read/out/indent3-zh-1b.jsonl`<br>`bench/model-read/out/indent3-zh-2b.jsonl` |
-| `register.md` | T14 | `bench/model-read/out/register-en-1b.jsonl`<br>`bench/model-read/out/register-en-2b.jsonl`<br>`bench/model-read/out/register-zh-1b.jsonl`<br>`bench/model-read/out/register-zh-2b.jsonl`<br>`bench/model-read/out/register-en-4b.jsonl`<br>`bench/model-read/out/register-zh-4b.jsonl` |
-| `quoting.md` | T15 | `bench/model-write/out/quote-1b-v7.jsonl`<br>`bench/model-write/out/quote-v8-1b.jsonl`<br>`bench/model-write/out/quote-v7r-1b.jsonl`<br>`bench/model-write/out/quote-2b-v7.jsonl`<br>`bench/model-write/out/quote-v8-2b.jsonl`<br>`bench/model-write/out/quote-v7r-2b.jsonl` |
-| `criteria.md` | T16 | `conformance/REPORT.json` |
-| `controls.md` | T17 | `bench/model-read/out/1b-cs-leak.jsonl`<br>`bench/model-read/out/leak-2b.jsonl` |
-| `representation-cost.md` | T18 | `bench/model-read/out/tokens-keyarms-en.json`<br>`bench/model-read/out/tokens-formats-en.json`<br>`bench/model-read/out/tokens-keyarms-zh.json` |
-| `runs.md` | T19 | generated artifacts |
+| `indent-fidelity.md` | T14 | `bench/model-read/out/ragged-en-1b.jsonl`<br>`bench/model-read/out/ragged-zh-1b.jsonl`<br>`bench/model-read/out/ragged-en-2b.jsonl`<br>`bench/model-read/out/ragged-zh-2b.jsonl`<br>`bench/model-write/out/indentcopy-1b.jsonl`<br>`bench/model-write/out/indentcopy-2b.jsonl`<br>`conformance/REPORT.json` |
+| `register.md` | T15 | `bench/model-read/out/register-en-1b.jsonl`<br>`bench/model-read/out/register-en-2b.jsonl`<br>`bench/model-read/out/register-zh-1b.jsonl`<br>`bench/model-read/out/register-zh-2b.jsonl`<br>`bench/model-read/out/register-en-4b.jsonl`<br>`bench/model-read/out/register-zh-4b.jsonl` |
+| `quoting.md` | T16 | `bench/model-write/out/quote-1b-v7.jsonl`<br>`bench/model-write/out/quote-v8-1b.jsonl`<br>`bench/model-write/out/quote-v7r-1b.jsonl`<br>`bench/model-write/out/quote-2b-v7.jsonl`<br>`bench/model-write/out/quote-v8-2b.jsonl`<br>`bench/model-write/out/quote-v7r-2b.jsonl` |
+| `criteria.md` | T17 | `conformance/REPORT.json` |
+| `controls.md` | T18 | `bench/model-read/out/1b-cs-leak.jsonl`<br>`bench/model-read/out/leak-2b.jsonl` |
+| `representation-cost.md` | T19 | `bench/model-read/out/tokens-keyarms-en.json`<br>`bench/model-read/out/tokens-formats-en.json`<br>`bench/model-read/out/tokens-keyarms-zh.json` |
+| `runs.md` | T20 | generated artifacts |

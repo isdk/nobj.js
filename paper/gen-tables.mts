@@ -66,6 +66,12 @@ const RUN = {
   indEn4B: 'bench/model-read/out/indent3-en-4b.jsonl',
   indZh1B: 'bench/model-read/out/indent3-zh-1b.jsonl',
   indZh2B: 'bench/model-read/out/indent3-zh-2b.jsonl',
+  ragEn1B: 'bench/model-read/out/ragged-en-1b.jsonl',
+  ragZh1B: 'bench/model-read/out/ragged-zh-1b.jsonl',
+  ragEn2B: 'bench/model-read/out/ragged-en-2b.jsonl',
+  ragZh2B: 'bench/model-read/out/ragged-zh-2b.jsonl',
+  copy1B: 'bench/model-write/out/indentcopy-1b.jsonl',
+  copy2B: 'bench/model-write/out/indentcopy-2b.jsonl',
   writer1B: 'bench/model-write/out/writer-1b.jsonl',
   writer2B: 'bench/model-write/out/writer-2b.jsonl',
 } as const
@@ -1290,6 +1296,199 @@ ${depths}`
   }
 }
 
+// ---------------------------------------------------------------- indentation fidelity
+// The question this table answers is not "do models like indentation" (Table `indentation` covers
+// width) but "who breaks a document whose siblings disagree about the margin": the model, or the
+// reader. Three blocks, three different measurements, so the answer cannot be a category error:
+// what a model reads, what a model re-emits, and what two implementations of the spec return.
+
+const RAG_FILES: Array<{ lang: 'en' | 'zh'; model: string; file: RunKey }> = [
+  { lang: 'en', model: '1B', file: 'ragEn1B' },
+  { lang: 'zh', model: '1B', file: 'ragZh1B' },
+  { lang: 'en', model: '2B', file: 'ragEn2B' },
+  { lang: 'zh', model: '2B', file: 'ragZh2B' },
+]
+const RAG_ARMS = [
+  ['nobj', '2 spaces at every level (reference)'],
+  ['nobj_indtab', 'one tab at every level (uniform)'],
+  ['nobj_rup', 'a child one space deeper than its siblings'],
+  ['nobj_rdown', 'a child shallower than its parent'],
+  ['nobj_raggedmix', 'siblings alternate two spaces and a tab'],
+] as const
+const RAG_TOKENS: Record<string, string> = {
+  '1B': 'bench/model-read/out/tokens-ragged-1b.json',
+  '2B': 'bench/model-read/out/tokens-ragged-2b.json',
+}
+const COPY_LAYOUTS: Array<[string, string]> = [
+  ['flat', 'no margin anywhere (control)'],
+  ['ind2', 'two spaces per level (canonical)'],
+  ['ind3', 'three spaces per level'],
+  ['rup', 'a child one space deeper than its siblings'],
+  ['rdown', 'a child shallower than its parent'],
+  ['tab', 'one tab per level'],
+  ['mix', 'siblings alternate two spaces and a tab'],
+]
+
+function indentFidelityTable(): TableOut | null {
+  const readFiles = RAG_FILES.map((f) => RUN[f.file])
+  const copyFiles = [RUN.copy1B, RUN.copy2B]
+  if ([...readFiles, ...copyFiles].some((f) => !existsSync(f))) return null
+  const blocks: string[] = []
+
+  // block 1: does a MODEL notice? question-level accuracy, same payload shape as every other
+  // read-side table, paired against the 2-space arm collected in the same pass
+  const ragTok = (model: string) => {
+    const f = RAG_TOKENS[model]
+    if (!f || !existsSync(f)) return []
+    return (
+      JSON.parse(readFileSync(f, 'utf8')) as { rows: Array<{ lang: string; fmt: string; tokens: number }> }
+    ).rows
+  }
+  const meanTok = (model: string, lang: string, fmt: string) => {
+    const cs = ragTok(model).filter((c) => c.lang === lang && c.fmt === fmt)
+    return cs.length ? cs.reduce((a, c) => a + c.tokens, 0) / cs.length : null
+  }
+  for (const { lang, model, file } of RAG_FILES) {
+    const rows = readRows<Record<string, any>>([RUN[file]]) as any[]
+    const conds = conditions(rows, 'protocol', 'cs', 'nobj')
+    const all = conds.flatMap((c) => c.cells)
+    const cellOf = (fmt: string) => all.find((x) => x.format === fmt)
+    const t0 = meanTok(model, lang, 'nobj')
+    blocks.push(
+      [
+        `### reads it: ${model}, lang=${lang}, questions answered correctly (%)`,
+        mdTable(
+          [
+            'margin agreement',
+            'acc%',
+            'noans%',
+            'n',
+            'Δ vs 2-space (pp)',
+            'paired McNemar vs 2-space',
+            'mean tokens',
+            'Δ tokens',
+          ],
+          RAG_ARMS.map(([fmt, label]) => {
+            const c = cellOf(fmt)
+            if (!c) return [label, '-', '-', '0', '-', 'not in this pass', '-', '-']
+            const ref = cellOf('nobj')!
+            const v = c.vsRef
+            const tk = meanTok(model, lang, fmt)
+            return [
+              label,
+              f1(c.acc),
+              f1(c.noans),
+              String(c.n),
+              fmt === 'nobj' ? '-' : `${c.acc - ref.acc >= 0 ? '+' : ''}${(c.acc - ref.acc).toFixed(1)}`,
+              !v ? '(reference)' : (v.note ?? `z=${f2(v.z)}`),
+              tk === null ? '-' : f1(tk),
+              tk === null || t0 === null
+                ? '-'
+                : `${tk - t0 >= 0 ? '+' : ''}${(100 * (tk - t0)) / t0 >= 0 ? '' : '-'}${Math.abs((100 * (tk - t0)) / t0).toFixed(1)}%`,
+            ]
+          })
+        ),
+      ].join('\n')
+    )
+  }
+
+  // block 2: does a MODEL keep it? a copy task: the same content in seven margin layouts, the
+  // instruction asks for an exact copy, and the reader then says how much of the document survives
+  for (const [file, tier] of [
+    [RUN.copy1B, '1B'],
+    [RUN.copy2B, '2B'],
+  ] as Array<[string, string]>) {
+    const rows = readRows<Record<string, any>>([file]) as any[]
+    blocks.push(
+      [
+        `### copies it: ${tier} re-emits a ${9}-line block (4 documents per layout, greedy)`,
+        mdTable(
+          [
+            'input layout',
+            'byte-exact copies (of 4)',
+            'leaves recovered, all replies %',
+            'leaves recovered, byte-exact copies only %',
+            'replies with a tab margin',
+            'replies that flatten the margin',
+            'replies that invent ragged margins',
+          ],
+          COPY_LAYOUTS.map(([layout, label]) => {
+            const rs = rows.filter((r) => r.layout === layout)
+            if (!rs.length) return [label, '0', '-', '-', '-', '-', '-']
+            const hit = rs.reduce((a, r) => a + r.fieldsHit, 0)
+            const tot = rs.reduce((a, r) => a + r.fieldsTotal, 0)
+            const exact = rs.filter((r) => r.exact)
+            const eHit = exact.reduce((a, r) => a + r.fieldsHit, 0)
+            const eTot = exact.reduce((a, r) => a + r.fieldsTotal, 0)
+            return [
+              label,
+              String(exact.length),
+              tot ? f1((100 * hit) / tot) : '-',
+              eTot ? f1((100 * eHit) / eTot) : 'no copy was exact',
+              String(rs.filter((r) => r.tabsOut).length),
+              String(
+                rs.filter((r) => Math.max(0, ...(r.marginsIn ?? [])) > Math.max(0, ...(r.marginsOut ?? [])))
+                  .length
+              ),
+              String(rs.filter((r) => r.raggedOut).length),
+            ]
+          })
+        ),
+      ].join('\n')
+    )
+  }
+
+  // block 3: what the spec's two implementations actually return, taken from the committed
+  // conformance report (probes are recorded, not judged: ISSUES I-38)
+  if (existsSync(CONF_REPORT)) {
+    const rep = JSON.parse(readFileSync(CONF_REPORT, 'utf8')) as {
+      openDisagreements: Array<{
+        id: string
+        title: string
+        profile: string
+        impls: Array<{ impl: string; actual: string }>
+      }>
+    }
+    const probes = rep.openDisagreements.filter((o) => o.id.startsWith('ind-'))
+    if (probes.length)
+      blocks.push(
+        [
+          '### and what the reader returns: the same document in both implementations (conformance probes, not judged)',
+          mdTable(
+            ['case', 'the document', 'profile', 'nobj-ref returns', 'nobj-py returns'],
+            probes.map((o) => {
+              const ref = o.impls.find((i) => i.impl === 'nobj-ref')?.actual ?? '-'
+              const py = o.impls.find((i) => i.impl === 'nobj-py')?.actual ?? '-'
+              return [o.id, o.title, o.profile, ref, py]
+            })
+          ),
+        ].join('\n')
+      )
+  }
+
+  return {
+    name: 'indent-fidelity',
+    title:
+      'A margin the siblings disagree about: the model reads it, the model copies it, and the reader loses the field',
+    body: blocks.join('\n\n'),
+    sources: [
+      ...RAG_FILES.map((f) => ({ label: `read ${f.model} ${f.lang}`, file: RUN[f.file] })),
+      { label: 'copy probe 1B', file: RUN.copy1B },
+      { label: 'copy probe 2B', file: RUN.copy2B },
+      { label: 'conformance report', file: CONF_REPORT },
+    ],
+    notes: [
+      'the read-side arms hold keys, values, order, nesting and line punctuation fixed and change only the margin: `bench/model-read/serialization-arms.test.mts` asserts that stripping leading whitespace makes each ragged arm byte-identical to the 2-space baseline',
+      'the copy block is 9 lines of invented content (4 documents per layout, one greedy pass per model): the instruction asks for an exact copy, so anything that moves is the model handling the margin, not the model interpreting a task. Leaf recall counts the 6 declared leaves by normalised text; it is computed from the recorded bytes at generation time, not transcribed',
+      '"byte-exact copies" and "leaves recovered, byte-exact copies only" are separate columns ON PURPOSE: on the widening arm the 1B model copies every document byte-for-byte and the reference reader still returns half the leaves. A copy-fidelity number alone would hide which side loses the data',
+      'a code fence is stripped before comparison, so fence wrapping is never counted as a margin change; trailing spaces are stripped for the same reason',
+      '"flatten the margin" counts replies whose deepest margin is shallower than the block they were shown - the model deleting a nesting cue; "invent ragged margins" counts replies that use more than one distinct margin width where the block used one',
+      'the last block is read from the committed conformance report (`conformance/REPORT.json`, open disagreements). Those cases are probes: neither implementation is judged, the semantics are undecided and tracked as `conformance/ISSUES.md` I-38. The two implementations count whitespace differently (the reference counts characters, so a tab is one unit; the Python core strips spaces only, so a tab counts as zero), which is why the same document comes back as a dropped field in one and a top-level string in the other',
+      'no claim in this table is that one implementation is right: the finding is that a document which models read and copy without difficulty has no agreed meaning at the reading end',
+    ],
+  }
+}
+
 // ---------------------------------------------------------------- register (punctuation)
 
 const REG_FILES: Array<{ lang: 'en' | 'zh'; model: string; file: RunKey }> = [
@@ -1631,6 +1830,7 @@ export async function buildTables(): Promise<TableOut[]> {
     readerCeilingTable(),
     constrainedTable(),
     indentationTable(),
+    indentFidelityTable(),
     registerTable(),
     quotingTable(),
     conformanceTable(),

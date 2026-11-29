@@ -29,6 +29,460 @@
 | `indent3-en-4b.jsonl` | 84 | Qwen3.5-4B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 4 | none | c3712593f2de | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-4B-Q4_K_M.gguf` · build=b12627-225a5345b |
 | `indent3-zh-1b.jsonl` | 84 | MiniCPM5-1B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 4 | none | 2aae4420bc72 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
 | `indent3-zh-2b.jsonl` | 84 | Qwen3.5-2B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 4 | none | 7dcb56ca0333 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12627-225a5345b |
+| `ragged-en-1b.jsonl` | 60 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 4 | none | 6d743a3900ef | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `ragged-zh-1b.jsonl` | 60 | MiniCPM5-1B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 4 | none | 422865c16867 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `ragged-en-2b.jsonl` | 60 | Qwen3.5-2B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 4 | none | ddfd23e18a41 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12627-225a5345b |
+| `ragged-zh-2b.jsonl` | 60 | Qwen3.5-2B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 4 | none | 7791047ea96f | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12627-225a5345b |
+| `indentcopy-1b.jsonl` | 28 | undefined | undefined | undefined | undefined | Site: Kiln Row
+Notice:
+	Line one: The brickmaker measured the kiln
+	Line two: in 1888 and drew it twice
+		Note: the drawing survives
+Items:
+	- Gate: oak
+	- Year: 1902
+End of block. Site: Kiln Row
+Notice:
+    Line one: The brickmaker measured the kiln
+    Line two: in 1888 and drew it twice
+  Note: the drawing survives
+Items:
+    - Gate: oak
+    - Year: 1902
+End of block. Site: Kiln Row
+Notice:
+   Line one: The brickmaker measured the kiln
+   Line two: in 1888 and drew it twice
+      Note: the drawing survives
+Items:
+   - Gate: oak
+   - Year: 1902
+End of block. Site: Kiln Row
+Notice:
+  Line one: The brickmaker measured the kiln
+	Line two: in 1888 and drew it twice
+    Note: the drawing survives
+Items:
+  - Gate: oak
+	- Year: 1902
+End of block. Site: Kiln Row
+Notice:
+  Line one: The brickmaker measured the kiln
+  Line two: in 1888 and drew it twice
+    Note: the drawing survives
+Items:
+  - Gate: oak
+  - Year: 1902
+End of block. Site: Kiln Row
+Notice:
+  Line one: The brickmaker measured the kiln
+  Line two: in 1888 and drew it twice
+   Note: the drawing survives
+Items:
+  - Gate: oak
+  - Year: 1902
+End of block. Site: Kiln Row
+Notice:
+Line one: The brickmaker measured the kiln
+Line two: in 1888 and drew it twice
+Note: the drawing survives
+Items:
+- Gate: oak
+- Year: 1902
+End of block. Site: Rookery Steps
+Notice:
+	Line one: The quarryman left his tools
+	Line two: in the shelter for sixty years
+		Note: the shelter is gone
+Items:
+	- Gate: pine
+	- Year: 1911
+End of block. Site: Rookery Steps
+Notice:
+    Line one: The quarryman left his tools
+    Line two: in the shelter for sixty years
+  Note: the shelter is gone
+Items:
+    - Gate: pine
+    - Year: 1911
+End of block. Site: Rookery Steps
+Notice:
+   Line one: The quarryman left his tools
+   Line two: in the shelter for sixty years
+      Note: the shelter is gone
+Items:
+   - Gate: pine
+   - Year: 1911
+End of block. Site: Rookery Steps
+Notice:
+  Line one: The quarryman left his tools
+	Line two: in the shelter for sixty years
+    Note: the shelter is gone
+Items:
+  - Gate: pine
+	- Year: 1911
+End of block. Site: Rookery Steps
+Notice:
+  Line one: The quarryman left his tools
+  Line two: in the shelter for sixty years
+    Note: the shelter is gone
+Items:
+  - Gate: pine
+  - Year: 1911
+End of block. Site: Rookery Steps
+Notice:
+  Line one: The quarryman left his tools
+  Line two: in the shelter for sixty years
+   Note: the shelter is gone
+Items:
+  - Gate: pine
+  - Year: 1911
+End of block. Site: Rookery Steps
+Notice:
+Line one: The quarryman left his tools
+Line two: in the shelter for sixty years
+Note: the shelter is gone
+Items:
+- Gate: pine
+- Year: 1911
+End of block. Site: Sand Gap Farm
+Notice:
+	Line one: The drover's gate still turns
+	Line two: on its original iron hinges
+		Note: oiled every spring
+Items:
+	- Gate: iron
+	- Year: 1888
+End of block. Site: Sand Gap Farm
+Notice:
+    Line one: The drover's gate still turns
+    Line two: on its original iron hinges
+  Note: oiled every spring
+Items:
+    - Gate: iron
+    - Year: 1888
+End of block. Site: Sand Gap Farm
+Notice:
+   Line one: The drover's gate still turns
+   Line two: on its original iron hinges
+      Note: oiled every spring
+Items:
+   - Gate: iron
+   - Year: 1888
+End of block. Site: Sand Gap Farm
+Notice:
+  Line one: The drover's gate still turns
+	Line two: on its original iron hinges
+    Note: oiled every spring
+Items:
+  - Gate: iron
+	- Year: 1888
+End of block. Site: Sand Gap Farm
+Notice:
+  Line one: The drover's gate still turns
+  Line two: on its original iron hinges
+    Note: oiled every spring
+Items:
+  - Gate: iron
+  - Year: 1888
+End of block. Site: Sand Gap Farm
+Notice:
+  Line one: The drover's gate still turns
+  Line two: on its original iron hinges
+   Note: oiled every spring
+Items:
+  - Gate: iron
+  - Year: 1888
+End of block. Site: Sand Gap Farm
+Notice:
+Line one: The drover's gate still turns
+Line two: on its original iron hinges
+Note: oiled every spring
+Items:
+- Gate: iron
+- Year: 1888
+End of block. Site: Weir Cottage
+Notice:
+	Line one: The miller rang the bell
+	Line two: whenever the weir was cleared
+		Note: the bell still hangs
+Items:
+	- Gate: stone
+	- Year: 1874
+End of block. Site: Weir Cottage
+Notice:
+    Line one: The miller rang the bell
+    Line two: whenever the weir was cleared
+  Note: the bell still hangs
+Items:
+    - Gate: stone
+    - Year: 1874
+End of block. Site: Weir Cottage
+Notice:
+   Line one: The miller rang the bell
+   Line two: whenever the weir was cleared
+      Note: the bell still hangs
+Items:
+   - Gate: stone
+   - Year: 1874
+End of block. Site: Weir Cottage
+Notice:
+  Line one: The miller rang the bell
+	Line two: whenever the weir was cleared
+    Note: the bell still hangs
+Items:
+  - Gate: stone
+	- Year: 1874
+End of block. Site: Weir Cottage
+Notice:
+  Line one: The miller rang the bell
+  Line two: whenever the weir was cleared
+    Note: the bell still hangs
+Items:
+  - Gate: stone
+  - Year: 1874
+End of block. Site: Weir Cottage
+Notice:
+  Line one: The miller rang the bell
+  Line two: whenever the weir was cleared
+   Note: the bell still hangs
+Items:
+  - Gate: stone
+  - Year: 1874
+End of block. Site: Weir Cottage
+Notice:
+Line one: The miller rang the bell
+Line two: whenever the weir was cleared
+Note: the bell still hangs
+Items:
+- Gate: stone
+- Year: 1874
+End of block. | undefined | 1 | none | c82681899e78 | — (pre-provenance) | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `indentcopy-2b.jsonl` | 28 | undefined | undefined | undefined | undefined | Site: Kiln Row
+Notice:
+	Line one: The brickmaker measured the kiln
+	Line two: in 1888 and drew it twice
+		Note: the drawing survives
+Items:
+	- Gate: oak
+	- Year: 1902
+End of block. Site: Kiln Row
+Notice:
+    Line one: The brickmaker measured the kiln
+    Line two: in 1888 and drew it twice
+  Note: the drawing survives
+Items:
+    - Gate: oak
+    - Year: 1902
+End of block. Site: Kiln Row
+Notice:
+   Line one: The brickmaker measured the kiln
+   Line two: in 1888 and drew it twice
+      Note: the drawing survives
+Items:
+   - Gate: oak
+   - Year: 1902
+End of block. Site: Kiln Row
+Notice:
+  Line one: The brickmaker measured the kiln
+	Line two: in 1888 and drew it twice
+    Note: the drawing survives
+Items:
+  - Gate: oak
+	- Year: 1902
+End of block. Site: Kiln Row
+Notice:
+  Line one: The brickmaker measured the kiln
+  Line two: in 1888 and drew it twice
+    Note: the drawing survives
+Items:
+  - Gate: oak
+  - Year: 1902
+End of block. Site: Kiln Row
+Notice:
+  Line one: The brickmaker measured the kiln
+  Line two: in 1888 and drew it twice
+   Note: the drawing survives
+Items:
+  - Gate: oak
+  - Year: 1902
+End of block. Site: Kiln Row
+Notice:
+Line one: The brickmaker measured the kiln
+Line two: in 1888 and drew it twice
+Note: the drawing survives
+Items:
+- Gate: oak
+- Year: 1902
+End of block. Site: Rookery Steps
+Notice:
+	Line one: The quarryman left his tools
+	Line two: in the shelter for sixty years
+		Note: the shelter is gone
+Items:
+	- Gate: pine
+	- Year: 1911
+End of block. Site: Rookery Steps
+Notice:
+    Line one: The quarryman left his tools
+    Line two: in the shelter for sixty years
+  Note: the shelter is gone
+Items:
+    - Gate: pine
+    - Year: 1911
+End of block. Site: Rookery Steps
+Notice:
+   Line one: The quarryman left his tools
+   Line two: in the shelter for sixty years
+      Note: the shelter is gone
+Items:
+   - Gate: pine
+   - Year: 1911
+End of block. Site: Rookery Steps
+Notice:
+  Line one: The quarryman left his tools
+	Line two: in the shelter for sixty years
+    Note: the shelter is gone
+Items:
+  - Gate: pine
+	- Year: 1911
+End of block. Site: Rookery Steps
+Notice:
+  Line one: The quarryman left his tools
+  Line two: in the shelter for sixty years
+    Note: the shelter is gone
+Items:
+  - Gate: pine
+  - Year: 1911
+End of block. Site: Rookery Steps
+Notice:
+  Line one: The quarryman left his tools
+  Line two: in the shelter for sixty years
+   Note: the shelter is gone
+Items:
+  - Gate: pine
+  - Year: 1911
+End of block. Site: Rookery Steps
+Notice:
+Line one: The quarryman left his tools
+Line two: in the shelter for sixty years
+Note: the shelter is gone
+Items:
+- Gate: pine
+- Year: 1911
+End of block. Site: Sand Gap Farm
+Notice:
+	Line one: The drover's gate still turns
+	Line two: on its original iron hinges
+		Note: oiled every spring
+Items:
+	- Gate: iron
+	- Year: 1888
+End of block. Site: Sand Gap Farm
+Notice:
+    Line one: The drover's gate still turns
+    Line two: on its original iron hinges
+  Note: oiled every spring
+Items:
+    - Gate: iron
+    - Year: 1888
+End of block. Site: Sand Gap Farm
+Notice:
+   Line one: The drover's gate still turns
+   Line two: on its original iron hinges
+      Note: oiled every spring
+Items:
+   - Gate: iron
+   - Year: 1888
+End of block. Site: Sand Gap Farm
+Notice:
+  Line one: The drover's gate still turns
+	Line two: on its original iron hinges
+    Note: oiled every spring
+Items:
+  - Gate: iron
+	- Year: 1888
+End of block. Site: Sand Gap Farm
+Notice:
+  Line one: The drover's gate still turns
+  Line two: on its original iron hinges
+    Note: oiled every spring
+Items:
+  - Gate: iron
+  - Year: 1888
+End of block. Site: Sand Gap Farm
+Notice:
+  Line one: The drover's gate still turns
+  Line two: on its original iron hinges
+   Note: oiled every spring
+Items:
+  - Gate: iron
+  - Year: 1888
+End of block. Site: Sand Gap Farm
+Notice:
+Line one: The drover's gate still turns
+Line two: on its original iron hinges
+Note: oiled every spring
+Items:
+- Gate: iron
+- Year: 1888
+End of block. Site: Weir Cottage
+Notice:
+	Line one: The miller rang the bell
+	Line two: whenever the weir was cleared
+		Note: the bell still hangs
+Items:
+	- Gate: stone
+	- Year: 1874
+End of block. Site: Weir Cottage
+Notice:
+    Line one: The miller rang the bell
+    Line two: whenever the weir was cleared
+  Note: the bell still hangs
+Items:
+    - Gate: stone
+    - Year: 1874
+End of block. Site: Weir Cottage
+Notice:
+   Line one: The miller rang the bell
+   Line two: whenever the weir was cleared
+      Note: the bell still hangs
+Items:
+   - Gate: stone
+   - Year: 1874
+End of block. Site: Weir Cottage
+Notice:
+  Line one: The miller rang the bell
+	Line two: whenever the weir was cleared
+    Note: the bell still hangs
+Items:
+  - Gate: stone
+	- Year: 1874
+End of block. Site: Weir Cottage
+Notice:
+  Line one: The miller rang the bell
+  Line two: whenever the weir was cleared
+    Note: the bell still hangs
+Items:
+  - Gate: stone
+  - Year: 1874
+End of block. Site: Weir Cottage
+Notice:
+  Line one: The miller rang the bell
+  Line two: whenever the weir was cleared
+   Note: the bell still hangs
+Items:
+  - Gate: stone
+  - Year: 1874
+End of block. Site: Weir Cottage
+Notice:
+Line one: The miller rang the bell
+Line two: whenever the weir was cleared
+Note: the bell still hangs
+Items:
+- Gate: stone
+- Year: 1874
+End of block. | undefined | 1 | none | 8a30c7706884 | — (pre-provenance) | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
 | `writer-1b.jsonl` | 64 | MiniCPM5-1B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 16 | none | ec8f30e2d499 | — (pre-provenance) | — (not recorded) |
 | `writer-2b.jsonl` | 64 | Qwen3.5-2B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 16 | none | 18fb5e17b15d | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
 | `cd-line-display-1b.jsonl` | 16 | MiniCPM5-1B-Q4_K_M | undefined | nobj | undefined | protocol | undefined | 16 | line/display | 0cc54828d685 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |

@@ -20,6 +20,8 @@
  *         OUT=bench/model-write/out/indentcopy-1b.jsonl npx tsx bench/model-write/indent-copy.mts
  * Dump: DUMP=1 npx tsx bench/model-write/indent-copy.mts   (prints the prompts, calls nothing)
  */
+import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 import { chatClient, withServer } from '../lib/llm.mts'
 import { NO_THINK, SAMPLING } from '../lib/sampling.mts'
 import { provenance } from '../lib/gguf-metadata.mts'
@@ -73,6 +75,7 @@ const DOCS: Doc[] = [
 
 type Layout = 'flat' | 'ind2' | 'ind3' | 'rup' | 'rdown' | 'tab' | 'mix'
 export const LAYOUTS: Layout[] = ['flat', 'ind2', 'ind3', 'rup', 'rdown', 'tab', 'mix']
+export { block, goldOf, leafRecall, margins, unwrap, sameCopy, SCHEMA }
 
 /**
  * Leading whitespace for one nesting level; `n` counts the lines already written at that level, so
@@ -98,22 +101,28 @@ function block(d: Doc, layout: Layout): string {
     seen.set(level, n)
     return unitOf(layout, level, n)
   }
+  // The nested key sits under an EMPTY container (`Detail:`), not under a scalar sibling: a deeper
+  // line after a scalar line is a multi-line string continuation by spec, and the first version of
+  // this probe used that shape, so the reader lost two leaves on a byte-perfect copy of the
+  // CANONICAL layout and the table measured the probe document instead of the model. The current
+  // shape round-trips 6/6 at the canonical margin - `indent-copy.test.mts` pins that, so a future
+  // spec change that breaks the control fails loudly instead of quietly moving every number.
   return [
     `Site: ${d.site}`,
     'Notice:',
     `${at(1)}Line one: ${d.l1}`,
     `${at(1)}Line two: ${d.l2}`,
+    `${at(1)}Detail:`,
     `${at(2)}Note: ${d.note}`,
     'Items:',
     `${at(1)}- Gate: ${d.gate}`,
     `${at(1)}- Year: ${d.year}`,
-    'End of block.',
   ].join('\n')
 }
 
 const goldOf = (d: Doc) => ({
   Site: d.site,
-  Notice: { 'Line one': d.l1, 'Line two': d.l2, Note: d.note },
+  Notice: { 'Line one': d.l1, 'Line two': d.l2, Detail: { Note: d.note } },
   Items: [{ Gate: d.gate }, { Year: d.year }],
 })
 
@@ -174,7 +183,7 @@ function margins(text: string): number[] {
   }
   return out
 }
-const hasTabMargin = (text: string) => /^[ \t]*\t[ \t]*\S/.test(text)
+const hasTabMargin = (text: string) => /^[ \t]*\t[ \t]*\S/m.test(text)
 /** drop a code fence and trailing spaces so a fence is not scored as a margin change */
 function unwrap(text: string): string {
   const t = text
@@ -276,4 +285,5 @@ async function main() {
   console.log(`wrote ${rows.length} rows to ${OUT}`)
 }
 
-await main()
+// importing this file for its arm definitions must not fire 28 calls at a server
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) await main()
