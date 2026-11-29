@@ -1,38 +1,38 @@
 {
   "suite": "nobj-conformance/0.1.0",
-  "fingerprint": "df975949bb92ae9367ab27e1682862cc465d84ade61274b70c2b5b64cf307fc7",
-  "cases": 155,
-  "gradedCases": 154,
-  "probeCases": 1,
+  "fingerprint": "1f909d8ebdf35e1da0753124b647d12bdf1f4c4eb669644700f500ddf56be555",
+  "cases": 161,
+  "gradedCases": 155,
+  "probeCases": 6,
   "perImpl": [
     {
       "impl": "nobj-ref",
       "role": "reference",
-      "pass": 154,
+      "pass": 155,
       "fail": 0,
-      "ungraded": 1,
+      "ungraded": 6,
       "skipped": 0,
-      "entries": 155
+      "entries": 161
     },
     {
       "impl": "nobj-py",
       "role": "core",
-      "pass": 78,
+      "pass": 79,
       "fail": 0,
-      "ungraded": 1,
+      "ungraded": 6,
       "skipped": 76,
-      "entries": 155
+      "entries": 161
     }
   ],
   "engineering": {
     "impl": "nobj-ref",
     "role": "reference",
-    "pass": 154,
+    "pass": 155,
     "fail": 0,
-    "ungraded": 1,
+    "ungraded": 6,
     "skipped": 0,
-    "entries": 155,
-    "graded": 154,
+    "entries": 161,
+    "graded": 155,
     "profiles": [
       "core-0.1",
       "full"
@@ -42,12 +42,12 @@
     {
       "impl": "nobj-py",
       "role": "core",
-      "pass": 78,
+      "pass": 79,
       "fail": 0,
-      "ungraded": 1,
+      "ungraded": 6,
       "skipped": 76,
-      "entries": 155,
-      "graded": 78,
+      "entries": 161,
+      "graded": 79,
       "skippedReasons": {
         "requires profile 'full'": 75,
         "render examples are not covered by this implementation": 1
@@ -59,7 +59,7 @@
       "nobj-ref",
       "nobj-py"
     ],
-    "cases": 78,
+    "cases": 79,
     "divergences": []
   },
   "singleEvidence": {
@@ -224,6 +224,74 @@
   "divergences": [],
   "openDisagreements": [
     {
+      "id": "ind-mix-005",
+      "profile": "core-0.1",
+      "title": "siblings where one is indented with a tab and the other with two spaces (probe, not judged)",
+      "kind": "open-probe",
+      "expected": "DIVERGENCE_PROBE",
+      "impls": [
+        {
+          "impl": "nobj-ref",
+          "actual": "{\"Outer\":{\"A\":1}}"
+        },
+        {
+          "impl": "nobj-py",
+          "actual": "{\"Outer\":{\"A\":1},\"B\":\"2\"}"
+        }
+      ]
+    },
+    {
+      "id": "ind-ragged-down-003",
+      "profile": "core-0.1",
+      "title": "a sibling shallower than the previous one: does it close the block? (probe, not judged)",
+      "kind": "open-probe",
+      "expected": "DIVERGENCE_PROBE",
+      "impls": [
+        {
+          "impl": "nobj-ref",
+          "actual": "{\"Outer\":{\"A\":1}}"
+        },
+        {
+          "impl": "nobj-py",
+          "actual": "{\"Outer\":{\"A\":1,\"B\":2}}"
+        }
+      ]
+    },
+    {
+      "id": "ind-ragged-up-002",
+      "profile": "core-0.1",
+      "title": "a sibling one space deeper: sibling, or child of the previous key? (probe, not judged)",
+      "kind": "open-probe",
+      "expected": "DIVERGENCE_PROBE",
+      "impls": [
+        {
+          "impl": "nobj-ref",
+          "actual": "{\"Outer\":{\"A\":1}}"
+        },
+        {
+          "impl": "nobj-py",
+          "actual": "{\"Outer\":{\"A\":1,\"B\":2}}"
+        }
+      ]
+    },
+    {
+      "id": "ind-tab-004",
+      "profile": "core-0.1",
+      "title": "does one tab count as one indent unit? (probe, not judged)",
+      "kind": "open-probe",
+      "expected": "DIVERGENCE_PROBE",
+      "impls": [
+        {
+          "impl": "nobj-ref",
+          "actual": "{\"Outer\":{\"A\":1,\"B\":2}}"
+        },
+        {
+          "impl": "nobj-py",
+          "actual": "{\"A\":\"1\",\"B\":\"2\"}"
+        }
+      ]
+    },
+    {
       "id": "kn-casefold-probe-021",
       "profile": "core-0.1",
       "title": "is a DECLARED key matched case-insensitively on core-0.1? (probe, not judged)",
@@ -243,13 +311,13 @@
   ],
   "citable": [],
   "stamps": {
-    "corpus": "df975949bb92ae9367ab27e1682862cc465d84ade61274b70c2b5b64cf307fc7",
+    "corpus": "1f909d8ebdf35e1da0753124b647d12bdf1f4c4eb669644700f500ddf56be555",
     "src": "23c5a3bec747122d7f31b9092992b84a62ca384ae487d40c28a3d606d097b3ca",
-    "commit": "6fd0c4a",
+    "commit": "f2084f9",
     "dirtyPaths": [],
     "generator": {
-      "commit": "6702d1a",
-      "sha": "16dd270cdbfc780d70537d5c40dba04ab933e6edff9b06268a77785a9017ef0d",
+      "commit": "c98c071",
+      "sha": "2709f23792a30a0a915d9a0d0b74dfb09804897669c8e0b24e5f9b3db7d6638b",
       "dirtyPaths": []
     }
   }
