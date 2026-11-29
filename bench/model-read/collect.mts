@@ -22,7 +22,7 @@ import { slope, wilson } from '../lib/stats.mts'
 import { printTable } from '../lib/table.mts'
 import { describeExisting, writeRows } from '../lib/jsonl.mts'
 import { codeProvenance, collectGate, serialisable, type SerialisableProvenance } from '../../conformance/provenance.ts'
-import { chatClient } from '../lib/llm.mts'
+import { chatClient, withServer } from '../lib/llm.mts'
 import { NO_THINK, SAMPLING, samplingFor, type SamplingBlock } from '../lib/sampling.mts'
 import { flag, hasFlag, knownFlags, listFlag, numFlag } from '../lib/cli.mts'
 
@@ -138,6 +138,8 @@ const cellKey = (block: SamplingBlock, depth: number) => `${block}|${depth}`
 
 async function runGrid(cfg: Cfg, model: string, rows: Row[], client: ReturnType<typeof chatClient>) {
   const prov = cfg.gguf ? provenance(cfg.gguf) : null
+  // every row carries the serving configuration it was produced under (context size moves results)
+  const server = await client.serverProps()
   const cells: Cells = {}
   let n = 0
   for (const depth of cfg.depths) {
@@ -191,7 +193,7 @@ async function runGrid(cfg: Cfg, model: string, rows: Row[], client: ReturnType<
               block,
               rep,
               sampling: SAMPLING[block],
-              prov,
+              prov: withServer(prov, server),
               code: CODE ?? undefined,
               item: i,
               depth,

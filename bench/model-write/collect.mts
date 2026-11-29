@@ -13,7 +13,7 @@
  */
 import { ARM_LABEL, buildTasks, promptFor, WRITER_ARMS, type WriterArm } from './writer-tasks.mts'
 import { NO_THINK, SAMPLING, samplingFor, type SamplingBlock } from '../lib/sampling.mts'
-import { chatClient, type ChatBody } from '../lib/llm.mts'
+import { chatClient, withServer, type ChatBody } from '../lib/llm.mts'
 import { describeExisting, writeRows } from '../lib/jsonl.mts'
 import { provenance } from '../lib/gguf-metadata.mts'
 import { codeProvenance, collectGate, serialisable, type SerialisableProvenance } from '../../conformance/provenance.ts'
@@ -74,6 +74,7 @@ async function main() {
   const byCorpus: Record<string, typeof tasks> = { plain: tasks, hazard: buildTasks(cfg.tasks, 'hazard') }
   const client = chatClient(cfg.baseUrl)
   const prov = cfg.gguf ? provenance(cfg.gguf) : null
+  const server = await client.serverProps()
 
   if (cfg.smoke) {
     for (const arm of cfg.arms) console.log(`\n--- prompt (${arm}, ${ARM_LABEL[arm]}) ---\n${promptFor(tasks[0], arm)}`)
@@ -108,7 +109,7 @@ async function main() {
               // Truncation has to be visible in the data: 64 rows with content="" and no error were
               // the symptom of not recording finish_reason.
               finish: r.finish ?? null, truncated: r.finish === 'length', reasoning_chars: r.reasoningChars ?? 0,
-              thinking: cfg.thinking, prov, code: CODE,
+              thinking: cfg.thinking, prov: withServer(prov, server), code: CODE,
               chars: r.text.length, ms: Date.now() - s,
             })
             n++

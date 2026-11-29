@@ -537,6 +537,19 @@ function tokenTable(): TableOut | null {
 }
 
 /** T11 — what each recorded run is, so no number in the paper is anonymous. */
+/** what the collector knew about the process that served the model, or nothing at all */
+function serving(rs: Array<Record<string, any>>): string {
+  const s = rs.map(r => r?.prov?.server).find(Boolean) as Record<string, any> | undefined
+  if (!s) return '— (not recorded)'
+  const bits = [
+    `n_ctx=${s.n_ctx ?? '?'}`,
+    s.model_alias ? `alias=\`${s.model_alias}\`` : '',
+    s.build ? `build=${s.build}` : '',
+    Array.isArray(s.missing) && s.missing.length ? `unreadable: ${s.missing.join(', ')}` : '',
+  ].filter(Boolean)
+  return bits.join(' · ')
+}
+
 function runManifestTable(): TableOut {
   const files = Object.keys(RUN).map(k => [k, RUN[k as RunKey]] as const)
   const rows = files.map(([, f]) => {
@@ -554,17 +567,19 @@ function runManifestTable(): TableOut {
       `${uniq('item').split(' ').length}`,
       sha(f),
       rs[0] && 'code' in rs[0] ? 'stored' : '— (pre-provenance)',
+      serving(rs),
     ]
   })
   return {
     name: 'runs',
     title: 'Recorded runs cited by the manuscript',
     body: mdTable(
-      ['file', 'rows', 'model', 'lang', 'arm', 'qstyle', 'decode blocks', 'depths', 'payloads', 'sha12', 'capture stamp'],
+      ['file', 'rows', 'model', 'lang', 'arm', 'qstyle', 'decode blocks', 'depths', 'payloads', 'sha12', 'capture stamp', 'serving config'],
       rows,
     ),
     sources: [],
     notes: [
+      '`serving config` = what the collector read off the serving process (`GET /props`): context size, model alias, build. Context size alone can move an accuracy number, so a run whose server is unknown is marked, not assumed. Runs recorded before that stamp existed show `— (not recorded)`, which is the honest reading of a file name like `fixed-en-cpu`.',
       '`capture stamp` = whether the JSONL rows carry the `code` provenance object (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint). Rows recorded before that rule was introduced carry only the file sha plus the protocol document, and the manuscript says so rather than calling them reproducible.',
     ],
   }

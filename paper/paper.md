@@ -240,9 +240,13 @@ under sampling. A format study that reports only greedy misses that difference e
 ### 5.2 Key naming is the largest read-side treatment, and it is not about length
 
 Table `keyname-1b` (1B) and Table `keyname-2b` (2B). With layout, facts, depth and questions fixed and
-only the labels changed, the spread across naming arms at 1B exceeds the spread across _formats_
-(Table `formats-by-scale`), and a substantial part of it survives scaling while most of the format
-spread does not.
+only the labels changed, the spread across naming arms at 1B is larger than the spread across
+_serialization formats_ (Table `formats-by-scale`). That last comparison crosses two passes, and the
+1B rows in them come from different checkpoint builds (Appendix A): for runs collected before
+provenance stamping, the inference configuration behind a number is recoverable only from the run's
+file name. So it is a magnitude statement, not a paired result. The comparison that _is_ paired is the
+one down the tiers within each pass's own arms: a substantial part of the key-naming spread survives
+scaling, while most of the format spread does not.
 
 The decomposition that the arms support:
 
@@ -349,7 +353,13 @@ per-checkpoint provenance are mandatory in this artifact rather than optional ri
   measured is published. Any single-version write-side number quoted without its version is not
   evidence.
 - **Cross-run columns.** The wording table compares columns collected in separate passes of the same
-  design; pairing is done question-by-question, but this is not one factorial run.
+  design; pairing is done question-by-question across runs, and so is the 1B rare-word extension.
+  Neither those columns nor the key-name-versus-format magnitudes come from one factorial run. The
+  pre-provenance runs in Appendix A also do not carry the server configuration in their rows (the
+  manifest prints what each run recorded): the 1B format grid and the 1B key-name pass differ in
+  checkpoint build and, by file name, in inference backend, so comparisons _between_ those tables are
+  indicative only. The collector now stamps the serving process it talked to, so the gap cannot recur
+  silently; it does not close retroactively.
 - **Specification is still open in two places** that touch ladder rungs (§2), and one of the ladder
   rungs measures a rule we deliberately did not adopt. Criteria coverage across implementations is
   partial (Table `criteria`), so "independently implemented" applies to the minimal profile, not to
@@ -896,27 +906,28 @@ Note: The hazard arm uses anchors/aliases, `<<` merge keys, block scalars, `!!st
 
 ## Recorded runs cited by the manuscript
 
-| file | rows | model | lang | arm | qstyle | decode blocks | depths | payloads | sha12 | capture stamp |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `keys6-en-vk.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | c5f9ec2384cd | — (pre-provenance) |
-| `keys7-2b-en.jsonl` | 168 | Qwen3.5-2B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | 746da8fb0160 | — (pre-provenance) |
-| `rare-en-vk.jsonl` | 24 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | 4fbd6bc5237e | — (pre-provenance) |
-| `keys6-zh-1b.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | b38a7c6dde6a | — (pre-provenance) |
-| `keys3-zh-2b.jsonl` | 72 | Qwen3.5-2B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | 14dfb886ea9c | — (pre-provenance) |
-| `keys3-en-vk-instr.jsonl` | 72 | MiniCPM5-1B-Q4_K_M | en | cs | instr | protocol | 1 4 7 | 8 | 7f5b693f8630 | — (pre-provenance) |
-| `keys3-en-vk-fieldref.jsonl` | 72 | MiniCPM5-1B-Q4_K_M | en | cs | fieldref | protocol | 1 4 7 | 8 | 64c5a2f7c4ec | — (pre-provenance) |
-| `fixed-en-cpu.jsonl` | 252 | MiniCPM5-1B-fixed | en | cs | undefined | protocol replicate | 1 4 7 | 4 | 06cb8dbb6c90 | — (pre-provenance) |
-| `1b-cs-en-vk.jsonl` | 252 | MiniCPM5-1B | en | cs | undefined | protocol replicate | 1 4 7 | 4 | f452301379e6 | — (pre-provenance) |
-| `scale-2b-en.jsonl` | 144 | Qwen3.5-2B-Q4_K_M | en | cs | undefined | protocol replicate | 1 4 7 | 3 | 53750c52164c | — (pre-provenance) |
-| `scale-4b-en.jsonl` | 144 | Qwen3.5-4B-Q4_K_M | en | cs | undefined | protocol replicate | 1 4 7 | 3 | 6587298d8e90 | — (pre-provenance) |
-| `fixed-zh-cpu.jsonl` | 36 | MiniCPM5-1B-fixed | zh | cs | undefined | protocol | 1 4 7 | 3 | 11f3dfaf42e0 | — (pre-provenance) |
-| `1b-cs-leak.jsonl` | 8 | MiniCPM5-1B | en | leak | undefined | protocol | 4 | 2 | 0f5ad950c6fe | — (pre-provenance) |
-| `leak-2b.jsonl` | 6 | Qwen3.5-2B-Q4_K_M | en | leak | undefined | protocol | 4 | 2 | 1959b71a5369 | — (pre-provenance) |
-| `writer-1b.jsonl` | 64 | MiniCPM5-1B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 1 | ec8f30e2d499 | — (pre-provenance) |
+| file | rows | model | lang | arm | qstyle | decode blocks | depths | payloads | sha12 | capture stamp | serving config |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `keys6-en-vk.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | c5f9ec2384cd | — (pre-provenance) | — (not recorded) |
+| `keys7-2b-en.jsonl` | 168 | Qwen3.5-2B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | 746da8fb0160 | — (pre-provenance) | — (not recorded) |
+| `rare-en-vk.jsonl` | 24 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | 4fbd6bc5237e | — (pre-provenance) | — (not recorded) |
+| `keys6-zh-1b.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | b38a7c6dde6a | — (pre-provenance) | — (not recorded) |
+| `keys3-zh-2b.jsonl` | 72 | Qwen3.5-2B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | 14dfb886ea9c | — (pre-provenance) | — (not recorded) |
+| `keys3-en-vk-instr.jsonl` | 72 | MiniCPM5-1B-Q4_K_M | en | cs | instr | protocol | 1 4 7 | 8 | 7f5b693f8630 | — (pre-provenance) | — (not recorded) |
+| `keys3-en-vk-fieldref.jsonl` | 72 | MiniCPM5-1B-Q4_K_M | en | cs | fieldref | protocol | 1 4 7 | 8 | 64c5a2f7c4ec | — (pre-provenance) | — (not recorded) |
+| `fixed-en-cpu.jsonl` | 252 | MiniCPM5-1B-fixed | en | cs | undefined | protocol replicate | 1 4 7 | 4 | 06cb8dbb6c90 | — (pre-provenance) | — (not recorded) |
+| `1b-cs-en-vk.jsonl` | 252 | MiniCPM5-1B | en | cs | undefined | protocol replicate | 1 4 7 | 4 | f452301379e6 | — (pre-provenance) | — (not recorded) |
+| `scale-2b-en.jsonl` | 144 | Qwen3.5-2B-Q4_K_M | en | cs | undefined | protocol replicate | 1 4 7 | 3 | 53750c52164c | — (pre-provenance) | — (not recorded) |
+| `scale-4b-en.jsonl` | 144 | Qwen3.5-4B-Q4_K_M | en | cs | undefined | protocol replicate | 1 4 7 | 3 | 6587298d8e90 | — (pre-provenance) | — (not recorded) |
+| `fixed-zh-cpu.jsonl` | 36 | MiniCPM5-1B-fixed | zh | cs | undefined | protocol | 1 4 7 | 3 | 11f3dfaf42e0 | — (pre-provenance) | — (not recorded) |
+| `1b-cs-leak.jsonl` | 8 | MiniCPM5-1B | en | leak | undefined | protocol | 4 | 2 | 0f5ad950c6fe | — (pre-provenance) | — (not recorded) |
+| `leak-2b.jsonl` | 6 | Qwen3.5-2B-Q4_K_M | en | leak | undefined | protocol | 4 | 2 | 1959b71a5369 | — (pre-provenance) | — (not recorded) |
+| `writer-1b.jsonl` | 64 | MiniCPM5-1B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 1 | ec8f30e2d499 | — (pre-provenance) | — (not recorded) |
 
 <!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
 
 Sources: (no recorded run behind this table)
+Note: `serving config` = what the collector read off the serving process (`GET /props`): context size, model alias, build. Context size alone can move an accuracy number, so a run whose server is unknown is marked, not assumed. Runs recorded before that stamp existed show `— (not recorded)`, which is the honest reading of a file name like `fixed-en-cpu`.
 Note: `capture stamp` = whether the JSONL rows carry the `code` provenance object (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint). Rows recorded before that rule was introduced carry only the file sha plus the protocol document, and the manuscript says so rather than calling them reproducible.
 
 <!-- END TABLE runs -->
