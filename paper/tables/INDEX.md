@@ -4,8 +4,8 @@ Every table below is produced by `npx tsx paper/gen-tables.mts`. `paper/paper.md
 between markers; `paper/paper.test.ts` fails if a table drifted from its sources or if the
 manuscript contains a number that only appears in hand-written prose.
 
-- generated from nobj HEAD `f788f4b` (clean)
-- source fingerprint `23c5a3bec747` · scorer fingerprint `4a9281411ab6`
+- generated from nobj HEAD `2a62198` (clean)
+- source fingerprint `23c5a3bec747` · scorer fingerprint `f50a8e88c9c4`
 - criteria `6702d1a` generator fingerprint `16dd270cdbfc` · corpus `df975949bb92`
 
 | table | paper id | source of numbers |
