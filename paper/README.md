@@ -65,6 +65,9 @@
   当天再补：定界标点 + 退化输出通道（复用 `bench/model-write/out/quote-1b-v7.jsonl`、`bench/model-write/out/quote-2b-v7.jsonl` 等 6 个文件，新增判定器
   `bench/lib/degeneration.mts`，表 `quoting`）：同一句话换定界，1B 从 98.5 掉到 0.0，2B 全 ≥96.8；
   1B 出现 6-gram 复读（最多 88 次）→ 一次丢全部字段，2B 0 次。这条把"改个标点就好了"变成可测通道。
+  当天再补：**缩进臂已跑**（`bench/model-read/out/indent3-en-1b.jsonl`、`indent3-en-2b.jsonl`、`indent3-en-4b.jsonl`、`indent3-zh-1b.jsonl`、`indent3-zh-2b.jsonl`，表 `indentation`，臂不变量由
+  `bench/model-read/serialization-arms.test.mts` 钉住）：宽度（1/2/4 空格/tab）在所有档位免费（≤2.8 pp），
+  **贴左**在中文 1B 值 −10.6 pp（p<0.01）且更省 token；YAML 在 1B 的 −5.6 pp 与边距宽度无关（2 空格与 4 空格同为 83.3）。
   当天再补：**4B register 轮已跑**（`bench/model-read/out/register-en-4b.jsonl`、`bench/model-read/out/register-zh-4b.jsonl`）——
   4B 英文 100.0 到顶、中文 90.0 未到顶而冒号差 **0.0 pp**，即标点敏感度在还有错可动时就退出，比命名效应退得早。
   当天再补：**许可与署名已定**——正文标题下加了作者行（Riceball LEE / Independent Researcher）与许可声明，

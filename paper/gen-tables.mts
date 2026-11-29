@@ -61,6 +61,11 @@ const RUN = {
   regZh2B: 'bench/model-read/out/register-zh-2b.jsonl',
   regEn4B: 'bench/model-read/out/register-en-4b.jsonl',
   regZh4B: 'bench/model-read/out/register-zh-4b.jsonl',
+  indEn1B: 'bench/model-read/out/indent3-en-1b.jsonl',
+  indEn2B: 'bench/model-read/out/indent3-en-2b.jsonl',
+  indEn4B: 'bench/model-read/out/indent3-en-4b.jsonl',
+  indZh1B: 'bench/model-read/out/indent3-zh-1b.jsonl',
+  indZh2B: 'bench/model-read/out/indent3-zh-2b.jsonl',
   writer1B: 'bench/model-write/out/writer-1b.jsonl',
   writer2B: 'bench/model-write/out/writer-2b.jsonl',
 } as const
@@ -1165,6 +1170,126 @@ function quotingTable(): TableOut | null {
   }
 }
 
+// ---------------------------------------------------------------- indentation
+
+const IND_FILES: Array<{ lang: 'en' | 'zh'; model: string; file: RunKey }> = [
+  { lang: 'en', model: '1B', file: 'indEn1B' },
+  { lang: 'en', model: '2B', file: 'indEn2B' },
+  { lang: 'en', model: '4B', file: 'indEn4B' },
+  { lang: 'zh', model: '1B', file: 'indZh1B' },
+  { lang: 'zh', model: '2B', file: 'indZh2B' },
+]
+const IND_ARMS = [
+  ['nobj_ind0', 'flush left (no margin)'],
+  ['nobj_ind1', '1 space per level'],
+  ['nobj', '2 spaces per level (reference)'],
+  ['nobj_ind4', '4 spaces per level'],
+  ['nobj_indtab', 'one tab per level'],
+  ['yaml', 'YAML, 2-space margin'],
+  ['yaml_ind4', 'YAML, 4-space margin'],
+] as const
+const IND_TOKENS: Record<string, string> = {
+  '1B': 'bench/model-read/out/tokens-indent3-1b.json',
+  '2B': 'bench/model-read/out/tokens-indent3-2b.json',
+  '4B': 'bench/model-read/out/tokens-indent3-4b.json',
+}
+
+function indentationTable(): TableOut | null {
+  const files = IND_FILES.map((f) => RUN[f.file])
+  if (files.some((f) => !existsSync(f))) return null
+  const tokFor = (model: string) => {
+    const f = IND_TOKENS[model]
+    if (!f || !existsSync(f)) return null
+    return (
+      JSON.parse(readFileSync(f, 'utf8')) as { rows: Array<{ lang: string; fmt: string; tokens: number }> }
+    ).rows
+  }
+  const meanTok = (model: string, lang: string, fmt: string) => {
+    const cs = tokFor(model)?.filter((c) => c.lang === lang && c.fmt === fmt) ?? []
+    return cs.length ? cs.reduce((a, c) => a + c.tokens, 0) / cs.length : null
+  }
+
+  const blocks = IND_FILES.map(({ lang, model, file }) => {
+    const rows = readRows<Record<string, any>>([RUN[file]]) as any[]
+    const conds = conditions(rows, 'protocol', 'cs', 'nobj')
+    const all = conds.flatMap((c) => c.cells)
+    const cellOf = (fmt: string) => all.find((x) => x.format === fmt)
+    const t0 = meanTok(model, lang, 'nobj')
+    const main = mdTable(
+      [
+        'margin unit',
+        'acc%',
+        'noans%',
+        'n',
+        'Δ vs 2-space (pp)',
+        'paired McNemar vs 2-space',
+        'mean tokens',
+        'Δ tokens',
+      ],
+      IND_ARMS.map(([fmt, label]) => {
+        const c = cellOf(fmt)
+        if (!c) return [label, '—', '—', '0', '—', 'not in this pass', '—', '—']
+        const ref = cellOf('nobj')!
+        const v = c.vsRef
+        const vs = !v ? '(reference)' : (v.note ?? `z=${f2(v.z)}`)
+        const tk = meanTok(model, lang, fmt)
+        return [
+          label,
+          f1(c.acc),
+          f1(c.noans),
+          String(c.n),
+          fmt === 'nobj' ? '—' : `${c.acc - ref.acc >= 0 ? '+' : ''}${(c.acc - ref.acc).toFixed(1)}`,
+          vs,
+          tk === null ? '—' : f1(tk),
+          tk === null || t0 === null ? '—' : `${tk >= t0 ? '+' : ''}${(((tk - t0) / t0) * 100).toFixed(1)}%`,
+        ]
+      })
+    )
+    const depths = mdTable(
+      ['margin unit', 'd1', 'd4', 'd7', 'd7 − d1 (pp)'],
+      IND_ARMS.map(([fmt, label]) => {
+        const c = cellOf(fmt)
+        const at = (d: number) => {
+          const b = c?.byDepth.find((x: { depth: number }) => x.depth === d)
+          return b && b.n ? (100 * b.k) / b.n : null
+        }
+        const a1 = at(1)
+        const a7 = at(7)
+        return [
+          label,
+          a1 === null ? '—' : f1(a1),
+          at(4) === null ? '—' : f1(at(4)!),
+          a7 === null ? '—' : f1(a7),
+          a1 === null || a7 === null ? '—' : `${a7 - a1 >= 0 ? '+' : ''}${(a7 - a1).toFixed(1)}`,
+        ]
+      })
+    )
+    return `_${model}, lang=${lang}, same keys, same values, same order, same nesting, same line punctuation_
+
+${main}
+
+_depth profile of the same pass (question-level accuracy by payload depth)_
+
+${depths}`
+  })
+
+  return {
+    name: 'indentation',
+    title:
+      'How wide the left margin is costs nothing; whether there is one is not free - and the rendering that costs fewer tokens is the one that fails',
+    body: blocks.join('\n\n'),
+    sources: IND_FILES.map((f) => ({ label: `${f.model} ${f.lang}`, file: RUN[f.file] })),
+    notes: [
+      'the arms differ ONLY in leading whitespace: `bench/model-read/serialization-arms.test.mts` asserts that stripping the margin makes every indent arm byte-identical to the 2-space baseline, and `yaml_ind4` parses to the same document under js-yaml and passes the YAML validity gate, so no number here can be re-described as a content, key or order change',
+      'the reference arm (`nobj`, 2 spaces) and both YAML arms were collected in one pass on one server, so each Δ and each McNemar is a within-pass paired contrast on question-level hits',
+      'tokens are counted by `POST /tokenize` on the serving process for the same model, because a wider margin is not free in tokens; both columns are reported so a margin effect and a length effect can be told apart',
+      'at payload depth 1 the record block is still indented by the unit (the set wrapper), so "flush left" means flush everywhere, not merely un-nested',
+      'the depth columns are question-level accuracy per depth cell (60 questions per cell in one greedy pass), so a d7 - d1 difference of a few points is inside noise; the column is there to show that the per-level cost does not order itself by margin width, not to rank the arms by slope',
+      'the payload shape is the one every other read-side table uses (`--records 3`, 15 facts, 15 questions per payload). A pilot pass at `--records 1` was recorded and is kept (`bench/model-read/out/indent-en-1b.jsonl`): on those shorter payloads the 1B model sits at the ceiling in every margin arm, which is a warning about what "saturated" means rather than a result about indentation',
+    ],
+  }
+}
+
 // ---------------------------------------------------------------- register (punctuation)
 
 const REG_FILES: Array<{ lang: 'en' | 'zh'; model: string; file: RunKey }> = [
@@ -1505,6 +1630,7 @@ export async function buildTables(): Promise<TableOut[]> {
     await readerBracketTable(),
     readerCeilingTable(),
     constrainedTable(),
+    indentationTable(),
     registerTable(),
     quotingTable(),
     conformanceTable(),
