@@ -18,34 +18,26 @@ _Manuscript draft (A2 in the paper pool). Working title — see `paper/README.md
 > appear in one of the embedded tables.
 
 ## Abstract
-
-Structured text between a language model and a program is usually treated as one choice — "ask for
-JSON" — and evaluated as one axis: which format scores best. We measure it as four separable axes.
-Same facts, same questions, same scorer, judge-free, on three locally quantized models (1B, 2B, 4B
-parameters) and two languages, with a no-message control that bounds how much of a correct answer
-could come from parametric memory: **(i) serialization structure** (JSON,
-XML, YAML, YAML-with-hostile-constructs, label-per-line, prose), **(ii) key naming** (opaque,
-abbreviated, conventional, self-descriptive, rare-word — structure held constant), **(iii) question
-wording**, and **(iv) the answer protocol** (whether the model produced an answer at all). The
-format axis turns out to be the one that disappears: spread over formats is large at 1B, small at 2B
-and exactly zero at 4B, so a format study run on a capable model measures nothing. The axes that do
-not disappear are key naming — a field labelled with a placeholder instead of a word costs more than
-every structural marker combined, and most of that penalty survives scaling — and question wording:
-repeating an answer-format instruction after _each_ question, rather than once in the system prompt,
-is one of the largest single effects we observe. On the write side we price the mirror question —
-how much tolerance the reader needs when the model was _not_ constrained — by re-reading recorded
-replies with a ladder of readers whose rungs are defined in a conformance package rather than in
-prose: strict JSON recovers nothing on recorded replies that do not parse as JSON even inside their
-own code fences, a declared-key line channel recovers most of the fields, and a general-purpose JSON
-repair tool applied to raw bytes recovers nothing either. We report what our readers could not
-recover, three instruments that failed and were retired, and two places where our own specification
-is still undecided. Both headline effects replicate inside the artifact: the key-naming effect on a second
-inference backend (spread 85.6 pp against 86.1 pp), and the ladder's first rung on a second model (seven
-of eight output groups improve, none worsen). A grammar-constrained baseline locates the edge of the claim: a grammar removes every structural
-failure we price, and leaves the rest: at 1B a grammar that emits placeholder keys instead of words still
-mis-places values (accuracy by slot falls to 23.5), the effect is gone at 2B, and the scalar values the
-reader would coerce come out of every condition byte-identical. All measurements re-run from recorded bytes; the criteria package contains an
-independent second implementation used as a probe of over-fitting to our own parser.
+Structured text between a model and a program is usually treated as one choice — "ask for JSON" —
+judged on one axis. We measure four separable axes instead: serialization structure; key naming
+(layout fixed, only field-label spelling changes); question wording; the answer protocol. Judge-free
+scoring, three locally quantized models (1B, 2B, 4B), two languages, a no-message control bounding
+parametric recall. The format axis is the one that disappears: the spread over formats is large at 1B,
+small at 2B and exactly zero at 4B, so a format study run on a capable model measures nothing. The
+axes that survive are key naming — a field labelled with a placeholder instead of a word costs more
+than every structural marker combined, and most of that penalty survives scaling — and wording:
+repeating an answer-format instruction after every question rather than once, a larger effect than any
+label style. On the write side we price the mirror question — how much tolerance a reader needs when
+the model was not constrained — by re-reading recorded replies with a ladder of readers whose rungs are
+defined in a conformance package: strict JSON recovers nothing, a declared-key line channel recovers
+most fields, a general JSON repair tool nothing. A grammar-constrained baseline marks the edge: it
+removes every structural failure we price and leaves the rest — at 1B a grammar emitting placeholder
+keys still mis-places values (accuracy by slot falls to 23.5), and the effect is gone at 2B. Both
+headline effects replicate: key naming on a second inference backend (spread 85.6 pp against
+86.1 pp), and the ladder's first rung on a second model (seven of eight output groups improve, none
+worsen). We report what our readers could not recover, three instruments that failed and were retired,
+and two open points in our own specification. Every number re-runs from recorded bytes; the criteria
+package holds an independent second implementation as a check on over-fitting to our own parser.
 
 ## 1 Introduction
 

@@ -193,6 +193,10 @@ function main() {
   mkdirSync(OUT, { recursive: true })
 
   const abstract = abstractOf(md)
+  // arXiv's abstract field is 1999 characters; a manuscript abstract longer than that has to be
+  // shortened in the manuscript, not silently truncated at submission time.
+  if (abstract.length > 1999)
+    throw new Error(`build-arxiv: the abstract is ${abstract.length} characters and arXiv allows 1999 — shorten it in paper.md`)
   writeFileSync(join(OUT, 'abstract.txt'), abstract + '\n')
 
   const title = /^# (.*)$/m.exec(md)?.[1] ?? 'NObj manuscript'
