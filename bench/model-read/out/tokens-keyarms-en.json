@@ -1,0 +1,1190 @@
+{
+  "model": "MiniCPM5-1B-Q4_K_M",
+  "depths": [
+    1,
+    4,
+    7
+  ],
+  "items": 8,
+  "langs": [
+    "en"
+  ],
+  "rows": [
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 1,
+      "tokens": 448,
+      "chars": 1636
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 1,
+      "tokens": 430,
+      "chars": 1363
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 1,
+      "tokens": 433,
+      "chars": 1462
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 1,
+      "tokens": 577,
+      "chars": 2074
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 1,
+      "tokens": 577,
+      "chars": 1957
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 1,
+      "tokens": 391,
+      "chars": 1093
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 1,
+      "tokens": 481,
+      "chars": 1270
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 1,
+      "tokens": 447,
+      "chars": 1626
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 1,
+      "tokens": 429,
+      "chars": 1353
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 1,
+      "tokens": 432,
+      "chars": 1452
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 1,
+      "tokens": 576,
+      "chars": 2064
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 1,
+      "tokens": 576,
+      "chars": 1947
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 1,
+      "tokens": 390,
+      "chars": 1083
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 1,
+      "tokens": 480,
+      "chars": 1260
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 1,
+      "tokens": 448,
+      "chars": 1622
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 1,
+      "tokens": 430,
+      "chars": 1349
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 1,
+      "tokens": 433,
+      "chars": 1448
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 1,
+      "tokens": 577,
+      "chars": 2060
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 1,
+      "tokens": 577,
+      "chars": 1943
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 1,
+      "tokens": 391,
+      "chars": 1079
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 1,
+      "tokens": 481,
+      "chars": 1256
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 1,
+      "tokens": 451,
+      "chars": 1627
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 1,
+      "tokens": 433,
+      "chars": 1354
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 1,
+      "tokens": 436,
+      "chars": 1453
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 1,
+      "tokens": 580,
+      "chars": 2065
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 1,
+      "tokens": 580,
+      "chars": 1948
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 1,
+      "tokens": 394,
+      "chars": 1084
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 1,
+      "tokens": 484,
+      "chars": 1261
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 1,
+      "tokens": 448,
+      "chars": 1634
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 1,
+      "tokens": 430,
+      "chars": 1361
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 1,
+      "tokens": 433,
+      "chars": 1460
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 1,
+      "tokens": 577,
+      "chars": 2072
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 1,
+      "tokens": 577,
+      "chars": 1955
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 1,
+      "tokens": 391,
+      "chars": 1091
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 1,
+      "tokens": 481,
+      "chars": 1268
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 1,
+      "tokens": 448,
+      "chars": 1632
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 1,
+      "tokens": 430,
+      "chars": 1359
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 1,
+      "tokens": 433,
+      "chars": 1458
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 1,
+      "tokens": 577,
+      "chars": 2070
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 1,
+      "tokens": 577,
+      "chars": 1953
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 1,
+      "tokens": 391,
+      "chars": 1089
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 1,
+      "tokens": 481,
+      "chars": 1266
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 1,
+      "tokens": 447,
+      "chars": 1623
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 1,
+      "tokens": 429,
+      "chars": 1350
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 1,
+      "tokens": 432,
+      "chars": 1449
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 1,
+      "tokens": 576,
+      "chars": 2061
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 1,
+      "tokens": 576,
+      "chars": 1944
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 1,
+      "tokens": 390,
+      "chars": 1080
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 1,
+      "tokens": 480,
+      "chars": 1257
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 1,
+      "tokens": 448,
+      "chars": 1619
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 1,
+      "tokens": 430,
+      "chars": 1346
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 1,
+      "tokens": 433,
+      "chars": 1445
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 1,
+      "tokens": 577,
+      "chars": 2057
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 1,
+      "tokens": 577,
+      "chars": 1940
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 1,
+      "tokens": 391,
+      "chars": 1076
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 1,
+      "tokens": 481,
+      "chars": 1253
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 4,
+      "tokens": 475,
+      "chars": 1876
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 4,
+      "tokens": 457,
+      "chars": 1603
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 4,
+      "tokens": 460,
+      "chars": 1702
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 4,
+      "tokens": 604,
+      "chars": 2314
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 4,
+      "tokens": 604,
+      "chars": 2197
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 4,
+      "tokens": 418,
+      "chars": 1333
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 4,
+      "tokens": 508,
+      "chars": 1510
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 4,
+      "tokens": 474,
+      "chars": 1866
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 4,
+      "tokens": 456,
+      "chars": 1593
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 4,
+      "tokens": 459,
+      "chars": 1692
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 4,
+      "tokens": 603,
+      "chars": 2304
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 4,
+      "tokens": 603,
+      "chars": 2187
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 4,
+      "tokens": 417,
+      "chars": 1323
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 4,
+      "tokens": 507,
+      "chars": 1500
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 4,
+      "tokens": 475,
+      "chars": 1862
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 4,
+      "tokens": 457,
+      "chars": 1589
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 4,
+      "tokens": 460,
+      "chars": 1688
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 4,
+      "tokens": 604,
+      "chars": 2300
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 4,
+      "tokens": 604,
+      "chars": 2183
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 4,
+      "tokens": 418,
+      "chars": 1319
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 4,
+      "tokens": 508,
+      "chars": 1496
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 4,
+      "tokens": 478,
+      "chars": 1867
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 4,
+      "tokens": 460,
+      "chars": 1594
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 4,
+      "tokens": 463,
+      "chars": 1693
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 4,
+      "tokens": 607,
+      "chars": 2305
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 4,
+      "tokens": 607,
+      "chars": 2188
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 4,
+      "tokens": 421,
+      "chars": 1324
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 4,
+      "tokens": 511,
+      "chars": 1501
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 4,
+      "tokens": 475,
+      "chars": 1874
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 4,
+      "tokens": 457,
+      "chars": 1601
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 4,
+      "tokens": 460,
+      "chars": 1700
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 4,
+      "tokens": 604,
+      "chars": 2312
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 4,
+      "tokens": 604,
+      "chars": 2195
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 4,
+      "tokens": 418,
+      "chars": 1331
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 4,
+      "tokens": 508,
+      "chars": 1508
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 4,
+      "tokens": 475,
+      "chars": 1872
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 4,
+      "tokens": 457,
+      "chars": 1599
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 4,
+      "tokens": 460,
+      "chars": 1698
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 4,
+      "tokens": 604,
+      "chars": 2310
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 4,
+      "tokens": 604,
+      "chars": 2193
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 4,
+      "tokens": 418,
+      "chars": 1329
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 4,
+      "tokens": 508,
+      "chars": 1506
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 4,
+      "tokens": 474,
+      "chars": 1863
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 4,
+      "tokens": 456,
+      "chars": 1590
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 4,
+      "tokens": 459,
+      "chars": 1689
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 4,
+      "tokens": 603,
+      "chars": 2301
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 4,
+      "tokens": 603,
+      "chars": 2184
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 4,
+      "tokens": 417,
+      "chars": 1320
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 4,
+      "tokens": 507,
+      "chars": 1497
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 4,
+      "tokens": 475,
+      "chars": 1859
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 4,
+      "tokens": 457,
+      "chars": 1586
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 4,
+      "tokens": 460,
+      "chars": 1685
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 4,
+      "tokens": 604,
+      "chars": 2297
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 4,
+      "tokens": 604,
+      "chars": 2180
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 4,
+      "tokens": 418,
+      "chars": 1316
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 4,
+      "tokens": 508,
+      "chars": 1493
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 7,
+      "tokens": 502,
+      "chars": 2158
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 7,
+      "tokens": 484,
+      "chars": 1885
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 7,
+      "tokens": 487,
+      "chars": 1984
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 7,
+      "tokens": 631,
+      "chars": 2596
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 7,
+      "tokens": 631,
+      "chars": 2479
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 7,
+      "tokens": 445,
+      "chars": 1615
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 7,
+      "tokens": 535,
+      "chars": 1792
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 7,
+      "tokens": 501,
+      "chars": 2148
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 7,
+      "tokens": 483,
+      "chars": 1875
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 7,
+      "tokens": 486,
+      "chars": 1974
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 7,
+      "tokens": 630,
+      "chars": 2586
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 7,
+      "tokens": 630,
+      "chars": 2469
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 7,
+      "tokens": 444,
+      "chars": 1605
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 7,
+      "tokens": 534,
+      "chars": 1782
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 7,
+      "tokens": 502,
+      "chars": 2144
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 7,
+      "tokens": 484,
+      "chars": 1871
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 7,
+      "tokens": 487,
+      "chars": 1970
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 7,
+      "tokens": 631,
+      "chars": 2582
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 7,
+      "tokens": 631,
+      "chars": 2465
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 7,
+      "tokens": 445,
+      "chars": 1601
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 7,
+      "tokens": 535,
+      "chars": 1778
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 7,
+      "tokens": 505,
+      "chars": 2149
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 7,
+      "tokens": 487,
+      "chars": 1876
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 7,
+      "tokens": 490,
+      "chars": 1975
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 7,
+      "tokens": 634,
+      "chars": 2587
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 7,
+      "tokens": 634,
+      "chars": 2470
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 7,
+      "tokens": 448,
+      "chars": 1606
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 7,
+      "tokens": 538,
+      "chars": 1783
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 7,
+      "tokens": 502,
+      "chars": 2156
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 7,
+      "tokens": 484,
+      "chars": 1883
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 7,
+      "tokens": 487,
+      "chars": 1982
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 7,
+      "tokens": 631,
+      "chars": 2594
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 7,
+      "tokens": 631,
+      "chars": 2477
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 7,
+      "tokens": 445,
+      "chars": 1613
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 7,
+      "tokens": 535,
+      "chars": 1790
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 7,
+      "tokens": 502,
+      "chars": 2154
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 7,
+      "tokens": 484,
+      "chars": 1881
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 7,
+      "tokens": 487,
+      "chars": 1980
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 7,
+      "tokens": 631,
+      "chars": 2592
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 7,
+      "tokens": 631,
+      "chars": 2475
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 7,
+      "tokens": 445,
+      "chars": 1611
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 7,
+      "tokens": 535,
+      "chars": 1788
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 7,
+      "tokens": 501,
+      "chars": 2145
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 7,
+      "tokens": 483,
+      "chars": 1872
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 7,
+      "tokens": 486,
+      "chars": 1971
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 7,
+      "tokens": 630,
+      "chars": 2583
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 7,
+      "tokens": 630,
+      "chars": 2466
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 7,
+      "tokens": 444,
+      "chars": 1602
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 7,
+      "tokens": 534,
+      "chars": 1779
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 7,
+      "tokens": 502,
+      "chars": 2141
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_snake",
+      "depth": 7,
+      "tokens": 484,
+      "chars": 1868
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_camel",
+      "depth": 7,
+      "tokens": 487,
+      "chars": 1967
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_verbose",
+      "depth": 7,
+      "tokens": 631,
+      "chars": 2579
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rare",
+      "depth": 7,
+      "tokens": 631,
+      "chars": 2462
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_abbrev",
+      "depth": 7,
+      "tokens": 445,
+      "chars": 1598
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_opaque",
+      "depth": 7,
+      "tokens": 535,
+      "chars": 1775
+    }
+  ]
+}

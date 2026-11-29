@@ -26,7 +26,7 @@ const depths = listFlag('depths', ['1', '4', '7']).map(Number)
 const items = numFlag('items', 4)
 const fmts = listFlag('formats', []) as FormatName[]
 const langs = listFlag('langs', ['en']) as Lang[]
-knownFlags(['base-url', 'model', 'formats', 'depths', 'items', 'langs'])
+knownFlags(['base-url', 'model', 'formats', 'depths', 'items', 'langs', 'json'])
 if (!fmts.length) throw new Error('token-cost: --formats is required, e.g. --formats=json,yaml,nobj')
 for (const l of langs) if (l !== 'en' && l !== 'zh') throw new Error(`token-cost: unknown lang ${JSON.stringify(l)}`)
 for (const d of depths) if (!Number.isInteger(d) || d < 1) throw new Error(`token-cost: depth must be a positive integer, got ${d}`)
@@ -80,6 +80,12 @@ async function main(): Promise<void> {
     ])
   }
   console.log(printTable(table))
+  const jsonOut = flagOpt('json')
+  if (jsonOut) {
+    const { writeFile } = await import('node:fs/promises')
+    await writeFile(jsonOut, `${JSON.stringify({ model, depths, items, langs, rows }, null, 2)}\n`)
+    console.log(`wrote ${jsonOut}`)
+  }
 }
 
 void main().catch(e => {
