@@ -504,3 +504,20 @@ PPL 测的是序列可预测性，不是词频惯例。`llama-tokenize --scores`
 4. 命名法（camel / 显示名 / 下划线）是次要轴（≤2 pp）。
 5. 中文语境下键语言跟提问语言一致，收益 ~10 pp（2B）；但别为了这个牺牲语义清晰度。
 6. 显式（长）键买的是**对 prompt 噪声的鲁棒性**：`instr` 臂下 77.8 vs 短键 57.8（+20 pp）。
+
+---
+
+## 2026-11-29：键名臂在第二个推理后端重放（`out/keys1b-en-cpu.jsonl`、`out/keys1b-en-cpu-rare.jsonl`）
+
+```bash
+npx tsx bench/model-read/collect.mts --base-url=http://127.0.0.1:8099/v1 --model=MiniCPM5-1B-Q4_K_M \
+  --corpus cs --lang en --qstyle natural \
+  --formats nobj,nobj_snake,nobj_abbrev,nobj_opaque,nobj_camel,nobj_verbose \
+  --depths 1,4,7 --items 8 --records 3 --blocks protocol \
+  --gguf ~/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf --out bench/model-read/out/keys1b-en-cpu.jsonl
+```
+
+- 与 Vulkan 那一轮同条件：`msg_chars` 在 **168/168** 个 (format, depth, item) 单元完全相同 → 两轮只差服务栈，不差在问什么。
+- 结果复现：极差 **85.6 pp**（Vulkan 86.1 pp）；`nobj_opaque` 两边都是 5.3；display/camel/verbose 90.3–90.8，
+  snake 83.3，abbrev 68.3，rare 77.2。→ 论文里最大的一条读侧主张不再吊在一个后端上（`paper/tables/keyname-1b-cpu.md`）。
+- 这一轮的行带采数戳（含 `/props` 读到的服务配置）；更早的轮次没有，引用它们仍然只能是"文件 sha + 协议"。

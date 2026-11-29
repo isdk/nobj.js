@@ -50,7 +50,12 @@
 - 论文不得先于专利申请提交（A/B 池规则：
   `../../programable-prompt-engine/wiki/ip/02-arxiv-and-publication-plan.cn.md`）。
   **投稿前需 owner 确认：走 A 池防御性公开，还是先申请。**未确认前 `paper/paper.md` 只存在本地，不上 arXiv。
-- **当前状态（2026-11-29）**：已创建 `paper/paper.md`（英文正文）、`paper/tables/`（12 张生成表）、
-  `paper/gen-tables.mts`（生成器）、`paper/paper.test.ts`（正文闸门）。
-  **仍缺**：`paper/figures/`（正文目前不依赖图）、作者与许可声明、参考文献最终核对（正文末注已标）。
-  已知最大审稿风险与补法见 `REVIEW-2026-11-29.md`（受约束解码基线、只有小模型、单语料族）。
+- **当前状态（2026-11-29）**：已创建 `paper/paper.md`（英文正文）、`paper/tables/`（15 张生成表）、
+  `paper/figures/`（2 张生成 SVG）、`paper/gen-tables.mts`（生成器）、`paper/paper.test.ts`（正文闸门：
+  表漂移、正文凭空出现的百分数、图漂移都会让测试失败）。
+  当天补上的两处复现：键名臂在第二个推理后端重放（`bench/model-read/out/keys1b-en-cpu*.jsonl`，
+  表 `keyname-1b-cpu`），写侧阶梯在第二个模型上重跑（`bench/model-write/out/writer-2b.jsonl` +
+  `bench/tolerance/out/ladder-writer-2b.json`，表 `ladder-2b`）。
+  **仍缺**：作者与许可声明、参考文献最终核对（正文末注已标）、投稿渠道的篇幅裁剪。
+  已知最大审稿风险与补法见 `REVIEW-2026-11-29.md`（无受约束解码基线、只有小模型、单语料族、
+  写侧只有 8 个输出组——阶梯只主张第一档）。

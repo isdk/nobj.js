@@ -197,3 +197,25 @@
 | hazard\|yaml | 104 | 0 | 88 | 16 | 0 |
 | hazard\|nobj | 0 | 0 | 0 | 0 | 0 |
 | hazard\|freeform | 80 | 80 | 0 | 0 | 0 |
+
+---
+
+## 2026-11-29：第二个模型的阶梯，与"什么算一个观察"的纠正
+
+采集（CPU 服务，`GET /props` 已进每行采数戳）：
+
+```bash
+npx tsx bench/model-write/collect.mts --base-url=http://127.0.0.1:8099/v1 \
+  --model=Qwen3.5-2B-Q4_K_M --tasks 8 --arms json,yaml,nobj,freeform \
+  --corpus plain,hazard --blocks protocol \
+  --gguf ~/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf --out bench/model-write/out/writer-2b.jsonl
+npx tsx bench/tolerance/collect.mts bench/model-write/out/writer-2b.jsonl
+```
+
+- 阶梯形状在 2B 复现：`L0→L1` 让 8 个输出组里 **7 组变好、0 组变坏**（1B 也是 7/0；两侧符号检验 p=0.016）；
+  括号档 `L6→L7`（不做围栏处理就直接上外部 JSON 修复）反过来让 **7/8 组变坏**。
+- **单位纠正**：每个输出组里的 8 行是同一任务的贪心重复——64 行里只有 8 个不同回复（2B 是 10 个）。
+  字段级 McNemar 的 z 因此偏乐观，只能当描述统计；论文用的统计量是**输出组层面的符号检验**
+  （`paper/tables/ladder*.md` 最下面那张小表由 `paper/gen-tables.mts` 生成）。
+  按组看，中间几档（围栏、键名归一化、强调 unwrap）只动 1–3 组，**与 0 不可区分**：论文只主张第一档，不主张每一档。
+- 2B 的 `plain|yaml` 组在任何一档都是 0：宽容度买的是回复里已有的东西，买不到模型没写出来的东西。

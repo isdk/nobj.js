@@ -54,6 +54,7 @@ const RUN = {
   leak1B: 'bench/model-read/out/1b-cs-leak.jsonl',
   leak2B: 'bench/model-read/out/leak-2b.jsonl',
   writer1B: 'bench/model-write/out/writer-1b.jsonl',
+  writer2B: 'bench/model-write/out/writer-2b.jsonl',
 } as const
 type RunKey = keyof typeof RUN
 
@@ -319,8 +320,8 @@ function zhTable(): TableOut {
 }
 
 /** T7 — the tolerance ladder, straight from the recorded ladder output. */
-function ladderTable(): TableOut {
-  const raw = JSON.parse(readFileSync(LADDER, 'utf8')) as Array<{
+function ladderTable(name: string, title: string, ladderFile: string, writerFile: string): TableOut {
+  const raw = JSON.parse(readFileSync(ladderFile, 'utf8')) as Array<{
     file: string
     inputSha: string
     cells: Array<{ cell: string, rung: string, recall: number, fields: number, rows: number, rowfail: number }>
@@ -329,9 +330,9 @@ function ladderTable(): TableOut {
     distance: Array<{ cell: string, from: string, to: string, gained: number, lost: number, changed: number, helped: number, hurt: number }>
     compliance: Array<{ cell: string, typed: number, exact: number, normalizedOnly: number, invented: number, decorated: number }>
   }>
-  const run = raw.find(r => r.file === RUN.writer1B) ?? raw[0]!
+  const run = raw.find(r => r.file === writerFile) ?? raw[0]!
   // what the recorded bytes actually look like: this is why L0/L7 score 0 (they are brackets, not bugs)
-  const replies = readMany<Record<string, any>>([RUN.writer1B])
+  const replies = readMany<Record<string, any>>([writerFile])
   let fenced = 0
   let wholeJson = 0
   let fenceBodyJson = 0
@@ -342,6 +343,7 @@ function ladderTable(): TableOut {
     const m = t.match(/^```(?:\w+)?\n([\s\S]*?)```/)
     if (m) { try { JSON.parse(m[1]); fenceBodyJson++ } catch { /* not JSON inside the fence either */ } }
   }
+  const distinctReplies = new Set(replies.map(r => String(r.raw ?? ''))).size
   const fieldObs = run.cells.filter(c => c.rung === run.cells[0]!.rung).reduce((a, c) => a + c.fields, 0)
   const rungs = ['L0', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7']
   const groups = [...new Set(run.cells.map(c => c.cell))].sort()
@@ -371,6 +373,26 @@ function ladderTable(): TableOut {
     }))
   const compRows = run.compliance.map(c => [c.cell, String(c.typed), String(c.exact), String(c.normalizedOnly), String(c.invented), String(c.decorated)])
 
+  // the honest unit: an output group, not a field row. Within a group the recorded rows are greedy
+  // repeats of the same task, so field-level tests have too many observations to be trusted alone.
+  const movement = rungs.slice(0, -1).map((r, i) => {
+    const to = rungs[i + 1]!
+    const ds = run.deltas.filter(d => d.from === r && d.to === to).map(d => d.deltaPp)
+    const up = ds.filter(x => x > 0).length
+    const down = ds.filter(x => x < 0).length
+    const n = up + down
+    let p = '—'
+    if (n) {
+      const comb = (a: number, b: number) => { let v = 1; for (let k = 1; k <= b; k++) v = (v * (a - b + k)) / k; return v }
+      const k = Math.min(up, down)
+      let sum = 0
+      for (let j = 0; j <= k; j++) sum += comb(n, j)
+      const pv = Math.min(1, (2 * sum) / 2 ** n)
+      p = pv < 0.001 ? '<0.001' : pv < 0.01 ? '<0.01' : pv.toFixed(3)
+    }
+    return [`${r}→${to}`, String(up), String(down), String(n), p]
+  })
+
   const body = [
     '_field recall % per tolerance rung (key identity judged after scorer normalization)_',
     '',
@@ -387,15 +409,20 @@ function ladderTable(): TableOut {
     '_key-name compliance, counted BEFORE normalization_',
     '',
     mdTable(['output group', 'keys typed', 'byte-exact hit', 'only normalized', 'renamed/invented', 'markdown-decorated'], compRows),
+    '',
+    '_how many output groups moved at each rung step (the unit is the group, not the field)_',
+    '',
+    mdTable(['rung step', 'groups improved', 'groups worsened', 'groups moved', 'sign test p'], movement),
   ].join('\n')
 
   return {
-    name: 'ladder',
-    title: 'Tolerance ladder: the same recorded bytes re-read by 8 readers',
+    name,
+    title,
     body,
-    sources: [{ label: 'recorded model outputs', file: RUN.writer1B }],
+    sources: [{ label: 'ladder report', file: ladderFile }, { label: 'recorded model outputs', file: writerFile }],
     notes: [
-      `${replies.length} recorded replies, ${groups.length} output groups, ${fieldObs} gold fields per rung; every rung re-reads the SAME bytes, so a rung-to-rung difference is a paired difference at field level.`,
+      `${replies.length} recorded replies (${distinctReplies} distinct), ${groups.length} output groups, ${fieldObs} gold fields per rung. Within an output group the recorded rows are greedy repeats of the same task, so the field-level McNemar columns are optimistic and are shown as descriptive; the sign test over output groups is the statistic this paper leans on.`,
+      `the ladder report itself is an artifact: \`${ladderFile}\` re-reads \`${writerFile}\` with readers built from the criteria option domain.`,
       `of the ${replies.length} recorded replies, ${fenced} begin with a code fence, ${wholeJson} parse as JSON as-is, and ${fenceBodyJson} contain JSON even inside the fence — including the replies produced under the "write it as JSON" instruction. L0 and L7 (both bracket rungs) therefore score 0 by construction of the corpus, not because the readers are broken.`,
       `collection provenance recorded at capture time: input sha \`${run.inputSha.slice(0, 12)}\`; see \`bench/tolerance/RESULTS.md\` for the full stamp set (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint).`,
       'L0 (strict JSON) and L7 (external JSON repair over raw bytes) are BRACKETS, not formats we ship.',
@@ -743,19 +770,29 @@ function figSpreadByScale(): string {
 
 /** Fig 2: field recall as reader tolerance is relaxed one spec-defined rung at a time. */
 function figLadder(): string {
-  const raw = JSON.parse(readFileSync(LADDER, 'utf8')) as Array<{ file: string; cells: Array<{ cell: string, rung: string, recall: number }> }>
-  const run = raw.find(r => r.file === RUN.writer1B) ?? raw[0]!
-  const rungs = [...new Set(run.cells.map(c => c.rung))].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
-  const mean = rungs.map(r => {
-    const cs = run.cells.filter(c => c.rung === r)
-    return cs.reduce((a, c) => a + c.recall, 0) / cs.length
-  })
+  const ladderMean = (file: string, writer: string) => {
+    const raw = JSON.parse(readFileSync(file, 'utf8')) as Array<{ file: string; cells: Array<{ cell: string, rung: string, recall: number }> }>
+    const run = raw.find(r => r.file === writer) ?? raw[0]!
+    const rungs = [...new Set(run.cells.map(c => c.rung))].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
+    return {
+      rungs,
+      mean: rungs.map(r => {
+        const cs = run.cells.filter(c => c.rung === r)
+        return cs.reduce((a, c) => a + c.recall, 0) / cs.length
+      }),
+    }
+  }
+  const a = ladderMean(LADDER, RUN.writer1B)
+  const b = ladderMean('bench/tolerance/out/ladder-writer-2b.json', RUN.writer2B)
   return barChart({
     title: 'Every rung of reader tolerance, priced on the same recorded replies',
-    subtitle: 'Mean field recall across output groups; L0 (strict JSON) and L7 (external repair) are brackets, not shipped profiles',
-    labels: rungs,
-    series: [{ name: 'mean field recall, all output groups', color: '#79b48d', values: mean }],
-    yLabel: 'gold fields recovered (% of 1024 per rung)',
+    subtitle: 'Mean field recall across output groups, two models; L0 (strict JSON) and L7 (external repair) are brackets, not shipped profiles',
+    labels: a.rungs,
+    series: [
+      { name: '1B recorded replies', color: '#79b48d', values: a.mean },
+      { name: '2B recorded replies', color: '#4f9a8f', values: b.mean },
+    ],
+    yLabel: 'gold fields recovered (% of the fields in each run)',
     ymax: 100,
   })
 }
@@ -778,7 +815,8 @@ export async function buildTables(): Promise<TableOut[]> {
     formatScaleTable(),
     decodeBlocksTable(),
     zhTable(),
-    ladderTable(),
+    ladderTable('ladder', 'Tolerance ladder: the same 1B recorded bytes re-read by 8 readers', LADDER, RUN.writer1B),
+    ladderTable('ladder-2b', 'The same ladder over a second model\u2019s recorded replies (2B)', 'bench/tolerance/out/ladder-writer-2b.json', RUN.writer2B),
     await readerBracketTable(),
     readerCeilingTable(),
     conformanceTable(),

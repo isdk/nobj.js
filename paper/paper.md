@@ -305,9 +305,20 @@ none of them parse as JSON, including the replies produced under an explicit "wr
 instruction and including the text inside their own code fences; some drop field labels entirely;
 some wrap whole lines in quotes. The ceiling column states what any reader could recover at best.
 
-Table `ladder` then prices tolerance. Reading the same bytes with a strict JSON reader recovers
-nothing; reading them with a declared-key line channel recovers the great majority of fields in every
-output group. The intermediate rungs are where the interesting accounting is:
+Table `ladder` prices tolerance, and Table `ladder-2b` re-runs the same ladder over a second model's
+recorded replies. One rung does the moving: going from a strict JSON reader to one that accepts a
+declared key on a line improves seven of eight output groups at 1B and seven of eight at 2B, and
+worsens none in either (sign test over output groups, `p<0.05`). Reading the same bytes with a strict
+JSON reader recovers nothing at all — not because the reader is weak but because the replies are not
+JSON, fences included.
+
+The unit matters here, and it is the output group. Within a group the recorded rows are greedy repeats
+of the same task, so field counts are not independent observations: the field-level McNemar columns in
+the table are descriptive, and the paper leans on the group-level sign test at the bottom of the
+table. Read at that level, the _intermediate_ rungs (fence handling, key-name normalization, emphasis
+unwrapping) move one to three groups and are **not** separable from zero; the ladder's value is in one
+edge, not in every rung, and a design that advertised all eight would be over-claiming. What the
+intermediate accounting still shows is the qualitative part:
 
 ![Field recall as reader tolerance is relaxed rung by rung](figures/tolerance-ladder.svg)
 
@@ -326,7 +337,10 @@ what makes the ladder a design decision rather than a tuning knob. The two zero 
   priced evidence for a pending specification decision, not a claim about our parser;
 - the general-purpose repair tool over raw bytes recovers nothing on this corpus, which is a statement
   about the composition (no fence handling before repair), and we label it as a bracket rather than
-  pretending it is a competing parser.
+  pretending it is a competing parser: re-read with it, seven of eight groups get _worse_ at both
+  models.
+- one output group at 2B (YAML-shaped output asked of a compliant-looking record) is unrecoverable at
+  every rung. Tolerance buys what the reply contains; it cannot buy what the model never wrote.
 
 The rung-by-rung decomposition (gained / lost / value changed / changed-for-the-better /
 changed-for-the-worse) is the reason the ladder exists. "Parses more" is not a goal: a tolerance rule
@@ -360,6 +374,10 @@ per-checkpoint provenance are mandatory in this artifact rather than optional ri
 - **One corpus family.** A country-dossier family in two languages, with counterfactual values. It is
   chosen to make reading necessary and scoring exact. It does not cover dialogue, code, tables, or
   long documents.
+- **The write side is narrower than the read side.** The ladder runs over 8 output groups per model
+  (one record, 8 tasks, 4 writing instructions, 2 corpus variants) and two models. Its recall numbers
+  are exact — every rung re-reads the same bytes — but its statistics have eight groups to stand on,
+  which is why the paper claims the first rung and not the ladder's every step.
 - **Prompt-version sensitivity.** A wording change can move a single cell by an enormous amount in the
   write-side probes; prompt text is versioned into every row and the ledger of versions and what each
   measured is published. Any single-version write-side number quoted without its version is not
@@ -796,9 +814,137 @@ Note: The one large extraction artifact this project found on the read side was 
 
 <!-- END TABLE reader-ceiling -->
 
+<!-- BEGIN TABLE ladder-2b -->
+
+## The same ladder over a second model’s recorded replies (2B)
+
+_field recall % per tolerance rung (key identity judged after scorer normalization)_
+
+| output group | L0 | L1 | L2 | L3 | L4 | L5 | L6 | L7 |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| hazard\|freeform | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
+| hazard\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
+| hazard\|nobj | 0.0 | 9.4 | 9.4 | 9.4 | 9.4 | 9.4 | 9.4 | 0.0 |
+| hazard\|yaml | 0.0 | 55.5 | 55.5 | 55.5 | 55.5 | 55.5 | 68.0 | 0.0 |
+| plain\|freeform | 0.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 0.0 |
+| plain\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
+| plain\|nobj | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
+| plain\|yaml | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+
+_the same recalls when the declared key must match BYTE-EXACT (what a name-indexed consumer sees)_
+
+| output group | L0 | L1 | L2 | L3 | L4 | L5 | L6 | L7 |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| hazard\|freeform | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
+| hazard\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
+| hazard\|nobj | 0.0 | 9.4 | 9.4 | 9.4 | 9.4 | 9.4 | 9.4 | 0.0 |
+| hazard\|yaml | 0.0 | 18.8 | 55.5 | 55.5 | 55.5 | 55.5 | 68.0 | 0.0 |
+| plain\|freeform | 0.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 0.0 |
+| plain\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
+| plain\|nobj | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
+| plain\|yaml | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+
+_what one rung does (Δpp, gained/lost fields, changed-value/helped/hurt, significance)_
+
+| output group | rung step | Δpp | gained/lost | changed/helped/hurt | sig. |
+|:---|---:|---:|---:|---:|---:|
+| hazard\|freeform | L0→L1 | +75.0 | 96/0 | 0/0/0 | p<0.01 |
+| hazard\|freeform | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|freeform | L2→L3 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|freeform | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|freeform | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|freeform | L5→L6 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|freeform | L6→L7 | -75.0 | 0/96 | 0/0/96 | p<0.01 |
+| hazard\|json | L0→L1 | +75.0 | 96/0 | 0/0/0 | p<0.01 |
+| hazard\|json | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|json | L2→L3 | +6.3 | 8/0 | 8/8/0 | p<0.01 |
+| hazard\|json | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|json | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|json | L5→L6 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|json | L6→L7 | -81.3 | 0/104 | 0/0/104 | p<0.01 |
+| hazard\|nobj | L0→L1 | +9.4 | 12/0 | 0/0/0 | p<0.01 |
+| hazard\|nobj | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|nobj | L2→L3 | +0.0 | 0/0 | 7/0/0 | no discordant pairs |
+| hazard\|nobj | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|nobj | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|nobj | L5→L6 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|nobj | L6→L7 | -9.4 | 0/12 | 0/0/12 | p<0.01 |
+| hazard\|yaml | L0→L1 | +55.5 | 71/0 | 0/0/0 | p<0.01 |
+| hazard\|yaml | L1→L2 | +0.0 | 16/16 | 24/16/16 | n.s. |
+| hazard\|yaml | L2→L3 | +0.0 | 0/0 | 8/0/0 | no discordant pairs |
+| hazard\|yaml | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|yaml | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| hazard\|yaml | L5→L6 | +12.5 | 16/0 | 16/16/0 | p<0.01 |
+| hazard\|yaml | L6→L7 | -68.0 | 0/87 | 0/0/87 | p<0.01 |
+| plain\|freeform | L0→L1 | +100.0 | 128/0 | 0/0/0 | p<0.01 |
+| plain\|freeform | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|freeform | L2→L3 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|freeform | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|freeform | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|freeform | L5→L6 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|freeform | L6→L7 | -100.0 | 0/128 | 0/0/128 | p<0.01 |
+| plain\|json | L0→L1 | +75.0 | 96/0 | 0/0/0 | p<0.01 |
+| plain\|json | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|json | L2→L3 | +6.3 | 8/0 | 8/8/0 | p<0.01 |
+| plain\|json | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|json | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|json | L5→L6 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|json | L6→L7 | -81.3 | 0/104 | 0/0/104 | p<0.01 |
+| plain\|nobj | L0→L1 | +75.0 | 96/0 | 0/0/0 | p<0.01 |
+| plain\|nobj | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|nobj | L2→L3 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|nobj | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|nobj | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|nobj | L5→L6 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|nobj | L6→L7 | -75.0 | 0/96 | 0/0/96 | p<0.01 |
+| plain\|yaml | L0→L1 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|yaml | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|yaml | L2→L3 | +0.0 | 0/0 | 8/0/0 | no discordant pairs |
+| plain\|yaml | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|yaml | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|yaml | L5→L6 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+| plain\|yaml | L6→L7 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
+
+_key-name compliance, counted BEFORE normalization_
+
+| output group | keys typed | byte-exact hit | only normalized | renamed/invented | markdown-decorated |
+|:---|---:|---:|---:|---:|---:|
+| plain\|json | 80 | 80 | 0 | 0 | 80 |
+| plain\|yaml | 121 | 0 | 105 | 16 | 0 |
+| plain\|nobj | 80 | 80 | 0 | 0 | 0 |
+| plain\|freeform | 104 | 104 | 0 | 0 | 0 |
+| hazard\|json | 80 | 80 | 0 | 0 | 80 |
+| hazard\|yaml | 111 | 0 | 88 | 23 | 0 |
+| hazard\|nobj | 52 | 10 | 0 | 42 | 0 |
+| hazard\|freeform | 80 | 80 | 0 | 0 | 0 |
+
+_how many output groups moved at each rung step (the unit is the group, not the field)_
+
+| rung step | groups improved | groups worsened | groups moved | sign test p |
+|:---|---:|---:|---:|---:|
+| L0→L1 | 7 | 0 | 7 | 0.016 |
+| L1→L2 | 0 | 0 | 0 | — |
+| L2→L3 | 2 | 0 | 2 | 0.500 |
+| L3→L4 | 0 | 0 | 0 | — |
+| L4→L5 | 0 | 0 | 0 | — |
+| L5→L6 | 1 | 0 | 1 | 1.000 |
+| L6→L7 | 0 | 7 | 7 | 0.016 |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: ladder report = `bench/tolerance/out/ladder-writer-2b.json` (sha `65c0c43bb5cf`)<br>recorded model outputs = `bench/model-write/out/writer-2b.jsonl` (sha `18fb5e17b15d`)
+Note: 64 recorded replies (10 distinct), 8 output groups, 1024 gold fields per rung. Within an output group the recorded rows are greedy repeats of the same task, so the field-level McNemar columns are optimistic and are shown as descriptive; the sign test over output groups is the statistic this paper leans on.
+Note: the ladder report itself is an artifact: `bench/tolerance/out/ladder-writer-2b.json` re-reads `bench/model-write/out/writer-2b.jsonl` with readers built from the criteria option domain.
+Note: of the 64 recorded replies, 39 begin with a code fence, 0 parse as JSON as-is, and 0 contain JSON even inside the fence — including the replies produced under the "write it as JSON" instruction. L0 and L7 (both bracket rungs) therefore score 0 by construction of the corpus, not because the readers are broken.
+Note: collection provenance recorded at capture time: input sha `18fb5e17b15d`; see `bench/tolerance/RESULTS.md` for the full stamp set (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint).
+Note: L0 (strict JSON) and L7 (external JSON repair over raw bytes) are BRACKETS, not formats we ship.
+Note: L6 (`boundaries: any-field-line`) measures a rule the specification has NOT adopted (ISSUES I-11 open); the L1/L2 pair exposes the case-folding question that is still open (I-32).
+
+<!-- END TABLE ladder-2b -->
+
 <!-- BEGIN TABLE ladder -->
 
-## Tolerance ladder: the same recorded bytes re-read by 8 readers
+## Tolerance ladder: the same 1B recorded bytes re-read by 8 readers
 
 _field recall % per tolerance rung (key identity judged after scorer normalization)_
 
@@ -900,10 +1046,23 @@ _key-name compliance, counted BEFORE normalization_
 | hazard\|nobj | 0 | 0 | 0 | 0 | 0 |
 | hazard\|freeform | 80 | 80 | 0 | 0 | 0 |
 
+_how many output groups moved at each rung step (the unit is the group, not the field)_
+
+| rung step | groups improved | groups worsened | groups moved | sign test p |
+|:---|---:|---:|---:|---:|
+| L0→L1 | 7 | 0 | 7 | 0.016 |
+| L1→L2 | 0 | 0 | 0 | — |
+| L2→L3 | 3 | 0 | 3 | 0.250 |
+| L3→L4 | 0 | 0 | 0 | — |
+| L4→L5 | 0 | 0 | 0 | — |
+| L5→L6 | 2 | 0 | 2 | 0.500 |
+| L6→L7 | 0 | 7 | 7 | 0.016 |
+
 <!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
 
-Sources: recorded model outputs = `bench/model-write/out/writer-1b.jsonl` (sha `ec8f30e2d499`)
-Note: 64 recorded replies, 8 output groups, 1024 gold fields per rung; every rung re-reads the SAME bytes, so a rung-to-rung difference is a paired difference at field level.
+Sources: ladder report = `bench/tolerance/out/ladder-writer-1b.json` (sha `4e9cf51ae466`)<br>recorded model outputs = `bench/model-write/out/writer-1b.jsonl` (sha `ec8f30e2d499`)
+Note: 64 recorded replies (8 distinct), 8 output groups, 1024 gold fields per rung. Within an output group the recorded rows are greedy repeats of the same task, so the field-level McNemar columns are optimistic and are shown as descriptive; the sign test over output groups is the statistic this paper leans on.
+Note: the ladder report itself is an artifact: `bench/tolerance/out/ladder-writer-1b.json` re-reads `bench/model-write/out/writer-1b.jsonl` with readers built from the criteria option domain.
 Note: of the 64 recorded replies, 40 begin with a code fence, 0 parse as JSON as-is, and 0 contain JSON even inside the fence — including the replies produced under the "write it as JSON" instruction. L0 and L7 (both bracket rungs) therefore score 0 by construction of the corpus, not because the readers are broken.
 Note: collection provenance recorded at capture time: input sha `ec8f30e2d499`; see `bench/tolerance/RESULTS.md` for the full stamp set (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint).
 Note: L0 (strict JSON) and L7 (external JSON repair over raw bytes) are BRACKETS, not formats we ship.
@@ -995,6 +1154,7 @@ Note: The hazard arm uses anchors/aliases, `<<` merge keys, block scalars, `!!st
 | `1b-cs-leak.jsonl` | 8 | MiniCPM5-1B | en | leak | undefined | protocol | 4 | 2 | 0f5ad950c6fe | — (pre-provenance) | — (not recorded) |
 | `leak-2b.jsonl` | 6 | Qwen3.5-2B-Q4_K_M | en | leak | undefined | protocol | 4 | 2 | 1959b71a5369 | — (pre-provenance) | — (not recorded) |
 | `writer-1b.jsonl` | 64 | MiniCPM5-1B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 1 | ec8f30e2d499 | — (pre-provenance) | — (not recorded) |
+| `writer-2b.jsonl` | 64 | Qwen3.5-2B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 1 | 18fb5e17b15d | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
 
 <!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
 
