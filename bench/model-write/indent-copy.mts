@@ -1,0 +1,270 @@
+// SPDX-License-Identifier: Apache-2.0
+/**
+ * Indentation copy probe.
+ *
+ * Question: the read-side arms show that a MODEL reads ragged indentation without trouble
+ * (bench/model-read/out/ragged-*.jsonl). The conformance probes show that the READER loses fields on
+ * the same documents (packages/nobj-conformance/cases/90-indentation.json). What has never been
+ * measured is the middle step: does a model, asked only to copy a block, PRESERVE the indentation it
+ * was shown - and does it ever invent raggedness or tabs of its own? If it does, the spec gap is a
+ * live hazard rather than a thought experiment; if it never does, the gap stays cheap.
+ *
+ * Design: a pure copy task. The block is short (8 lines), the content is invented so prior knowledge
+ * cannot supply the values, and the instruction asks for an exact copy. Everything that changes
+ * between layouts is therefore the model's handling of the margin, not its reading of the task.
+ *
+ * Judge-free: the copy metrics are string comparisons, and the reader outcome is the production
+ * parser's field recall on the recorded bytes. No model judges anything.
+ *
+ * Run:  BASE=http://127.0.0.1:8099/v1 MODEL=MiniCPM5-1B-Q4_K_M GGUF=~/.local/share/ai/brain/... \
+ *         OUT=bench/model-write/out/indentcopy-1b.jsonl npx tsx bench/model-write/indent-copy.mts
+ * Dump: DUMP=1 npx tsx bench/model-write/indent-copy.mts   (prints the prompts, calls nothing)
+ */
+import { chatClient, withServer } from '../lib/llm.mts'
+import { NO_THINK, SAMPLING } from '../lib/sampling.mts'
+import { provenance } from '../lib/gguf-metadata.mts'
+import { isDegenerate } from '../lib/degeneration.mts'
+import { writeRows } from '../lib/jsonl.mts'
+import { nobjParse } from './readers.mts'
+
+const BASE = process.env.BASE ?? 'http://127.0.0.1:8099/v1'
+const MODEL = process.env.MODEL ?? 'MiniCPM5-1B-Q4_K_M'
+const OUT = process.env.OUT ?? 'bench/model-write/out/indentcopy.jsonl'
+const GGUF = process.env.GGUF ?? ''
+const MAXTOK = Number(process.env.MAXTOK ?? 400)
+const DUMP = process.env.DUMP === '1'
+
+/** the four documents share a shape so a difference cannot be a difference in content */
+type Doc = { site: string; l1: string; l2: string; note: string; gate: string; year: string }
+const DOCS: Doc[] = [
+  {
+    site: 'Sand Gap Farm',
+    l1: "The drover's gate still turns",
+    l2: 'on its original iron hinges',
+    note: 'oiled every spring',
+    gate: 'iron',
+    year: '1888',
+  },
+  {
+    site: 'Kiln Row',
+    l1: 'The brickmaker measured the kiln',
+    l2: 'in 1888 and drew it twice',
+    note: 'the drawing survives',
+    gate: 'oak',
+    year: '1902',
+  },
+  {
+    site: 'Weir Cottage',
+    l1: 'The miller rang the bell',
+    l2: 'whenever the weir was cleared',
+    note: 'the bell still hangs',
+    gate: 'stone',
+    year: '1874',
+  },
+  {
+    site: 'Rookery Steps',
+    l1: 'The quarryman left his tools',
+    l2: 'in the shelter for sixty years',
+    note: 'the shelter is gone',
+    gate: 'pine',
+    year: '1911',
+  },
+]
+
+type Layout = 'flat' | 'ind2' | 'ind3' | 'rup' | 'rdown' | 'tab' | 'mix'
+export const LAYOUTS: Layout[] = ['flat', 'ind2', 'ind3', 'rup', 'rdown', 'tab', 'mix']
+
+/**
+ * Leading whitespace for one nesting level; `n` counts the lines already written at that level, so
+ * the ragged layouts make SIBLINGS disagree, which is the case the spec has not decided:
+ *   rup    level 1 sits at 2 spaces and level 2 at 3, so a child is one space deeper than a unit
+ *   rdown  level 1 sits at 4 spaces and level 2 at 2, so the child is shallower than its parent
+ *   mix    siblings at the same level alternate two spaces and a tab
+ */
+function unitOf(layout: Layout, level: number, n: number): string {
+  if (layout === 'flat') return ''
+  if (layout === 'ind2') return ' '.repeat(2 * level)
+  if (layout === 'ind3') return ' '.repeat(3 * level)
+  if (layout === 'rup') return ' '.repeat(level === 1 ? 2 : 3)
+  if (layout === 'rdown') return ' '.repeat(level === 1 ? 4 : 2)
+  if (layout === 'tab') return '\t'.repeat(level)
+  return n % 2 === 1 ? ' '.repeat(2 * level) : '\t'.repeat(level)
+}
+
+function block(d: Doc, layout: Layout): string {
+  const seen = new Map<number, number>()
+  const at = (level: number) => {
+    const n = (seen.get(level) ?? 0) + 1
+    seen.set(level, n)
+    return unitOf(layout, level, n)
+  }
+  return [
+    `Site: ${d.site}`,
+    'Notice:',
+    `${at(1)}Line one: ${d.l1}`,
+    `${at(1)}Line two: ${d.l2}`,
+    `${at(2)}Note: ${d.note}`,
+    'Items:',
+    `${at(1)}- Gate: ${d.gate}`,
+    `${at(1)}- Year: ${d.year}`,
+    'End of block.',
+  ].join('\n')
+}
+
+const goldOf = (d: Doc) => ({
+  Site: d.site,
+  Notice: { 'Line one': d.l1, 'Line two': d.l2, Note: d.note },
+  Items: [{ Gate: d.gate }, { Year: d.year }],
+})
+
+const SCHEMA = {
+  type: 'object',
+  properties: {
+    Site: { type: 'string' },
+    Notice: {
+      type: 'object',
+      properties: { 'Line one': { type: 'string' }, 'Line two': { type: 'string' } },
+    },
+    Items: {
+      type: 'array',
+      items: { type: 'object', properties: { Gate: { type: 'string' }, Year: { type: 'string' } } },
+    },
+  },
+}
+
+/** gold and parsed leaves, compared by normalised text: judge-free field recall */
+function leaves(v: any, path = ''): Map<string, string> {
+  const out = new Map<string, string>()
+  if (v === null || v === undefined) return out
+  if (Array.isArray(v))
+    v.forEach((x, i) => {
+      for (const [k, s] of leaves(x, `${path}.${i}`)) out.set(k, s)
+    })
+  else if (typeof v === 'object')
+    for (const [k, x] of Object.entries(v)) {
+      for (const [p, s] of leaves(x, path ? `${path}.${k}` : k)) out.set(p, s)
+    }
+  else out.set(path, String(v))
+  return out
+}
+const norm = (s: string) =>
+  s
+    .replace(/^["'`]|["'`]$/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+function leafRecall(gold: any, parsed: any) {
+  const g = leaves(gold)
+  const p = leaves(parsed)
+  let hit = 0
+  for (const [k, v] of g) if (p.has(k) && norm(p.get(k)!) === norm(v)) hit++
+  return { hit, total: g.size }
+}
+
+/** margins a reader would see: the leading whitespace run of every non-blank line */
+function margins(text: string): number[] {
+  const out: number[] = []
+  for (const ln of text.split('\n')) {
+    const m = ln.match(/^[ \t]*\S/)
+    if (!m) continue
+    out.push(m[0].length - 1)
+  }
+  return out
+}
+const hasTabMargin = (text: string) => /^[ \t]*\t[ \t]*\S/.test(text)
+/** drop a code fence and trailing spaces so a fence is not scored as a margin change */
+function unwrap(text: string): string {
+  const t = text
+    .replace(/^\s*```[a-z]*\s*/i, '')
+    .replace(/```\s*$/, '')
+    .replace(/[ \t]+$/gm, '')
+  return t.replace(/^\s+/, '').replace(/\s+$/, '')
+}
+function sameCopy(a: string, b: string): boolean {
+  const norm = (t: string) =>
+    unwrap(t)
+      .split('\n')
+      .map((l) => l.replace(/[ \t]+$/, ''))
+      .join('\n')
+  return norm(a) === norm(b)
+}
+
+interface CopyRow {
+  layout: Layout
+  doc: string
+  block: string
+  raw: string
+  exact: boolean
+  marginsIn: number[]
+  marginsOut: number[]
+  tabsIn: boolean
+  tabsOut: boolean
+  flattened: boolean
+  raggedOut: boolean
+  fieldsHit: number
+  fieldsTotal: number
+  degenerate: boolean
+  truncated: boolean
+  finish: string | null
+  ms: number
+  prov: unknown
+}
+
+async function main() {
+  const client = chatClient(BASE)
+  const parse = await nobjParse()
+  const server = await client.serverProps()
+  const prov = GGUF ? withServer(provenance(GGUF), server) : withServer(null, server)
+  const rows: CopyRow[] = []
+  for (const layout of LAYOUTS) {
+    for (const d of DOCS) {
+      const src = block(d, layout)
+      const prompt = ['Copy these lines exactly as they are, and write nothing else:', '', src].join('\n')
+      if (DUMP) {
+        console.log(`### ${layout} / ${d.site}\n${prompt}\n`)
+        continue
+      }
+      const t0 = Date.now()
+      const r = await client.chat({
+        ...SAMPLING,
+        ...NO_THINK,
+        model: MODEL,
+        max_tokens: MAXTOK,
+        messages: [{ role: 'user', content: prompt }],
+      })
+      const raw = r.content ?? ''
+      const unw = unwrap(raw)
+      const inM = margins(src)
+      const outM = margins(unw)
+      const parsed = await parse(raw, SCHEMA, { profile: 'full' })
+      const rec = leafRecall(goldOf(d), parsed)
+      rows.push({
+        layout,
+        doc: d.site,
+        block: src,
+        raw,
+        exact: sameCopy(src, raw),
+        marginsIn: inM,
+        marginsOut: outM,
+        tabsIn: hasTabMargin(src),
+        tabsOut: hasTabMargin(unw),
+        flattened: inM.length > 0 && outM.length === 0,
+        raggedOut: new Set(outM).size > 1 && new Set(inM).size <= 1,
+        fieldsHit: rec.hit,
+        fieldsTotal: rec.total,
+        degenerate: isDegenerate(raw),
+        truncated: r.finish_reason === 'length',
+        finish: r.finish_reason ?? null,
+        ms: Date.now() - t0,
+        prov,
+      })
+      const tag = `${layout.padEnd(8)} ${d.site.padEnd(15)} exact=${rows.at(-1)!.exact ? 'y' : 'n'} fields=${rec.hit}/${rec.total} margins=[${outM.join(',')}]`
+      console.log(tag)
+    }
+  }
+  if (DUMP) return
+  writeRows(OUT, rows)
+  console.log(`wrote ${rows.length} rows to ${OUT}`)
+}
+
+await main()
