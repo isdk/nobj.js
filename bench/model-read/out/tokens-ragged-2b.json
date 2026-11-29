@@ -1,0 +1,855 @@
+{
+  "model": "Qwen3.5-2B-Q4_K_M",
+  "depths": [
+    1,
+    4,
+    7
+  ],
+  "items": 4,
+  "langs": [
+    "en",
+    "zh"
+  ],
+  "rows": [
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 1,
+      "tokens": 485,
+      "chars": 1636
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_indtab",
+      "depth": 1,
+      "tokens": 491,
+      "chars": 1588
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rup",
+      "depth": 1,
+      "tokens": 485,
+      "chars": 1732
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rdown",
+      "depth": 1,
+      "tokens": 485,
+      "chars": 1876
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_raggedmix",
+      "depth": 1,
+      "tokens": 515,
+      "chars": 1708
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 1,
+      "tokens": 483,
+      "chars": 1626
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_indtab",
+      "depth": 1,
+      "tokens": 489,
+      "chars": 1578
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rup",
+      "depth": 1,
+      "tokens": 483,
+      "chars": 1722
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rdown",
+      "depth": 1,
+      "tokens": 483,
+      "chars": 1866
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_raggedmix",
+      "depth": 1,
+      "tokens": 513,
+      "chars": 1698
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 1,
+      "tokens": 483,
+      "chars": 1622
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_indtab",
+      "depth": 1,
+      "tokens": 489,
+      "chars": 1574
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rup",
+      "depth": 1,
+      "tokens": 483,
+      "chars": 1718
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rdown",
+      "depth": 1,
+      "tokens": 483,
+      "chars": 1862
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_raggedmix",
+      "depth": 1,
+      "tokens": 513,
+      "chars": 1694
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 1,
+      "tokens": 485,
+      "chars": 1627
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_indtab",
+      "depth": 1,
+      "tokens": 491,
+      "chars": 1579
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rup",
+      "depth": 1,
+      "tokens": 485,
+      "chars": 1723
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rdown",
+      "depth": 1,
+      "tokens": 485,
+      "chars": 1867
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_raggedmix",
+      "depth": 1,
+      "tokens": 515,
+      "chars": 1699
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 4,
+      "tokens": 521,
+      "chars": 1876
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_indtab",
+      "depth": 4,
+      "tokens": 563,
+      "chars": 1747
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rup",
+      "depth": 4,
+      "tokens": 521,
+      "chars": 1918
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rdown",
+      "depth": 4,
+      "tokens": 521,
+      "chars": 1945
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_raggedmix",
+      "depth": 4,
+      "tokens": 542,
+      "chars": 1822
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 4,
+      "tokens": 519,
+      "chars": 1866
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_indtab",
+      "depth": 4,
+      "tokens": 561,
+      "chars": 1737
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rup",
+      "depth": 4,
+      "tokens": 519,
+      "chars": 1908
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rdown",
+      "depth": 4,
+      "tokens": 519,
+      "chars": 1935
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_raggedmix",
+      "depth": 4,
+      "tokens": 540,
+      "chars": 1812
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 4,
+      "tokens": 519,
+      "chars": 1862
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_indtab",
+      "depth": 4,
+      "tokens": 561,
+      "chars": 1733
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rup",
+      "depth": 4,
+      "tokens": 519,
+      "chars": 1904
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rdown",
+      "depth": 4,
+      "tokens": 519,
+      "chars": 1931
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_raggedmix",
+      "depth": 4,
+      "tokens": 540,
+      "chars": 1808
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 4,
+      "tokens": 521,
+      "chars": 1867
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_indtab",
+      "depth": 4,
+      "tokens": 563,
+      "chars": 1738
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rup",
+      "depth": 4,
+      "tokens": 521,
+      "chars": 1909
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rdown",
+      "depth": 4,
+      "tokens": 521,
+      "chars": 1936
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_raggedmix",
+      "depth": 4,
+      "tokens": 542,
+      "chars": 1813
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 7,
+      "tokens": 557,
+      "chars": 2158
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_indtab",
+      "depth": 7,
+      "tokens": 611,
+      "chars": 1921
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rup",
+      "depth": 7,
+      "tokens": 557,
+      "chars": 2119
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rdown",
+      "depth": 7,
+      "tokens": 557,
+      "chars": 1996
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_raggedmix",
+      "depth": 7,
+      "tokens": 587,
+      "chars": 1924
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 7,
+      "tokens": 555,
+      "chars": 2148
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_indtab",
+      "depth": 7,
+      "tokens": 609,
+      "chars": 1911
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rup",
+      "depth": 7,
+      "tokens": 555,
+      "chars": 2109
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rdown",
+      "depth": 7,
+      "tokens": 555,
+      "chars": 1986
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_raggedmix",
+      "depth": 7,
+      "tokens": 585,
+      "chars": 1914
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 7,
+      "tokens": 555,
+      "chars": 2144
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_indtab",
+      "depth": 7,
+      "tokens": 609,
+      "chars": 1907
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rup",
+      "depth": 7,
+      "tokens": 555,
+      "chars": 2105
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rdown",
+      "depth": 7,
+      "tokens": 555,
+      "chars": 1982
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_raggedmix",
+      "depth": 7,
+      "tokens": 585,
+      "chars": 1910
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj",
+      "depth": 7,
+      "tokens": 557,
+      "chars": 2149
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_indtab",
+      "depth": 7,
+      "tokens": 611,
+      "chars": 1912
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rup",
+      "depth": 7,
+      "tokens": 557,
+      "chars": 2110
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_rdown",
+      "depth": 7,
+      "tokens": 557,
+      "chars": 1987
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_raggedmix",
+      "depth": 7,
+      "tokens": 587,
+      "chars": 1915
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj",
+      "depth": 1,
+      "tokens": 563,
+      "chars": 721
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_indtab",
+      "depth": 1,
+      "tokens": 515,
+      "chars": 673
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rup",
+      "depth": 1,
+      "tokens": 563,
+      "chars": 817
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rdown",
+      "depth": 1,
+      "tokens": 563,
+      "chars": 961
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_raggedmix",
+      "depth": 1,
+      "tokens": 563,
+      "chars": 793
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj",
+      "depth": 1,
+      "tokens": 560,
+      "chars": 717
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_indtab",
+      "depth": 1,
+      "tokens": 512,
+      "chars": 669
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rup",
+      "depth": 1,
+      "tokens": 560,
+      "chars": 813
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rdown",
+      "depth": 1,
+      "tokens": 560,
+      "chars": 957
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_raggedmix",
+      "depth": 1,
+      "tokens": 560,
+      "chars": 789
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj",
+      "depth": 1,
+      "tokens": 561,
+      "chars": 717
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_indtab",
+      "depth": 1,
+      "tokens": 513,
+      "chars": 669
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rup",
+      "depth": 1,
+      "tokens": 561,
+      "chars": 813
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rdown",
+      "depth": 1,
+      "tokens": 561,
+      "chars": 957
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_raggedmix",
+      "depth": 1,
+      "tokens": 561,
+      "chars": 789
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj",
+      "depth": 1,
+      "tokens": 565,
+      "chars": 721
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_indtab",
+      "depth": 1,
+      "tokens": 517,
+      "chars": 673
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rup",
+      "depth": 1,
+      "tokens": 565,
+      "chars": 817
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rdown",
+      "depth": 1,
+      "tokens": 565,
+      "chars": 961
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_raggedmix",
+      "depth": 1,
+      "tokens": 565,
+      "chars": 793
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj",
+      "depth": 4,
+      "tokens": 608,
+      "chars": 919
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_indtab",
+      "depth": 4,
+      "tokens": 590,
+      "chars": 790
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rup",
+      "depth": 4,
+      "tokens": 608,
+      "chars": 961
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rdown",
+      "depth": 4,
+      "tokens": 608,
+      "chars": 988
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_raggedmix",
+      "depth": 4,
+      "tokens": 608,
+      "chars": 865
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj",
+      "depth": 4,
+      "tokens": 605,
+      "chars": 915
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_indtab",
+      "depth": 4,
+      "tokens": 587,
+      "chars": 786
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rup",
+      "depth": 4,
+      "tokens": 605,
+      "chars": 957
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rdown",
+      "depth": 4,
+      "tokens": 605,
+      "chars": 984
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_raggedmix",
+      "depth": 4,
+      "tokens": 605,
+      "chars": 861
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj",
+      "depth": 4,
+      "tokens": 606,
+      "chars": 915
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_indtab",
+      "depth": 4,
+      "tokens": 588,
+      "chars": 786
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rup",
+      "depth": 4,
+      "tokens": 606,
+      "chars": 957
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rdown",
+      "depth": 4,
+      "tokens": 606,
+      "chars": 984
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_raggedmix",
+      "depth": 4,
+      "tokens": 606,
+      "chars": 861
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj",
+      "depth": 4,
+      "tokens": 610,
+      "chars": 919
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_indtab",
+      "depth": 4,
+      "tokens": 592,
+      "chars": 790
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rup",
+      "depth": 4,
+      "tokens": 610,
+      "chars": 961
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rdown",
+      "depth": 4,
+      "tokens": 610,
+      "chars": 988
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_raggedmix",
+      "depth": 4,
+      "tokens": 610,
+      "chars": 865
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj",
+      "depth": 7,
+      "tokens": 653,
+      "chars": 1171
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_indtab",
+      "depth": 7,
+      "tokens": 638,
+      "chars": 934
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rup",
+      "depth": 7,
+      "tokens": 653,
+      "chars": 1132
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rdown",
+      "depth": 7,
+      "tokens": 653,
+      "chars": 1009
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_raggedmix",
+      "depth": 7,
+      "tokens": 653,
+      "chars": 937
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj",
+      "depth": 7,
+      "tokens": 650,
+      "chars": 1167
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_indtab",
+      "depth": 7,
+      "tokens": 635,
+      "chars": 930
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rup",
+      "depth": 7,
+      "tokens": 650,
+      "chars": 1128
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rdown",
+      "depth": 7,
+      "tokens": 650,
+      "chars": 1005
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_raggedmix",
+      "depth": 7,
+      "tokens": 650,
+      "chars": 933
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj",
+      "depth": 7,
+      "tokens": 651,
+      "chars": 1167
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_indtab",
+      "depth": 7,
+      "tokens": 636,
+      "chars": 930
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rup",
+      "depth": 7,
+      "tokens": 651,
+      "chars": 1128
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rdown",
+      "depth": 7,
+      "tokens": 651,
+      "chars": 1005
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_raggedmix",
+      "depth": 7,
+      "tokens": 651,
+      "chars": 933
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj",
+      "depth": 7,
+      "tokens": 655,
+      "chars": 1171
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_indtab",
+      "depth": 7,
+      "tokens": 640,
+      "chars": 934
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rup",
+      "depth": 7,
+      "tokens": 655,
+      "chars": 1132
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_rdown",
+      "depth": 7,
+      "tokens": 655,
+      "chars": 1009
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_raggedmix",
+      "depth": 7,
+      "tokens": 655,
+      "chars": 937
+    }
+  ]
+}
