@@ -775,10 +775,53 @@ Conformance corpora for data-interchange syntax are an old and effective traditi
 for browsers, W3C/JSON Schema test collections); the criteria package here follows that pattern, with
 the twist that its second implementation is used as a probe for over-fitting to the reference code.
 
-_Reference list to be finalized before submission: the identifiers above were checked against arXiv
-and ACL Anthology listings on 2026-11-29; the local project notes cite one adjacent paper
-(relay-tier format results) whose identifier we have not yet re-verified, and it is not cited here
-until verified._
+### References
+
+Each entry names what this paper takes from it, because a related-work list that does not say what was
+used cannot be checked by a reader.
+
+1. Do Xuan Long, Ngoc-Hai Nguyen, Tiviatis Sim, et al. _LLMs Are Biased Towards Output Formats!
+   Systematically Evaluating and Mitigating Output Format Bias of LLMs._ arXiv 2408.08656; NAACL 2025
+   (`2025.naacl-long.15`). — the format-bias metric and the ranking framing §1 argues is unstable.
+2. Z. R. Tam, C.-K. Wu, Y.-L. Tsai, et al. _Let Me Speak Freely? A Study on the Impact of Format
+   Restrictions on Performance of Large Language Models._ arXiv 2408.02442. — the cost side of
+   restricting output, which §5.7 does not dispute.
+3. P. Lepagnol, S. Ghannay, T. Gerald, C. Servan, S. Rosset. _Format Matters: A Critical Evaluation of
+   Output Formats for Prompting LLMs in SLU and NER._ LREC 2026 (`2026.lrec-1.593`). — measured swings
+   across JSON / XML / inline key-values on SLU and NER; the tier-conditioned reading in §1.
+4. R. Ravikumar, N. Ibrahim, R. Batista-Navarro. _Lost in Formatting: How Output Formats Skew LLM
+   Performance on Information Extraction._ EACL 2026. — format skew on information extraction with
+   otherwise fixed prompts.
+5. D. McMillan. _Structured Context Engineering for File-Native Agentic Systems: Evaluating Schema
+   Accuracy, Format Effectiveness, and Multi-File Navigation at Scale._ arXiv 2602.05447. — the
+   frontier-tier null on aggregate accuracy that the capability-gating claim has to explain.
+6. D. P. Mehta. _Format Sensitivity Index: Token-Controlled Prompt Wrapper Robustness and Schema
+   Compliance in LLM Benchmarking._ arXiv 2607.09665. — token-controlled wrapper comparisons; the reason
+   every sensitivity table here carries its own token column rather than a footnote about length.
+7. Y. Le, et al. _Schema-Key Wording as an Instruction Channel in Structured Generation under
+   Constrained Decoding._ arXiv 2604.14862; AACL 2026 (`2026.aacl-long.116`). — the naming channel under
+   constraints; §5.7 and design rule 1 engage it directly.
+8. A. Chavan. _Constrained Decoding Eliminates Structural Failures in Small LLMs but Reveals a
+   Scale-Dependent Semantic Gap._ arXiv 2609.23742. — an independent report of the same shape §5.7
+   measures: grammar fixes structure, not meaning, and the residue is scale-dependent.
+9. S. Geng, H. Cooper, M. Moskal, et al. _JSONSchemaBench: A Rigorous Benchmark of Structured Outputs
+   for Language Models._ arXiv 2501.10868. — the conformance-testing tradition the criteria package
+   follows, and the decoder guarantee this paper deliberately does not compete with.
+10. A. K. Singh, H. V. Khurdula, Y. D. Khemlani. _The Structured Output Benchmark: A Multi-Source
+    Benchmark for Evaluating Structured Output Quality in Large Language Models._ arXiv 2604.25359. —
+    schema compliance and faithfulness as separate metrics; our ladder is a statement about the reader,
+    not about model quality.
+11. M. Schall, G. de Melo. _Token-Oriented Object Notation vs JSON: A Benchmark of Plain and Constrained
+    Decoding Generation._ arXiv 2603.03306. — notation comparison under constrained decoding, including
+    the fixed instructional overhead a non-standard notation has to amortise.
+12. _YAML Ain't Markup Language (YAML) revision 1.2.2_ and its specification change log
+    (<https://yaml.org/spec/1.2.2/ext/changes/>); go-yaml issue #214, _Boolean support inconsistent with
+    the YAML 1.2 spec_ (<https://github.com/go-yaml/yaml/issues/214>). — the documented core-schema change
+    and the long tail of parser disagreement that the hostile-construct arm rests on.
+
+Identifiers, venues and titles were re-checked against arXiv, ACL Anthology, LREC proceedings and
+yaml.org on 2026-11-29. Adjacent work whose identifier could not be re-verified is not cited, including
+one item in the project's own reading notes.
 
 ## Appendix A — Run manifest
 
