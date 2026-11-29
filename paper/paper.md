@@ -811,6 +811,152 @@ Note: the payload shape is the one every other read-side table uses (`--records 
 
 <!-- END TABLE indentation -->
 
+### 5.11 Ragged indentation: the model reads it, the model normalises it, the reader loses the field
+
+A document whose siblings disagree about the margin — one field at two spaces, the next at three, a
+third at four, some at tabs — is the kind of thing a hand-edited file and a merge conflict produce
+daily. Table `indent-fidelity` measures three separate things about it, because conflating them is
+where this kind of claim usually goes wrong: what a model _reads_, what a model _re-emits_, and what
+the two implementations of this specification _return_.
+
+**Reading it costs nothing.** The margin agreement of the payload (uniform tab, a child one space
+deeper than its siblings, a child shallower than its parent, siblings alternating two spaces and a
+tab) is invisible to the model: at 1B in English all five arms answer 88.9% of the questions
+correctly, and the largest movement anywhere in the four blocks is 5.0 pp, which appears as a _gain_
+in the hardest block (1B, Chinese, reference arm at 16.1%) and is not stable across tiers. Models do
+not need the margin to be consistent to answer questions about the content.
+
+**Copying it is where the tiers part company, in the wrong direction.** Asked to re-emit a 9-line
+block exactly, neither tier is a reliable copier: the canonical margin is reproduced byte-for-byte 3
+of 4 times at 1B and 2 of 4 at 2B. What matters more is what they do to an inconsistent margin. No
+model in either tier ever _invented_ a ragged margin where the block had one (0 of 4 in every
+layout), so ragged input is something a renderer, a hand edit or a merge produces, not something a
+model produces from clean input. And on the mixed tab/space block the two tiers do opposite things:
+the 2B reproduces it faithfully (4 of 4 byte-exact) so the document's own ceiling passes straight
+through to the reader, while the 1B re-indents it (1 of 4 exact) and recovers 58.3 of its leaves
+against a 33.3 ceiling. The larger model is the more faithful one, and faithfulness to a document
+nobody can parse is the worse outcome. A prompt demanding verbatim reproduction would have made the
+smaller model worse and left the larger one unchanged.
+
+**And the ceiling is the reader's, not the model's.** The ceiling column in Table `indent-fidelity`
+has no model in it: the recorded block is handed to the reference reader directly. The reference
+reader tolerates uneven-but-coherent margins — three spaces, a uniform tab, a child one space deeper,
+a child shallower than its parent, all at a 100.0 ceiling — and fails where the nesting _cue_ is
+damaged rather than inconsistent: no margin at all (50.0) and mixed tab/space siblings (33.3). The
+sign of the gap column then says who did what: at 1B every layout loses leaves against its own
+ceiling, from −4.2 on the canonical margin to −12.5 on the uniform-tab one, and at 2B the losses
+appear on the canonical and three-space margins (−16.7 and −8.3) while the ragged arms land exactly
+on the ceiling. So the largest single number in this experiment is not a model effect at all: it is
+the 66.7 points of document the reader cannot rebuild from a mixed-margin block, and it is a
+specification hole, not a model hole.
+
+**The reading end has no agreed answer.** The same documents are in the conformance corpus now
+(`packages/nobj-conformance/cases/90-indentation.json`, one graded control and five probes). They are
+**probes, not judged**: the specification says nesting is defined by indentation and never says what
+an indentation unit is or whether siblings must agree, and the two implementations answer in three
+different ways. With a sibling one space deeper, the reference reader returns `{"Outer":{"A":1}}` —
+the field is gone with no error raised — while the Python core returns `{"Outer":{"A":1,"B":2}}`.
+With a two-space sibling and a tab sibling, the Python core puts the field at the **top level** and
+turns the integer into a **string**. With tabs at both levels, the reference reader nests correctly and
+the Python core loses the **parent object** entirely. The root cause is arithmetic, not intent: the
+reference implementation counts characters (a tab is one unit), the Python core strips spaces only (a
+tab counts as zero). This is tracked as an open disagreement (`conformance/ISSUES.md` I-38) with the
+three candidate rulings written down, and it is **not adjudicated** — choosing one changes what the
+second implementation must do, so the ruling has to precede the code.
+
+<!-- BEGIN TABLE indent-fidelity -->
+
+## A margin the siblings disagree about: the model reads it, the model copies it, and the reader loses the field
+
+### reads it: 1B, lang=en, questions answered correctly (%)
+
+| margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| 2 spaces at every level (reference) | 88.9 | 0.0 | 180 | - | (reference) | 475.5 | +0.0% |
+| one tab at every level (uniform) | 88.9 | 0.0 | 180 | +0.0 | n.s. | 514.5 | +8.2% |
+| a child one space deeper than its siblings | 88.9 | 0.0 | 180 | +0.0 | n.s. | 475.5 | +0.0% |
+| a child shallower than its parent | 88.9 | 0.0 | 180 | +0.0 | n.s. | 475.5 | +0.0% |
+| siblings alternate two spaces and a tab | 88.9 | 0.0 | 180 | +0.0 | n.s. | 502.5 | +5.7% |
+
+### reads it: 1B, lang=zh, questions answered correctly (%)
+
+| margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| 2 spaces at every level (reference) | 16.1 | 0.0 | 180 | - | (reference) | 556.3 | +0.0% |
+| one tab at every level (uniform) | 15.6 | 0.0 | 180 | -0.6 | n.s. | 542.3 | -2.5% |
+| a child one space deeper than its siblings | 16.1 | 0.0 | 180 | +0.0 | n.s. | 556.3 | +0.0% |
+| a child shallower than its parent | 21.1 | 0.0 | 180 | +5.0 | p<0.05 | 556.3 | +0.0% |
+| siblings alternate two spaces and a tab | 17.2 | 0.0 | 180 | +1.1 | n.s. | 559.3 | +0.5% |
+
+### reads it: 2B, lang=en, questions answered correctly (%)
+
+| margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| 2 spaces at every level (reference) | 95.0 | 0.0 | 180 | - | (reference) | 520.0 | +0.0% |
+| one tab at every level (uniform) | 94.4 | 0.0 | 180 | -0.6 | n.s. | 554.0 | +6.5% |
+| a child one space deeper than its siblings | 95.0 | 0.0 | 180 | +0.0 | n.s. | 520.0 | +0.0% |
+| a child shallower than its parent | 95.6 | 0.0 | 180 | +0.6 | n.s. | 520.0 | +0.0% |
+| siblings alternate two spaces and a tab | 94.4 | 0.0 | 180 | -0.6 | n.s. | 547.0 | +5.2% |
+
+### reads it: 2B, lang=zh, questions answered correctly (%)
+
+| margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| 2 spaces at every level (reference) | 92.2 | 0.0 | 180 | - | (reference) | 607.3 | +0.0% |
+| one tab at every level (uniform) | 91.1 | 0.0 | 180 | -1.1 | n.s. | 580.3 | -4.4% |
+| a child one space deeper than its siblings | 90.0 | 0.0 | 180 | -2.2 | p<0.05 | 607.3 | +0.0% |
+| a child shallower than its parent | 91.1 | 0.0 | 180 | -1.1 | n.s. | 607.3 | +0.0% |
+| siblings alternate two spaces and a tab | 90.0 | 0.0 | 180 | -2.2 | n.s. | 607.3 | +0.0% |
+
+### copies it: 1B re-emits a 9-line block (4 documents per layout, greedy)
+
+| input layout | byte-exact copies (of 4) | ceiling: leaves the reader keeps from the block as shown % | leaves the reader keeps from the model reply % | reply minus ceiling (pp) | replies with a tab margin | replies that flatten the margin | replies that invent ragged margins |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| no margin anywhere (control) | 3 | 50.0 | 45.8 | -4.2 | 0 | 0 | 0 |
+| two spaces per level (canonical) | 3 | 100.0 | 95.8 | -4.2 | 0 | 1 | 0 |
+| three spaces per level | 2 | 100.0 | 91.7 | -8.3 | 0 | 2 | 0 |
+| a child one space deeper than its siblings | 3 | 100.0 | 95.8 | -4.2 | 0 | 1 | 0 |
+| a child shallower than its parent | 2 | 100.0 | 95.8 | -4.2 | 0 | 1 | 0 |
+| one tab per level | 3 | 100.0 | 87.5 | -12.5 | 3 | 1 | 0 |
+| siblings alternate two spaces and a tab | 1 | 33.3 | 58.3 | +25.0 | 2 | 2 | 0 |
+
+### copies it: 2B re-emits a 9-line block (4 documents per layout, greedy)
+
+| input layout | byte-exact copies (of 4) | ceiling: leaves the reader keeps from the block as shown % | leaves the reader keeps from the model reply % | reply minus ceiling (pp) | replies with a tab margin | replies that flatten the margin | replies that invent ragged margins |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| no margin anywhere (control) | 4 | 50.0 | 50.0 | +0.0 | 0 | 0 | 0 |
+| two spaces per level (canonical) | 2 | 100.0 | 83.3 | -16.7 | 0 | 0 | 0 |
+| three spaces per level | 3 | 100.0 | 91.7 | -8.3 | 0 | 0 | 0 |
+| a child one space deeper than its siblings | 3 | 100.0 | 91.7 | -8.3 | 0 | 0 | 0 |
+| a child shallower than its parent | 4 | 100.0 | 100.0 | +0.0 | 0 | 0 | 0 |
+| one tab per level | 4 | 100.0 | 100.0 | +0.0 | 4 | 0 | 0 |
+| siblings alternate two spaces and a tab | 4 | 33.3 | 33.3 | +0.0 | 4 | 0 | 0 |
+
+### and what the reader returns: the same document in both implementations (conformance probes, not judged)
+
+| case | the document | profile | nobj-ref returns | nobj-py returns |
+|:---|---:|---:|---:|---:|
+| ind-mix-005 | siblings where one is indented with a tab and the other with two spaces (probe, not judged) | core-0.1 | {"Outer":{"A":1}} | {"Outer":{"A":1},"B":"2"} |
+| ind-ragged-down-003 | a sibling shallower than the previous one: does it close the block? (probe, not judged) | core-0.1 | {"Outer":{"A":1}} | {"Outer":{"A":1,"B":2}} |
+| ind-ragged-up-002 | a sibling one space deeper: sibling, or child of the previous key? (probe, not judged) | core-0.1 | {"Outer":{"A":1}} | {"Outer":{"A":1,"B":2}} |
+| ind-tab-004 | does one tab count as one indent unit? (probe, not judged) | core-0.1 | {"Outer":{"A":1,"B":2}} | {"A":"1","B":"2"} |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: read 1B en = `bench/model-read/out/ragged-en-1b.jsonl` (sha `6d743a3900ef`)<br>read 1B zh = `bench/model-read/out/ragged-zh-1b.jsonl` (sha `422865c16867`)<br>read 2B en = `bench/model-read/out/ragged-en-2b.jsonl` (sha `ddfd23e18a41`)<br>read 2B zh = `bench/model-read/out/ragged-zh-2b.jsonl` (sha `7791047ea96f`)<br>copy probe 1B = `bench/model-write/out/indentcopy-1b.jsonl` (sha `416aee7219a1`)<br>copy probe 2B = `bench/model-write/out/indentcopy-2b.jsonl` (sha `f0f592ba0768`)<br>conformance report = `conformance/REPORT.json` (sha `5243e9ddceb4`)
+Note: the read-side arms hold keys, values, order, nesting and line punctuation fixed and change only the margin: `bench/model-read/serialization-arms.test.mts` asserts that stripping leading whitespace makes each ragged arm byte-identical to the 2-space baseline
+Note: the copy block is 9 lines of invented content (4 documents per layout, one greedy pass per model): the instruction asks for an exact copy, so anything that moves is the model handling the margin, not the model interpreting a task. Leaf recall counts the 6 declared leaves by normalised text; it is computed from the recorded bytes at generation time, not transcribed
+Note: the ceiling column has NO model in it: the recorded block is handed to the reference reader directly, so a shortfall there belongs to the document and its contract, not to a model. The gap column is then the model's contribution, with a sign: negative means the reply lost leaves the document would have kept, positive means the reply recovered leaves the document as shown could not
+Note: the mixed-whitespace arm is the case where the sign is positive at both tiers: the block as shown only yields a third of its leaves, and the model's reply yields more, because the model normalises the margin instead of copying it. Exact-copy fidelity and data recovery point in OPPOSITE directions there, which is why both columns are printed
+Note: no model invented a ragged margin in any layout (0 of 4 everywhere): ragged input is something a renderer or a human editor produces, not something a model produces from clean input
+Note: a code fence is stripped before comparison, so fence wrapping is never counted as a margin change; trailing spaces are stripped for the same reason
+Note: "flatten the margin" counts replies whose deepest margin is shallower than the block they were shown - the model deleting a nesting cue; "invent ragged margins" counts replies that use more than one distinct margin width where the block used one
+Note: the last block is read from the committed conformance report (`conformance/REPORT.json`, open disagreements). Those cases are probes: neither implementation is judged, the semantics are undecided and tracked as `conformance/ISSUES.md` I-38. The two implementations count whitespace differently (the reference counts characters, so a tab is one unit; the Python core strips spaces only, so a tab counts as zero), which is why the same document comes back as a dropped field in one and a top-level string in the other
+Note: no claim in this table is that one implementation is right: the finding is that a document models read without difficulty has no agreed meaning at the reading end, and that models answer that ambiguity by normalising the margin rather than preserving it
+Note: the probe document is pinned by `bench/model-write/indent-copy.test.mts`: stripping the margin makes the seven layouts byte-identical, and the canonical layout must round-trip completely through the reference reader. An earlier version of this probe nested a key under a scalar sibling, which the spec turns into a string continuation, so its numbers described the probe document instead of the models; that version was discarded and its runs rescored (`RESCORE=` in the probe script)
+
+<!-- END TABLE indent-fidelity -->
+
 ## 6 Threats to validity — what these numbers do not support
 
 - **Tiers.** Three locally quantized checkpoints, all small. The capability-gating result is measured,
@@ -880,7 +1026,16 @@ Stated as things an author of a schema-to-text mapping can check cheaply:
    delimiter that cannot occur inside it (Table `quoting`). And count degenerate output separately from
    parse failures — a looping reply loses every field at once, and a parse-rate table records it as one
    bad row.
-10. Keep an indent; do not tune its width. 1, 2 and 4 spaces and a tab are interchangeable within noise
+10. Do not treat a model as a layout-preserving copier, and do not trust a reader with an ambiguous
+    margin. Neither tier reproduces a bad document reliably, and the tier that reproduces the mixed
+    arm most reliably (4 of 4 byte-exact at 2B) is the one whose data comes back worst, because the
+    document itself yields only 33.3 of its leaves to the reader — while the 1B re-indents the same
+    block and recovers 58.3 (Table `indent-fidelity`). So: emit the margin from a renderer rather than
+    typing it; do not demand verbatim reproduction of a layout you have not validated; and if your
+    specification allows indentation, say what an indentation unit is and what "siblings disagree"
+    means, because two implementations of this one specification currently return a dropped field, a
+    top-level string and a lost parent object for the same bytes (`conformance/ISSUES.md` I-38).
+11. Keep an indent; do not tune its width. 1, 2 and 4 spaces and a tab are interchangeable within noise
     at every tier we ran, while removing the margin is the treatment that hurts, and it hurts in the
     language where the label channel is already hardest — even though it saves up to 18.8% of the tokens
     (Table `indentation`). If a renderer's indent style is configurable, spend the decision on the layout
@@ -890,6 +1045,12 @@ Stated as things an author of a schema-to-text mapping can check cheaply:
 
 Every table above is regenerated by one command from recorded inputs; the tables carry the file
 fingerprints of the runs they were computed from. Capture-time provenance is enforced, not
+
+That enforcement has teeth, and it has already bitten an operator rather than a model: the model a
+serving process reports is now checked against the model the run file claims, and a mismatch stops the
+collection before a row is written. The first time it fired, the mismatch was a server still holding a
+port, not a result; the affected probe rows were re-collected, and Table `runs` records what the
+serving process actually said.
 recommended: a collector refuses to call a model when the implementation, the scorer or the criteria
 package has uncommitted changes, and each stored row records the commit and fingerprints of the code
 that produced it (Table `runs` shows which recorded runs predate that rule and are therefore
@@ -1697,456 +1858,8 @@ Note: The hazard arm uses anchors/aliases, `<<` merge keys, block scalars, `!!st
 | `ragged-zh-1b.jsonl` | 60 | MiniCPM5-1B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 4 | none | 422865c16867 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
 | `ragged-en-2b.jsonl` | 60 | Qwen3.5-2B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 4 | none | ddfd23e18a41 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12627-225a5345b |
 | `ragged-zh-2b.jsonl` | 60 | Qwen3.5-2B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 4 | none | 7791047ea96f | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12627-225a5345b |
-| `indentcopy-1b.jsonl` | 28 | undefined | undefined | undefined | undefined | Site: Kiln Row
-Notice:
-	Line one: The brickmaker measured the kiln
-	Line two: in 1888 and drew it twice
-		Note: the drawing survives
-Items:
-	- Gate: oak
-	- Year: 1902
-End of block. Site: Kiln Row
-Notice:
-    Line one: The brickmaker measured the kiln
-    Line two: in 1888 and drew it twice
-  Note: the drawing survives
-Items:
-    - Gate: oak
-    - Year: 1902
-End of block. Site: Kiln Row
-Notice:
-   Line one: The brickmaker measured the kiln
-   Line two: in 1888 and drew it twice
-      Note: the drawing survives
-Items:
-   - Gate: oak
-   - Year: 1902
-End of block. Site: Kiln Row
-Notice:
-  Line one: The brickmaker measured the kiln
-	Line two: in 1888 and drew it twice
-    Note: the drawing survives
-Items:
-  - Gate: oak
-	- Year: 1902
-End of block. Site: Kiln Row
-Notice:
-  Line one: The brickmaker measured the kiln
-  Line two: in 1888 and drew it twice
-    Note: the drawing survives
-Items:
-  - Gate: oak
-  - Year: 1902
-End of block. Site: Kiln Row
-Notice:
-  Line one: The brickmaker measured the kiln
-  Line two: in 1888 and drew it twice
-   Note: the drawing survives
-Items:
-  - Gate: oak
-  - Year: 1902
-End of block. Site: Kiln Row
-Notice:
-Line one: The brickmaker measured the kiln
-Line two: in 1888 and drew it twice
-Note: the drawing survives
-Items:
-- Gate: oak
-- Year: 1902
-End of block. Site: Rookery Steps
-Notice:
-	Line one: The quarryman left his tools
-	Line two: in the shelter for sixty years
-		Note: the shelter is gone
-Items:
-	- Gate: pine
-	- Year: 1911
-End of block. Site: Rookery Steps
-Notice:
-    Line one: The quarryman left his tools
-    Line two: in the shelter for sixty years
-  Note: the shelter is gone
-Items:
-    - Gate: pine
-    - Year: 1911
-End of block. Site: Rookery Steps
-Notice:
-   Line one: The quarryman left his tools
-   Line two: in the shelter for sixty years
-      Note: the shelter is gone
-Items:
-   - Gate: pine
-   - Year: 1911
-End of block. Site: Rookery Steps
-Notice:
-  Line one: The quarryman left his tools
-	Line two: in the shelter for sixty years
-    Note: the shelter is gone
-Items:
-  - Gate: pine
-	- Year: 1911
-End of block. Site: Rookery Steps
-Notice:
-  Line one: The quarryman left his tools
-  Line two: in the shelter for sixty years
-    Note: the shelter is gone
-Items:
-  - Gate: pine
-  - Year: 1911
-End of block. Site: Rookery Steps
-Notice:
-  Line one: The quarryman left his tools
-  Line two: in the shelter for sixty years
-   Note: the shelter is gone
-Items:
-  - Gate: pine
-  - Year: 1911
-End of block. Site: Rookery Steps
-Notice:
-Line one: The quarryman left his tools
-Line two: in the shelter for sixty years
-Note: the shelter is gone
-Items:
-- Gate: pine
-- Year: 1911
-End of block. Site: Sand Gap Farm
-Notice:
-	Line one: The drover's gate still turns
-	Line two: on its original iron hinges
-		Note: oiled every spring
-Items:
-	- Gate: iron
-	- Year: 1888
-End of block. Site: Sand Gap Farm
-Notice:
-    Line one: The drover's gate still turns
-    Line two: on its original iron hinges
-  Note: oiled every spring
-Items:
-    - Gate: iron
-    - Year: 1888
-End of block. Site: Sand Gap Farm
-Notice:
-   Line one: The drover's gate still turns
-   Line two: on its original iron hinges
-      Note: oiled every spring
-Items:
-   - Gate: iron
-   - Year: 1888
-End of block. Site: Sand Gap Farm
-Notice:
-  Line one: The drover's gate still turns
-	Line two: on its original iron hinges
-    Note: oiled every spring
-Items:
-  - Gate: iron
-	- Year: 1888
-End of block. Site: Sand Gap Farm
-Notice:
-  Line one: The drover's gate still turns
-  Line two: on its original iron hinges
-    Note: oiled every spring
-Items:
-  - Gate: iron
-  - Year: 1888
-End of block. Site: Sand Gap Farm
-Notice:
-  Line one: The drover's gate still turns
-  Line two: on its original iron hinges
-   Note: oiled every spring
-Items:
-  - Gate: iron
-  - Year: 1888
-End of block. Site: Sand Gap Farm
-Notice:
-Line one: The drover's gate still turns
-Line two: on its original iron hinges
-Note: oiled every spring
-Items:
-- Gate: iron
-- Year: 1888
-End of block. Site: Weir Cottage
-Notice:
-	Line one: The miller rang the bell
-	Line two: whenever the weir was cleared
-		Note: the bell still hangs
-Items:
-	- Gate: stone
-	- Year: 1874
-End of block. Site: Weir Cottage
-Notice:
-    Line one: The miller rang the bell
-    Line two: whenever the weir was cleared
-  Note: the bell still hangs
-Items:
-    - Gate: stone
-    - Year: 1874
-End of block. Site: Weir Cottage
-Notice:
-   Line one: The miller rang the bell
-   Line two: whenever the weir was cleared
-      Note: the bell still hangs
-Items:
-   - Gate: stone
-   - Year: 1874
-End of block. Site: Weir Cottage
-Notice:
-  Line one: The miller rang the bell
-	Line two: whenever the weir was cleared
-    Note: the bell still hangs
-Items:
-  - Gate: stone
-	- Year: 1874
-End of block. Site: Weir Cottage
-Notice:
-  Line one: The miller rang the bell
-  Line two: whenever the weir was cleared
-    Note: the bell still hangs
-Items:
-  - Gate: stone
-  - Year: 1874
-End of block. Site: Weir Cottage
-Notice:
-  Line one: The miller rang the bell
-  Line two: whenever the weir was cleared
-   Note: the bell still hangs
-Items:
-  - Gate: stone
-  - Year: 1874
-End of block. Site: Weir Cottage
-Notice:
-Line one: The miller rang the bell
-Line two: whenever the weir was cleared
-Note: the bell still hangs
-Items:
-- Gate: stone
-- Year: 1874
-End of block. | undefined | 1 | none | c82681899e78 | — (pre-provenance) | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
-| `indentcopy-2b.jsonl` | 28 | undefined | undefined | undefined | undefined | Site: Kiln Row
-Notice:
-	Line one: The brickmaker measured the kiln
-	Line two: in 1888 and drew it twice
-		Note: the drawing survives
-Items:
-	- Gate: oak
-	- Year: 1902
-End of block. Site: Kiln Row
-Notice:
-    Line one: The brickmaker measured the kiln
-    Line two: in 1888 and drew it twice
-  Note: the drawing survives
-Items:
-    - Gate: oak
-    - Year: 1902
-End of block. Site: Kiln Row
-Notice:
-   Line one: The brickmaker measured the kiln
-   Line two: in 1888 and drew it twice
-      Note: the drawing survives
-Items:
-   - Gate: oak
-   - Year: 1902
-End of block. Site: Kiln Row
-Notice:
-  Line one: The brickmaker measured the kiln
-	Line two: in 1888 and drew it twice
-    Note: the drawing survives
-Items:
-  - Gate: oak
-	- Year: 1902
-End of block. Site: Kiln Row
-Notice:
-  Line one: The brickmaker measured the kiln
-  Line two: in 1888 and drew it twice
-    Note: the drawing survives
-Items:
-  - Gate: oak
-  - Year: 1902
-End of block. Site: Kiln Row
-Notice:
-  Line one: The brickmaker measured the kiln
-  Line two: in 1888 and drew it twice
-   Note: the drawing survives
-Items:
-  - Gate: oak
-  - Year: 1902
-End of block. Site: Kiln Row
-Notice:
-Line one: The brickmaker measured the kiln
-Line two: in 1888 and drew it twice
-Note: the drawing survives
-Items:
-- Gate: oak
-- Year: 1902
-End of block. Site: Rookery Steps
-Notice:
-	Line one: The quarryman left his tools
-	Line two: in the shelter for sixty years
-		Note: the shelter is gone
-Items:
-	- Gate: pine
-	- Year: 1911
-End of block. Site: Rookery Steps
-Notice:
-    Line one: The quarryman left his tools
-    Line two: in the shelter for sixty years
-  Note: the shelter is gone
-Items:
-    - Gate: pine
-    - Year: 1911
-End of block. Site: Rookery Steps
-Notice:
-   Line one: The quarryman left his tools
-   Line two: in the shelter for sixty years
-      Note: the shelter is gone
-Items:
-   - Gate: pine
-   - Year: 1911
-End of block. Site: Rookery Steps
-Notice:
-  Line one: The quarryman left his tools
-	Line two: in the shelter for sixty years
-    Note: the shelter is gone
-Items:
-  - Gate: pine
-	- Year: 1911
-End of block. Site: Rookery Steps
-Notice:
-  Line one: The quarryman left his tools
-  Line two: in the shelter for sixty years
-    Note: the shelter is gone
-Items:
-  - Gate: pine
-  - Year: 1911
-End of block. Site: Rookery Steps
-Notice:
-  Line one: The quarryman left his tools
-  Line two: in the shelter for sixty years
-   Note: the shelter is gone
-Items:
-  - Gate: pine
-  - Year: 1911
-End of block. Site: Rookery Steps
-Notice:
-Line one: The quarryman left his tools
-Line two: in the shelter for sixty years
-Note: the shelter is gone
-Items:
-- Gate: pine
-- Year: 1911
-End of block. Site: Sand Gap Farm
-Notice:
-	Line one: The drover's gate still turns
-	Line two: on its original iron hinges
-		Note: oiled every spring
-Items:
-	- Gate: iron
-	- Year: 1888
-End of block. Site: Sand Gap Farm
-Notice:
-    Line one: The drover's gate still turns
-    Line two: on its original iron hinges
-  Note: oiled every spring
-Items:
-    - Gate: iron
-    - Year: 1888
-End of block. Site: Sand Gap Farm
-Notice:
-   Line one: The drover's gate still turns
-   Line two: on its original iron hinges
-      Note: oiled every spring
-Items:
-   - Gate: iron
-   - Year: 1888
-End of block. Site: Sand Gap Farm
-Notice:
-  Line one: The drover's gate still turns
-	Line two: on its original iron hinges
-    Note: oiled every spring
-Items:
-  - Gate: iron
-	- Year: 1888
-End of block. Site: Sand Gap Farm
-Notice:
-  Line one: The drover's gate still turns
-  Line two: on its original iron hinges
-    Note: oiled every spring
-Items:
-  - Gate: iron
-  - Year: 1888
-End of block. Site: Sand Gap Farm
-Notice:
-  Line one: The drover's gate still turns
-  Line two: on its original iron hinges
-   Note: oiled every spring
-Items:
-  - Gate: iron
-  - Year: 1888
-End of block. Site: Sand Gap Farm
-Notice:
-Line one: The drover's gate still turns
-Line two: on its original iron hinges
-Note: oiled every spring
-Items:
-- Gate: iron
-- Year: 1888
-End of block. Site: Weir Cottage
-Notice:
-	Line one: The miller rang the bell
-	Line two: whenever the weir was cleared
-		Note: the bell still hangs
-Items:
-	- Gate: stone
-	- Year: 1874
-End of block. Site: Weir Cottage
-Notice:
-    Line one: The miller rang the bell
-    Line two: whenever the weir was cleared
-  Note: the bell still hangs
-Items:
-    - Gate: stone
-    - Year: 1874
-End of block. Site: Weir Cottage
-Notice:
-   Line one: The miller rang the bell
-   Line two: whenever the weir was cleared
-      Note: the bell still hangs
-Items:
-   - Gate: stone
-   - Year: 1874
-End of block. Site: Weir Cottage
-Notice:
-  Line one: The miller rang the bell
-	Line two: whenever the weir was cleared
-    Note: the bell still hangs
-Items:
-  - Gate: stone
-	- Year: 1874
-End of block. Site: Weir Cottage
-Notice:
-  Line one: The miller rang the bell
-  Line two: whenever the weir was cleared
-    Note: the bell still hangs
-Items:
-  - Gate: stone
-  - Year: 1874
-End of block. Site: Weir Cottage
-Notice:
-  Line one: The miller rang the bell
-  Line two: whenever the weir was cleared
-   Note: the bell still hangs
-Items:
-  - Gate: stone
-  - Year: 1874
-End of block. Site: Weir Cottage
-Notice:
-Line one: The miller rang the bell
-Line two: whenever the weir was cleared
-Note: the bell still hangs
-Items:
-- Gate: stone
-- Year: 1874
-End of block. | undefined | 1 | none | 8a30c7706884 | — (pre-provenance) | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `indentcopy-1b.jsonl` | 28 | MiniCPM5-1B-Q4_K_M | en | copy task | n/a | protocol (greedy) | 7 margin layouts | Kiln Row Rookery Steps Sand Gap Farm Weir Cottage | none | 416aee7219a1 | — (pre-provenance) | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `indentcopy-2b.jsonl` | 28 | Qwen3.5-2B-Q4_K_M | en | copy task | n/a | protocol (greedy) | 7 margin layouts | Kiln Row Rookery Steps Sand Gap Farm Weir Cottage | none | f0f592ba0768 | — (pre-provenance) | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12844-db1165480 |
 | `writer-1b.jsonl` | 64 | MiniCPM5-1B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 16 | none | ec8f30e2d499 | — (pre-provenance) | — (not recorded) |
 | `writer-2b.jsonl` | 64 | Qwen3.5-2B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 16 | none | 18fb5e17b15d | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
 | `cd-line-display-1b.jsonl` | 16 | MiniCPM5-1B-Q4_K_M | undefined | nobj | undefined | protocol | undefined | 16 | line/display | 0cc54828d685 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
@@ -2164,6 +1877,7 @@ End of block. | undefined | 1 | none | 8a30c7706884 | — (pre-provenance) | n_c
 
 Sources: (no recorded run behind this table)
 Note: `serving config` = what the collector read off the serving process (`GET /props`): context size, model alias, build. Context size alone can move an accuracy number, so a run whose server is unknown is marked, not assumed. Runs recorded before that stamp existed show `— (not recorded)`, which is the honest reading of a file name like `fixed-en-cpu`.
+Note: this column also caught a collection error instead of merely documenting one: a probe file named for a larger model carried rows that a smaller model had answered, because that server still held the port. The rows were re-collected, and the probe collector now refuses to write anything when the model the serving process reports does not match the model the run claims (`bench/model-write/indent-copy.mts`), so the same mistake cannot reach a table again
 Note: `capture stamp` = whether the JSONL rows carry the `code` provenance object (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint). Rows recorded before that rule was introduced carry only the file sha plus the protocol document, and the manuscript says so rather than calling them reproducible.
 
 <!-- END TABLE runs -->

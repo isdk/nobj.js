@@ -574,3 +574,30 @@ npx tsx bench/model-read/token-cost.mts --base-url=... --formats nobj,nobj_ascii
 - **4B 英文全部 100.0**：这条轴在该档位不存在（与标点同）。
 - **天花板警告**：先前一次 pilot 用 `--records 1`（payload 小得多，msg_chars≈570 vs ≈1530），1B 在所有臂都撞顶
   （`out/indent-en-1b.jsonl` 已保留）。所以正式轮改用与格式表相同的 payload 形状。
+
+---
+
+## 2026-11-29：参差缩进臂——模型对"同级不一致"无感（`out/ragged-en-1b.jsonl`、`out/ragged-zh-1b.jsonl`、`out/ragged-en-2b.jsonl`、`out/ragged-zh-2b.jsonl`，表 `indent-fidelity` 第一块）
+
+外部提问："同一层字段一个缩进 2 空格、一个 3 空格、一个 4 空格，会被当成同一层吗？空格与 tab 混用呢？"
+先把问题拆成三件事分别测：**模型读**（本节）、**模型重写**（见 `bench/model-write/RESULTS.md`）、
+**reader 与 spec 怎么判**（见 `conformance/ISSUES.md` I-38）。
+
+新臂（`serialization-arms.mts`）：`nobj_rup`（子级比兄弟深一格）、`nobj_rdown`（子级比父级更浅）、
+`nobj_raggedmix`（同级兄弟交替用 2 空格与 tab），加上 `nobj_indtab` 作"全体一致用 tab"的对照。
+不变量由 `bench/model-read/serialization-arms.test.mts` 钉住：**去掉行首空白后四个臂与 2 空格基准逐字节相同**，
+且 ragged 臂确实在同一层出现多种宽度、`rdown` 确实出现"深行在浅行之前"。
+
+条件与其他读侧表一致：`--corpus cs --qstyle natural --records 3 --items 4 --depths 1,4,7 --blocks protocol`，
+greedy，每臂 n=180。1B = CPU（与格式表同后端），2B = Vulkan。token 由同一服务进程的 `/tokenize` 计数
+（`out/tokens-ragged-1b.json`、`out/tokens-ragged-2b.json`）。
+
+- **英文 1B：五个臂完全相同（88.9）**，McNemar 全部 z=0。
+- **中文 1B**：基准只有 16.1，`rdown` **+5.0 pp（p<0.05）**、`raggedmix` +1.1（n.s.）、tab −0.6（n.s.）——
+  在最难的块里"参差"反而略好，且跨档位不复现（2B 中文同一臂 −1.1 n.s.）。
+- **英文 2B**：最大 −0.6（tab，n.s.）。**中文 2B**：`rup` **−2.2 pp（p<0.05）**，其余 n.s.。
+- token 方向：一致 tab 在英文多花 6.5–8.2% token，混用臂 +0.5–5.7%；参差本身（`rup`/`rdown`）**不改变 token 数**，
+  所以这些差异不可能来自长度。
+
+结论（读侧）：**模型不需要"同级等宽"就能答对内容**。真正会因为同级不一致而丢数据的是 reader 端，
+见写侧记录与 I-38。

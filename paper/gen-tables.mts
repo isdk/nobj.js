@@ -853,6 +853,24 @@ function runManifestTable(): TableOut {
   const rows = files.map((f) => {
     const rs = readMany<Record<string, any>>([f])
     const uniq = (k: string) => [...new Set(rs.map((r) => String(r[k])))].sort().join(' ')
+    // the copy probe is not a payload sweep: its condition is the margin layout of a block it was
+    // asked to reproduce, so it gets its own row shape rather than empty payload columns
+    if (rs[0] && 'layout' in rs[0])
+      return [
+        `\`${f.split('/').pop()}\``,
+        String(rs.length),
+        uniq('model'),
+        'en',
+        'copy task',
+        'n/a',
+        'protocol (greedy)',
+        `${new Set(rs.map((r) => String(r.layout))).size} margin layouts`,
+        uniq('doc'),
+        'none',
+        sha(f),
+        rs[0] && 'code' in rs[0] ? 'stored' : '— (pre-provenance)',
+        serving(rs),
+      ]
     const kinds = [
       ...new Set(rs.map((r) => (r.constraint ? `${r.constraint.kind}/${r.constraint.keying}` : 'none'))),
     ]
@@ -896,6 +914,7 @@ function runManifestTable(): TableOut {
     sources: [],
     notes: [
       '`serving config` = what the collector read off the serving process (`GET /props`): context size, model alias, build. Context size alone can move an accuracy number, so a run whose server is unknown is marked, not assumed. Runs recorded before that stamp existed show `— (not recorded)`, which is the honest reading of a file name like `fixed-en-cpu`.',
+      'this column also caught a collection error instead of merely documenting one: a probe file named for a larger model carried rows that a smaller model had answered, because that server still held the port. The rows were re-collected, and the probe collector now refuses to write anything when the model the serving process reports does not match the model the run claims (`bench/model-write/indent-copy.mts`), so the same mistake cannot reach a table again',
       '`capture stamp` = whether the JSONL rows carry the `code` provenance object (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint). Rows recorded before that rule was introduced carry only the file sha plus the protocol document, and the manuscript says so rather than calling them reproducible.',
     ],
   }
@@ -1406,25 +1425,29 @@ function indentFidelityTable(): TableOut | null {
           [
             'input layout',
             'byte-exact copies (of 4)',
-            'leaves recovered, all replies %',
-            'leaves recovered, byte-exact copies only %',
+            'ceiling: leaves the reader keeps from the block as shown %',
+            'leaves the reader keeps from the model reply %',
+            'reply minus ceiling (pp)',
             'replies with a tab margin',
             'replies that flatten the margin',
             'replies that invent ragged margins',
           ],
           COPY_LAYOUTS.map(([layout, label]) => {
             const rs = rows.filter((r) => r.layout === layout)
-            if (!rs.length) return [label, '0', '-', '-', '-', '-', '-']
+            if (!rs.length) return [label, '0', '-', '-', '-', '-', '-', '-']
             const hit = rs.reduce((a, r) => a + r.fieldsHit, 0)
             const tot = rs.reduce((a, r) => a + r.fieldsTotal, 0)
+            const bHit = rs.reduce((a, r) => a + (r.blockHit ?? 0), 0)
+            const bTot = rs.reduce((a, r) => a + (r.blockTotal ?? 0), 0)
+            const ceil = bTot ? (100 * bHit) / bTot : null
+            const rep = tot ? (100 * hit) / tot : null
             const exact = rs.filter((r) => r.exact)
-            const eHit = exact.reduce((a, r) => a + r.fieldsHit, 0)
-            const eTot = exact.reduce((a, r) => a + r.fieldsTotal, 0)
             return [
               label,
               String(exact.length),
-              tot ? f1((100 * hit) / tot) : '-',
-              eTot ? f1((100 * eHit) / eTot) : 'no copy was exact',
+              ceil === null ? '-' : f1(ceil),
+              rep === null ? '-' : f1(rep),
+              ceil === null || rep === null ? '-' : `${rep - ceil >= 0 ? '+' : ''}${(rep - ceil).toFixed(1)}`,
               String(rs.filter((r) => r.tabsOut).length),
               String(
                 rs.filter((r) => Math.max(0, ...(r.marginsIn ?? [])) > Math.max(0, ...(r.marginsOut ?? [])))
@@ -1480,11 +1503,14 @@ function indentFidelityTable(): TableOut | null {
     notes: [
       'the read-side arms hold keys, values, order, nesting and line punctuation fixed and change only the margin: `bench/model-read/serialization-arms.test.mts` asserts that stripping leading whitespace makes each ragged arm byte-identical to the 2-space baseline',
       'the copy block is 9 lines of invented content (4 documents per layout, one greedy pass per model): the instruction asks for an exact copy, so anything that moves is the model handling the margin, not the model interpreting a task. Leaf recall counts the 6 declared leaves by normalised text; it is computed from the recorded bytes at generation time, not transcribed',
-      '"byte-exact copies" and "leaves recovered, byte-exact copies only" are separate columns ON PURPOSE: on the widening arm the 1B model copies every document byte-for-byte and the reference reader still returns half the leaves. A copy-fidelity number alone would hide which side loses the data',
+      "the ceiling column has NO model in it: the recorded block is handed to the reference reader directly, so a shortfall there belongs to the document and its contract, not to a model. The gap column is then the model's contribution, with a sign: negative means the reply lost leaves the document would have kept, positive means the reply recovered leaves the document as shown could not",
+      "the mixed-whitespace arm is the case where the sign is positive at both tiers: the block as shown only yields a third of its leaves, and the model's reply yields more, because the model normalises the margin instead of copying it. Exact-copy fidelity and data recovery point in OPPOSITE directions there, which is why both columns are printed",
+      'no model invented a ragged margin in any layout (0 of 4 everywhere): ragged input is something a renderer or a human editor produces, not something a model produces from clean input',
       'a code fence is stripped before comparison, so fence wrapping is never counted as a margin change; trailing spaces are stripped for the same reason',
       '"flatten the margin" counts replies whose deepest margin is shallower than the block they were shown - the model deleting a nesting cue; "invent ragged margins" counts replies that use more than one distinct margin width where the block used one',
       'the last block is read from the committed conformance report (`conformance/REPORT.json`, open disagreements). Those cases are probes: neither implementation is judged, the semantics are undecided and tracked as `conformance/ISSUES.md` I-38. The two implementations count whitespace differently (the reference counts characters, so a tab is one unit; the Python core strips spaces only, so a tab counts as zero), which is why the same document comes back as a dropped field in one and a top-level string in the other',
-      'no claim in this table is that one implementation is right: the finding is that a document which models read and copy without difficulty has no agreed meaning at the reading end',
+      'no claim in this table is that one implementation is right: the finding is that a document models read without difficulty has no agreed meaning at the reading end, and that models answer that ambiguity by normalising the margin rather than preserving it',
+      'the probe document is pinned by `bench/model-write/indent-copy.test.mts`: stripping the margin makes the seven layouts byte-identical, and the canonical layout must round-trip completely through the reference reader. An earlier version of this probe nested a key under a scalar sibling, which the spec turns into a string continuation, so its numbers described the probe document instead of the models; that version was discarded and its runs rescored (`RESCORE=` in the probe script)',
     ],
   }
 }

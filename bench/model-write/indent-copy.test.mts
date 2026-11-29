@@ -8,7 +8,7 @@
  * supposed to be different from it (flat, mixed), so the document cannot silently rot under the run.
  */
 import { describe, expect, it } from 'vitest'
-import { LAYOUTS, block, goldOf, leafRecall, margins, SCHEMA } from './indent-copy.mts'
+import { LAYOUTS, block, goldOf, leafRecall, margins, SCHEMA, type Layout } from './indent-copy.mts'
 import { nobjParse } from './readers.mts'
 
 const DOC = {
@@ -38,12 +38,15 @@ describe('indentation copy probe arms', () => {
     // `rdown` puts a child shallower than its parent: somewhere a deeper line precedes a shallower one
     const down = margins(block(DOC, 'rdown'))
     expect(Math.max(...down)).toBeGreaterThan(Math.min(...down.filter((m) => m > 0)))
-    expect(down.indexOf(Math.max(...down))).toBeLessThan(down.lastIndexOf(Math.min(...down.filter((m) => m > 0))))
+    expect(down.indexOf(Math.max(...down))).toBeLessThan(
+      down.lastIndexOf(Math.min(...down.filter((m) => m > 0)))
+    )
   })
 
   it('the canonical layout round-trips completely through the reference reader: the control ceiling', async () => {
     const parse = await nobjParse()
-    const recall = async (layout: string) => leafRecall(goldOf(DOC), await parse(block(DOC, layout), SCHEMA, { profile: 'full' }))
+    const recall = async (layout: Layout) =>
+      leafRecall(goldOf(DOC), await parse(block(DOC, layout), SCHEMA, { profile: 'full' }))
     const canon = await recall('ind2')
     expect(canon.total).toBe(LEAVES)
     expect(canon.hit).toBe(LEAVES)

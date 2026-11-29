@@ -93,6 +93,9 @@ describe('paper tables are derived, not typed', { timeout: 180_000 }, () => {
       'retired',
       'not a decoder benchmark',
       'tolerant parsing beats constrained decoding',
+      'probes, not judged',
+      'not adjudicated',
+      'i-38',
     ]) {
       expect(md.toLowerCase(), `paper/paper.md lost the bounding statement "${must}"`).toContain(must.toLowerCase())
     }

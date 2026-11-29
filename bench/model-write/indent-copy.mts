@@ -26,7 +26,7 @@ import { chatClient, withServer } from '../lib/llm.mts'
 import { NO_THINK, SAMPLING } from '../lib/sampling.mts'
 import { provenance } from '../lib/gguf-metadata.mts'
 import { isDegenerate } from '../lib/degeneration.mts'
-import { writeRows } from '../lib/jsonl.mts'
+import { readRows, writeRows } from '../lib/jsonl.mts'
 import { nobjParse } from './readers.mts'
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:8099/v1'
@@ -35,6 +35,9 @@ const OUT = process.env.OUT ?? 'bench/model-write/out/indentcopy.jsonl'
 const GGUF = process.env.GGUF ?? ''
 const MAXTOK = Number(process.env.MAXTOK ?? 400)
 const DUMP = process.env.DUMP === '1'
+// RESCORE=<file> recomputes every deterministic column from the stored reply bytes and rewrites the
+// file: the ceiling column was added after the runs, and a re-run would silently change the sample.
+const RESCORE = process.env.RESCORE ?? ''
 
 /** the four documents share a shape so a difference cannot be a difference in content */
 type Doc = { site: string; l1: string; l2: string; note: string; gate: string; year: string }
@@ -73,9 +76,13 @@ const DOCS: Doc[] = [
   },
 ]
 
-type Layout = 'flat' | 'ind2' | 'ind3' | 'rup' | 'rdown' | 'tab' | 'mix'
+const docByName = (site: string) => {
+  const d = DOCS.find((x) => x.site === site)
+  if (!d) throw new Error(`no probe document named ${site}`)
+  return d
+}
+export type Layout = 'flat' | 'ind2' | 'ind3' | 'rup' | 'rdown' | 'tab' | 'mix'
 export const LAYOUTS: Layout[] = ['flat', 'ind2', 'ind3', 'rup', 'rdown', 'tab', 'mix']
-export { block, goldOf, leafRecall, margins, unwrap, sameCopy, SCHEMA }
 
 /**
  * Leading whitespace for one nesting level; `n` counts the lines already written at that level, so
@@ -94,7 +101,7 @@ function unitOf(layout: Layout, level: number, n: number): string {
   return n % 2 === 1 ? ' '.repeat(2 * level) : '\t'.repeat(level)
 }
 
-function block(d: Doc, layout: Layout): string {
+export function block(d: Doc, layout: Layout): string {
   const seen = new Map<number, number>()
   const at = (level: number) => {
     const n = (seen.get(level) ?? 0) + 1
@@ -120,13 +127,13 @@ function block(d: Doc, layout: Layout): string {
   ].join('\n')
 }
 
-const goldOf = (d: Doc) => ({
+export const goldOf = (d: Doc) => ({
   Site: d.site,
   Notice: { 'Line one': d.l1, 'Line two': d.l2, Detail: { Note: d.note } },
   Items: [{ Gate: d.gate }, { Year: d.year }],
 })
 
-const SCHEMA = {
+export const SCHEMA = {
   type: 'object',
   properties: {
     Site: { type: 'string' },
@@ -162,7 +169,7 @@ const norm = (s: string) =>
     .trim()
     .toLowerCase()
     .replace(/\s+/g, ' ')
-function leafRecall(gold: any, parsed: any) {
+export function leafRecall(gold: any, parsed: any) {
   const g = leaves(gold)
   const p = leaves(parsed)
   const missed: string[] = []
@@ -174,7 +181,7 @@ function leafRecall(gold: any, parsed: any) {
 }
 
 /** margins a reader would see: the leading whitespace run of every non-blank line */
-function margins(text: string): number[] {
+export function margins(text: string): number[] {
   const out: number[] = []
   for (const ln of text.split('\n')) {
     const m = ln.match(/^[ \t]*\S/)
@@ -185,14 +192,14 @@ function margins(text: string): number[] {
 }
 const hasTabMargin = (text: string) => /^[ \t]*\t[ \t]*\S/m.test(text)
 /** drop a code fence and trailing spaces so a fence is not scored as a margin change */
-function unwrap(text: string): string {
+export function unwrap(text: string): string {
   const t = text
     .replace(/^\s*```[a-z]*\s*/i, '')
     .replace(/```\s*$/, '')
     .replace(/[ \t]+$/gm, '')
   return t.replace(/^\s+/, '').replace(/\s+$/, '')
 }
-function sameCopy(a: string, b: string): boolean {
+export function sameCopy(a: string, b: string): boolean {
   const norm = (t: string) =>
     unwrap(t)
       .split('\n')
@@ -204,7 +211,10 @@ function sameCopy(a: string, b: string): boolean {
 interface CopyRow {
   layout: Layout
   doc: string
-  block: string
+  model: string
+  lang: 'en'
+  prompt: string
+  srcBlock: string
   raw: string
   exact: boolean
   marginsIn: number[]
@@ -216,6 +226,11 @@ interface CopyRow {
   fieldsHit: number
   fieldsTotal: number
   missed: string[]
+  // what the reader keeps from the BLOCK AS SHOWN, with no model in the loop: the ceiling the
+  // model's reply is measured against. Without it, "the reader lost half the leaves" could be
+  // blamed on the model when the document itself is what the reader cannot rebuild.
+  blockHit: number
+  blockTotal: number
   degenerate: boolean
   truncated: boolean
   finish: string | null
@@ -229,7 +244,42 @@ async function main() {
   const client = chatClient(BASE)
   const parse = await nobjParse()
   const server = await client.serverProps()
+  // the file name claims a model; the server knows which model it actually loaded. An earlier run of
+  // this probe wrote rows labelled 2B while a 1B server still held the port, and only the stamp
+  // exposed it. So the check is now part of the script, not a habit of the operator.
+  const served = server.model_alias ?? server.model_path ?? ''
+  if (GGUF && !served.endsWith(GGUF.split('/').pop()!))
+    throw new Error(
+      `refusing to collect: ${BASE} serves "${served || 'unknown'}", not ${GGUF}. Stop the server that holds the port (or point BASE elsewhere).`
+    )
   const prov = GGUF ? withServer(provenance(GGUF), server) : withServer(null, server)
+  if (RESCORE) {
+    const parseR = await nobjParse()
+    const old = readRows<CopyRow>(RESCORE) as CopyRow[]
+    for (const r of old) {
+      const d = docByName(r.doc)
+      const unw = unwrap(r.raw)
+      const inM = margins(r.srcBlock)
+      const outM = margins(unw)
+      const rec = leafRecall(goldOf(d), await parseR(r.raw, SCHEMA, { profile: 'full' }))
+      const ceil = leafRecall(goldOf(d), await parseR(r.srcBlock, SCHEMA, { profile: 'full' }))
+      r.exact = sameCopy(r.srcBlock, r.raw)
+      r.marginsIn = inM
+      r.marginsOut = outM
+      r.tabsIn = hasTabMargin(r.srcBlock)
+      r.tabsOut = hasTabMargin(unw)
+      r.flattened = inM.length > 0 && outM.length === 0
+      r.raggedOut = new Set(outM).size > 1 && new Set(inM).size <= 1
+      r.fieldsHit = rec.hit
+      r.fieldsTotal = rec.total
+      r.missed = rec.missed
+      r.blockHit = ceil.hit
+      r.blockTotal = ceil.total
+    }
+    writeRows(RESCORE, old)
+    console.log(`rescored ${old.length} rows in ${RESCORE}`)
+    return
+  }
   const rows: CopyRow[] = []
   for (const layout of LAYOUTS) {
     for (const d of DOCS) {
@@ -253,10 +303,15 @@ async function main() {
       const outM = margins(unw)
       const parsed = await parse(raw, SCHEMA, { profile: 'full' })
       const rec = leafRecall(goldOf(d), parsed)
+      const ceil = leafRecall(goldOf(d), await parse(src, SCHEMA, { profile: 'full' }))
       rows.push({
         layout,
         doc: d.site,
-        block: src,
+        // the manifest table keys off these, so a run file that does not name its model is anonymous
+        model: MODEL,
+        lang: 'en' as const,
+        prompt: 'copy-exact-block',
+        srcBlock: src,
         raw,
         exact: sameCopy(src, raw),
         marginsIn: inM,
@@ -268,6 +323,8 @@ async function main() {
         fieldsHit: rec.hit,
         fieldsTotal: rec.total,
         missed: rec.missed,
+        blockHit: ceil.hit,
+        blockTotal: ceil.total,
         degenerate: isDegenerate(raw),
         truncated: r.finish === 'length',
         finish: r.finish ?? null,
