@@ -31,7 +31,9 @@ prose: strict JSON recovers nothing on recorded replies that do not parse as JSO
 own code fences, a declared-key line channel recovers most of the fields, and a general-purpose JSON
 repair tool applied to raw bytes recovers nothing either. We report what our readers could not
 recover, three instruments that failed and were retired, and two places where our own specification
-is still undecided. All measurements re-run from recorded bytes; the criteria package contains an
+is still undecided. Both headline effects replicate inside the artifact: the key-naming effect on a
+second inference backend (spread 85.6 pp against 86.1 pp), and the ladder's first rung on a second
+model (seven of eight output groups improve, none worsen). All measurements re-run from recorded bytes; the criteria package contains an
 independent second implementation used as a probe of over-fitting to our own parser.
 
 ## 1 Introduction
@@ -327,7 +329,9 @@ height of the last bar but the size of the step: most of the recovery happens at
 what makes the ladder a design decision rather than a tuning knob. The two zero bars are brackets
 (§4), included so the reader can see what the alternatives are worth on this corpus._
 
-- treating a code fence as formatting rescues a measurable number of fields and corrupts none;
+- treating a code fence as formatting rescues fields in the fenced output groups and corrupts none:
+  a rule can be correct without being large, and the field-level decomposition is what shows the
+  difference between "did nothing", "helped" and "silently rewrote a value";
 - key-name normalization changes _binding_, not values: where it moves, it moves field binding from
   "invented key" to "declared key", and where the loss is in the value it does nothing at all — the
   one cell where it appears to help is the artifact that led us to discover the case-folding
