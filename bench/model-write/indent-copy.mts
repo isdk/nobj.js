@@ -156,9 +156,12 @@ const norm = (s: string) =>
 function leafRecall(gold: any, parsed: any) {
   const g = leaves(gold)
   const p = leaves(parsed)
+  const missed: string[] = []
   let hit = 0
-  for (const [k, v] of g) if (p.has(k) && norm(p.get(k)!) === norm(v)) hit++
-  return { hit, total: g.size }
+  for (const [k, v] of g)
+    if (p.has(k) && norm(p.get(k)!) === norm(v)) hit++
+    else missed.push(k)
+  return { hit, total: g.size, missed }
 }
 
 /** margins a reader would see: the leading whitespace run of every non-blank line */
@@ -203,9 +206,12 @@ interface CopyRow {
   raggedOut: boolean
   fieldsHit: number
   fieldsTotal: number
+  missed: string[]
   degenerate: boolean
   truncated: boolean
   finish: string | null
+  error: string | null
+  reasoningChars: number
   ms: number
   prov: unknown
 }
@@ -232,7 +238,7 @@ async function main() {
         max_tokens: MAXTOK,
         messages: [{ role: 'user', content: prompt }],
       })
-      const raw = r.content ?? ''
+      const raw = r.text ?? ''
       const unw = unwrap(raw)
       const inM = margins(src)
       const outM = margins(unw)
@@ -252,9 +258,12 @@ async function main() {
         raggedOut: new Set(outM).size > 1 && new Set(inM).size <= 1,
         fieldsHit: rec.hit,
         fieldsTotal: rec.total,
+        missed: rec.missed,
         degenerate: isDegenerate(raw),
-        truncated: r.finish_reason === 'length',
-        finish: r.finish_reason ?? null,
+        truncated: r.finish === 'length',
+        finish: r.finish ?? null,
+        error: r.error ?? null,
+        reasoningChars: r.reasoningChars ?? 0,
         ms: Date.now() - t0,
         prov,
       })

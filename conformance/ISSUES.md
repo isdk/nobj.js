@@ -294,3 +294,41 @@ mapped today (keyMatching:true, aggressive)   exact 272/640 | 非字符串值 8 
   本来靠大小写/格式命中，严格逐字后要靠 L2 才救得回来。生产用 `full`，不受影响；受影响的是 core 档用户。
 
 裁决前，这条在报告里显示为 **open disagreement**（见 I-33），不计入 divergence。
+
+## I-38（未决）同级缩进不等宽 / 制表符混用时，core-0.1 上两套实现给出**三种相反结果**，参考实现**静默丢字段**（截至 2026-11-29，aa383df 起实测）
+
+**怎么发现的**：外部提问"一个字段缩进 2 空格、另一个 3 空格、还有一个 4 空格，算同一层吗？空格和 tab 混用呢？"。
+先查 spec：`natural-language-object.cn.md` 只写"嵌套对象通过缩进来定义"，**从未定义缩进单位**，也没写同级必须等宽；
+§缩进敏感性 里"深层嵌套时易出现制表符与空格混用问题"是**风险清单**，不是裁决。于是补语料、再测实现、再测模型。
+
+**语料**：`packages/nobj-conformance/cases/90-indentation.json`（1 条判分对照 + 5 条探针，全部 core-0.1，两实现都跑）。
+
+**实测**（`conformance/REPORT.json` 的 `Open disagreements`）：
+
+- 兄弟比前一个深一格（`Outer:` / `A`@2 空格 / `B`@3 空格）：`nobj-ref` = `{"Outer":{"A":1}}`——**B 整个消失，不报错、无 diagnostic**；
+  `nobj-py` = `{"Outer":{"A":1,"B":2}}`（当同级）。
+- 兄弟比父更浅（`A`@4 / `B`@2）：`nobj-ref` 同样丢 B；`nobj-py` 当同级。
+- 同级一个用 2 空格、一个用 tab：`nobj-ref` 丢 B；`nobj-py` = `{"Outer":{"A":1},"B":"2"}`——**B 跑到顶层，且整数变成字符串**。
+- 两级都用 tab：`nobj-ref` = `{"Outer":{"A":1,"B":2}}`（正常）；`nobj-py` = `{"A":"1","B":"2"}`——**父对象丢掉**，整数变字符串。
+
+根因是实现层的计数口径不同：JS `src/nobj-parse.ts` 取 `match[1].length`（**tab 记 1 个字符**），
+Python `py/nobj_core.py` 取 `len(s) - len(s.lstrip(" "))`（**tab 记 0**，因为它只剥空格）。
+同一份 spec 因此在一个实现里"更深"、在另一个里"更浅"。
+
+**模型侧**（读侧 `bench/model-read/out/ragged-en-1b.jsonl`、`ragged-zh-1b.jsonl`、`ragged-en-2b.jsonl`、`ragged-zh-2b.jsonl`；
+写侧复制探针 `bench/model-write/out/indentcopy-1b.jsonl`、`indentcopy-2b.jsonl`）：
+
+- **模型读参差缩进几乎无感**：英文 1B 五个臂（基准 / tab / 逐级变宽 / 逐级变窄 / 同级 tab-空格混用）**全部 88.9%**，
+  其余档位差距 ≤5 pp 且多数不显著。
+- **模型会忠实地把参差复制下来**：`rup` 臂在 1B **4/4 逐字复制成功**，可参考 reader 只认回 **3/6** 字段；
+  `flat`（全部贴左）4/4 逐字成功、认回 **4/6**。也就是说**逐字复制正确 ≠ 数据完整**，损失发生在 reader 一侧。
+- **模型会主动抹平制表符**：`tab` 臂里两级 tab 被写成一级（行首空白从 [1,2] 变成 [1,1]）；`mix` 臂只有 1B 1/4、2B 0/4 逐字成功，
+  模型倾向于把混用"整理"成一种。
+
+**待裁决**（改哪边都会改变另一实现的结果，所以先写裁决再动实现）：
+
+- **路 A**：定义缩进单位并要求同级等宽——不等宽时 reader 必须产生**可报告状态**（现在的静默丢字段变显式）。
+- **路 B**：明文宽容——不等宽即同级（取最近层或最小层）。代价：与 YAML 不一致，且"子比父浅"那种文档会毁掉真正的嵌套。
+- **路 C**：core-0.1 明文**禁止** tab 缩进（照 YAML），只允许空格；`full` 档把 tab 宽容作为可选行为。
+
+裁决前，这四条探针在报告里显示为 **open disagreement**，不计入 divergence。
