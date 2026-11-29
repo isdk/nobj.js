@@ -4,6 +4,8 @@
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `keys6-en-vk.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | c5f9ec2384cd | — (pre-provenance) | — (not recorded) |
 | `keys7-2b-en.jsonl` | 168 | Qwen3.5-2B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | 746da8fb0160 | — (pre-provenance) | — (not recorded) |
+| `keys1b-en-cpu.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | 0a26a74b4c40 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `keys1b-en-cpu-rare.jsonl` | 24 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | 4e6d4c0c4d60 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
 | `rare-en-vk.jsonl` | 24 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | 4fbd6bc5237e | — (pre-provenance) | — (not recorded) |
 | `keys6-zh-1b.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | b38a7c6dde6a | — (pre-provenance) | — (not recorded) |
 | `keys3-zh-2b.jsonl` | 72 | Qwen3.5-2B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | 14dfb886ea9c | — (pre-provenance) | — (not recorded) |

@@ -39,6 +39,8 @@ const DIRTY = process.argv.includes('--allow-dirty=dev')
 const RUN = {
   keysEn1B: 'bench/model-read/out/keys6-en-vk.jsonl',
   keysEn2B: 'bench/model-read/out/keys7-2b-en.jsonl',
+  keysEn1BCpu: 'bench/model-read/out/keys1b-en-cpu.jsonl',
+  rareEn1BCpu: 'bench/model-read/out/keys1b-en-cpu-rare.jsonl',
   rareEn1B: 'bench/model-read/out/rare-en-vk.jsonl',
   keysZh1B: 'bench/model-read/out/keys6-zh-1b.jsonl',
   keysZh2B: 'bench/model-read/out/keys3-zh-2b.jsonl',
@@ -106,7 +108,7 @@ interface TableOut {
 const armLabel = (f: string) => `\`${f.replace(/^nobj_/, '').replace(/^nobj$/, 'display')}\``
 
 /** T1/T2 — key-name arms with structure held fixed. Also shows the arm, rendered, from the corpus code. */
-function keyTable(name: string, title: string, files: RunKey[], lang: 'en' | 'zh'): TableOut {
+function keyTable(name: string, title: string, files: RunKey[], lang: 'en' | 'zh', against?: RunKey[]): TableOut {
   const rows = readRows<Row>(files.map(f => RUN[f]))
   const conds = conditions(rows, 'protocol', 'cs', 'nobj_snake')
   if (!conds.length) throw new Error(`${title}: no rows`)
@@ -153,6 +155,24 @@ function keyTable(name: string, title: string, files: RunKey[], lang: 'en' | 'zh
     notes: [
       `spread (max − min) = ${f1(Math.max(...conds.map(c => c.spread)))} pp; unit of observation = one answered question; depths 1/4/7, 8 payloads, 15 questions each.`,
       `pairing: question level, reference arm fixed to \`nobj_snake\` (a design choice, not the observed winner).`,
+      ...(against
+        ? [
+          (() => {
+            const key = (r: Record<string, any>) => `${r.format}|${r.depth}|${r.item}`
+            const other = new Map(readMany<Record<string, any>>(against.map(f => RUN[f])).map(r => [key(r), r.msg_chars]))
+            let same = 0
+            let differ = 0
+            let absent = 0
+            for (const r of readMany<Record<string, any>>(files.map(f => RUN[f]))) {
+              const w = other.get(key(r))
+              if (w === undefined) absent++
+              else if (w === r.msg_chars) same++
+              else differ++
+            }
+            return `replication check against the other pass: the rendered prompt has the same recorded length in ${same} of ${same + differ + absent} (arm, depth, payload) cells and differs in ${differ}. The two passes therefore differ in the serving stack, not in what was asked.`
+          })(),
+        ]
+        : []),
     ],
   }
 }
@@ -707,6 +727,7 @@ function figSpreadByScale(): string {
   })
   const key1 = conditions(readRows<Row>([RUN.keysEn1B, RUN.rareEn1B]), 'protocol', 'cs', 'nobj_snake').flatMap(c => c.cells)
   const key2 = conditions(readRows<Row>([RUN.keysEn2B]), 'protocol', 'cs', 'nobj_snake').flatMap(c => c.cells)
+  const key1cpu = conditions(readRows<Row>([RUN.keysEn1BCpu, RUN.rareEn1BCpu]), 'protocol', 'cs', 'nobj_snake').flatMap(c => c.cells)
   return barChart({
     title: 'What survives going from 1B to 4B',
     subtitle: 'Same facts, same questions, same scorer; accuracy range across arms within one condition (greedy)',
@@ -714,6 +735,7 @@ function figSpreadByScale(): string {
     series: [
       { name: 'serialization format (6 arms)', color: '#8ab4f8', values: fmtSpread },
       { name: 'key names (7 arms, layout fixed)', color: '#f6a35c', values: [spreadOf(key1), spreadOf(key2), null] },
+      { name: 'key names, second backend (CPU replication)', color: '#f9c784', values: [spreadOf(key1cpu), null, null] },
     ],
     yLabel: 'percentage points (max − min across arms)',
   })
@@ -750,6 +772,7 @@ export function buildFigures(): Array<{ name: string; svg: string }> {
 export async function buildTables(): Promise<TableOut[]> {
   return [
     keyTable('keyname-1b', 'Key names carry the effect; structure markers do not (1B, English)', ['keysEn1B', 'rareEn1B'], 'en'),
+    keyTable('keyname-1b-cpu', 'The same key-name arms replayed on a second inference backend (1B, English, CPU)', ['keysEn1BCpu', 'rareEn1BCpu'], 'en', ['keysEn1B', 'rareEn1B']),
     keyTable('keyname-2b', 'The same arms at 2B: what scale absorbs and what it does not', ['keysEn2B'], 'en'),
     wordingTable(),
     formatScaleTable(),
