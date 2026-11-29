@@ -494,9 +494,10 @@ at 2B (_z_=2.24). It costs no extra tokens at 2B (+0.0%) and _more_ tokens at 1B
 length effect and not a marker-density effect: same keys, same values, same order, one character of
 register.
 
-That puts the "give the model the register it was fine-tuned on" intuition on a scale. Inside a layout that
-keeps a label channel, punctuation is worth at most 1.9 pp at 1B; across layout families at the same tier
-the spread is 50.0 pp (Table `formats-by-scale`). The useful instruction is therefore asymmetric: choose
+That puts the "give the model the register it was fine-tuned on" intuition on a scale, and marks where it
+holds: decorating a label inside a layout that keeps a label channel is worth at most 1.9 pp at 1B, while
+across layout families at the same tier the spread is 50.0 pp (Table `formats-by-scale`) and delimiting a
+long value is worth up to 98.5 pp (Table `quoting`, §5.9). The useful instruction is therefore asymmetric: choose
 the layout family for the tier, choose the punctuation for the language, and do not spend tuning budget on
 markdown cosmetics. Register was measured at 1B and 2B only, one pass per model, paired within pass.
 
@@ -551,6 +552,65 @@ Note: `nobj_ascii` is the Chinese-only pair: full-width `：` (what Chinese text
 Note: direction is not stable across tiers (quoted values cost 1.9 pp at 1B and gain 1.6 pp at 2B), which is why the paper states the one contrast that repeats in both tiers - the full-width colon - and treats the rest as small and sign-unstable
 
 <!-- END TABLE register -->
+
+### 5.9 Delimiter punctuation, and the failure that looks like a bug in the prompt
+
+Table `register` says decorating a label is cheap. Table `quoting` says delimiting a value is not. The
+same sentence — one that itself contains quotation marks — asked for in five different ways, scores
+between 98.5 and 0.0 on the 1B (98.5 for an indented block, 27.4 JSON-style, 19.3 unquoted on one line,
+9.4 double-quoted, 0.0 single-quoted), while the 2B recovers at least 96.8 in every one of those forms.
+The quoting forms ask the model to nest a delimiter inside the thing it delimits, and the field is then
+dropped outright: 28 of 36 and 36 of 36 on the 1B.
+
+A third failure channel shows up in the same cells: **degeneration**. Under the double-quoted form a
+6-gram repeats up to 88 times in one reply; the reply never terminates, so nothing parses and every
+field in the reply is lost at once. Counted with a stated rule (a whitespace 6-gram repeated four or
+more times; the recorded corpus separates cleanly at 3 versus 4), degeneration appears on the 1B here and
+never on the 2B — and in the constrained experiment of §5.7 it is what the placeholder-key grammar
+triggered on 8 of 16 1B runs. This is the failure a practitioner "fixes" by changing one punctuation
+mark. The honest account of that fix is not that the model understood the new punctuation: the token
+stream left an attractor. That is also why the punctuation that carries the _contract_ — where a value
+ends — moves the score by tens of points, while punctuation that merely decorates a label moves it by at
+most 1.9 pp.
+
+One more caveat attached to the same table, and the sharpest one in this paper: the indented form is 98.5
+under prompt version v7 and 0.0 under v7r on the 1B — a prompt revision we did not treat as an
+experiment moved one cell across its entire range. Every column names its prompt version for exactly this
+reason, and §6 states what a single-version write-side number can and cannot support.
+
+<!-- BEGIN TABLE quoting -->
+
+## Delimiter punctuation is load-bearing in a way label punctuation is not
+
+_exact-copy score of the long value (% of gold tokens recovered by the production reader), same content in every row, only the delimiter and the instruction differ_
+
+| how the long value is asked for | 1B v7 | 2B v7 | 1B v8 | 2B v8 | 1B v7r | 2B v7r |
+|:---|---:|---:|---:|---:|---:|---:|
+| `Notice text: "<the notice>"` | 9.4 | 98.0 | — | — | — | — |
+| `Notice text: '<the notice>'` | 0.0 | 96.8 | — | — | — | — |
+| `"Notice text": "<the notice>"` | 27.4 | 100.0 | 86.3 | 100.0 | — | 98.5 |
+| `Notice text:` then the block on the next lines | 98.5 | 98.7 | 80.6 | 100.0 | 0.0 | 99.5 |
+| `Notice text: <the notice>` (no quotes at all) | 19.3 | 100.0 | 22.2 | 100.0 | — | 70.1 |
+
+_what the failures look like on the 1B (v7): dropped fields, quote debris left inside the value, and degenerate runs (a 6-gram repeated ≥ 4 times, max repeat in that cell)_
+
+| how the long value is asked for | dropped / 36 | quote debris | degenerate runs | max 6-gram repeat |
+|:---|---:|---:|---:|---:|
+| `Notice text: "<the notice>"` | 28 / 36 | 0 | 1 | 88 |
+| `Notice text: '<the notice>'` | 36 / 36 | 0 | 0 | 1 |
+| `"Notice text": "<the notice>"` | 25 / 36 | 3 | 1 | 33 |
+| `Notice text:` then the block on the next lines | 0 / 36 | 0 | 0 | 2 |
+| `Notice text: <the notice>` (no quotes at all) | 9 / 36 | 0 | 0 | 2 |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: 1B v7 = `bench/model-write/out/quote-1b-v7.jsonl` (sha `f331fb638fd0`)<br>1B v8 = `bench/model-write/out/quote-v8-1b.jsonl` (sha `89bd629f2700`)<br>1B v7r = `bench/model-write/out/quote-v7r-1b.jsonl` (sha `54086fd92803`)<br>2B v7 = `bench/model-write/out/quote-2b-v7.jsonl` (sha `75f8d972b684`)<br>2B v8 = `bench/model-write/out/quote-v8-2b.jsonl` (sha `cdca9bcca12d`)<br>2B v7r = `bench/model-write/out/quote-v7r-2b.jsonl` (sha `1f349032fd04`)
+Note: the value is a sentence that CONTAINS quotation marks (three classes: single only, double only, both, 12 items each, n=36 per cell); the quoting forms therefore ask the model to nest a delimiter inside the thing it delimits, while `indent` and `oneline` do not
+Note: `v7`, `v7r` and `v8` are successive prompt versions of the same design, not different models: the same form moves from 98.5 to 0.0 on the 1B between v7 and v7r, which is the single sharpest example of the prompt-version threat in §6 and the reason every column names its version
+Note: degenerate runs are counted by `bench/lib/degeneration.mts` (a whitespace 6-gram repeated at least 4 times; the recorded corpus separates at 3 versus 4), never by eye; they occur only on the 1B in this probe and they cost every field in the reply at once
+Note: scores are judge-free: token F1 between the value the production reader recovers and gold
+
+<!-- END TABLE quoting -->
 
 ## 6 Threats to validity — what these numbers do not support
 
@@ -616,6 +676,10 @@ Stated as things an author of a schema-to-text mapping can check cheaply:
 8. Pick punctuation for the language, not for the markdown. In Chinese, an ASCII colon in place of `：`
    is the one register choice that repeated across tiers (Table `register`); bullet and emphasis markers
    move accuracy by ≤1.9 pp and change the token count more than they change the score.
+9. Do not wrap a long value in quotes when the value can itself contain quotes: give it a block, or a
+   delimiter that cannot occur inside it (Table `quoting`). And count degenerate output separately from
+   parse failures — a looping reply loses every field at once, and a parse-rate table records it as one
+   bad row.
 
 ## 8 Artifact and reproducibility
 

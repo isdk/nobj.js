@@ -4,8 +4,8 @@ Every table below is produced by `npx tsx paper/gen-tables.mts`. `paper/paper.md
 between markers; `paper/paper.test.ts` fails if a table drifted from its sources or if the
 manuscript contains a number that only appears in hand-written prose.
 
-- generated from nobj HEAD `e5e518b` (clean)
-- source fingerprint `23c5a3bec747` · scorer fingerprint `4f96b0e066ae`
+- generated from nobj HEAD `a23a2e5` (clean)
+- source fingerprint `23c5a3bec747` · scorer fingerprint `b611df4ee4c1`
 - criteria `6702d1a` generator fingerprint `16dd270cdbfc` · corpus `df975949bb92`
 
 | table | paper id | source of numbers |
@@ -23,7 +23,8 @@ manuscript contains a number that only appears in hand-written prose.
 | `reader-ceiling.md` | T11 | `bench/model-read/out/keys6-en-vk.jsonl`<br>`bench/model-read/out/keys3-en-vk-instr.jsonl`<br>`bench/model-read/out/keys3-en-vk-fieldref.jsonl`<br>`bench/model-read/out/rare-en-vk.jsonl`<br>`bench/model-read/out/fixed-zh-cpu.jsonl` |
 | `constrained.md` | T12 | `bench/model-write/out/cd-line-display-1b.jsonl`<br>`bench/model-write/out/cd-line-abbrev-1b.jsonl`<br>`bench/model-write/out/cd-line-opaque-1b.jsonl`<br>`bench/model-write/out/cd-json-display-1b.jsonl`<br>`bench/model-write/out/cd-json-object-1b.jsonl`<br>`bench/model-write/out/cd-line-display-2b.jsonl`<br>`bench/model-write/out/cd-line-abbrev-2b.jsonl`<br>`bench/model-write/out/cd-line-opaque-2b.jsonl`<br>`bench/model-write/out/cd-json-display-2b.jsonl`<br>`bench/model-write/out/cd-json-object-2b.jsonl` |
 | `register.md` | T13 | `bench/model-read/out/register-en-1b.jsonl`<br>`bench/model-read/out/register-en-2b.jsonl`<br>`bench/model-read/out/register-zh-1b.jsonl`<br>`bench/model-read/out/register-zh-2b.jsonl` |
-| `criteria.md` | T14 | `conformance/REPORT.json` |
-| `controls.md` | T15 | `bench/model-read/out/1b-cs-leak.jsonl`<br>`bench/model-read/out/leak-2b.jsonl` |
-| `representation-cost.md` | T16 | `bench/model-read/out/tokens-keyarms-en.json`<br>`bench/model-read/out/tokens-formats-en.json`<br>`bench/model-read/out/tokens-keyarms-zh.json` |
-| `runs.md` | T17 | generated artifacts |
+| `quoting.md` | T14 | `bench/model-write/out/quote-1b-v7.jsonl`<br>`bench/model-write/out/quote-v8-1b.jsonl`<br>`bench/model-write/out/quote-v7r-1b.jsonl`<br>`bench/model-write/out/quote-2b-v7.jsonl`<br>`bench/model-write/out/quote-v8-2b.jsonl`<br>`bench/model-write/out/quote-v7r-2b.jsonl` |
+| `criteria.md` | T15 | `conformance/REPORT.json` |
+| `controls.md` | T16 | `bench/model-read/out/1b-cs-leak.jsonl`<br>`bench/model-read/out/leak-2b.jsonl` |
+| `representation-cost.md` | T17 | `bench/model-read/out/tokens-keyarms-en.json`<br>`bench/model-read/out/tokens-formats-en.json`<br>`bench/model-read/out/tokens-keyarms-zh.json` |
+| `runs.md` | T18 | generated artifacts |

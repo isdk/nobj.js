@@ -62,6 +62,9 @@
   管的是管道两端，不是竞品。
   当天再补：register 臂（只改行标点，`bench/model-read/out/register-zh-1b.jsonl`、`bench/model-read/out/register-en-2b.jsonl` 等 4 个文件，表 `register`）：英文 ≤1.9 pp 且符号不稳；
   中文全角 `：`→ASCII `:` 在 1B −3.9 pp、2B −1.4 pp，且 2B 一个 token 都不多花 → 语域效应真实但窄。
+  当天再补：定界标点 + 退化输出通道（复用 `bench/model-write/out/quote-1b-v7.jsonl`、`bench/model-write/out/quote-2b-v7.jsonl` 等 6 个文件，新增判定器
+  `bench/lib/degeneration.mts`，表 `quoting`）：同一句话换定界，1B 从 98.5 掉到 0.0，2B 全 ≥96.8；
+  1B 出现 6-gram 复读（最多 88 次）→ 一次丢全部字段，2B 0 次。这条把"改个标点就好了"变成可测通道。
   **仍缺**：作者与许可声明（署名 Riceball LEE / independent，正文按 CC BY 4.0 计划）、参考文献最终逐条核对、
   投稿渠道的篇幅裁剪。
   已知审稿风险与补法见 `REVIEW-2026-11-29.md`（只有小模型、单语料族、写侧只有 8 个输出组——阶梯只主张

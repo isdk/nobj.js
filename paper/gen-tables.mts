@@ -19,6 +19,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { join } from 'node:path'
 import { bindingCeiling, grade, isCorrect, normalize } from '../bench/lib/answer-score.mts'
+import { isDegenerate, maxGramRepeat } from '../bench/lib/degeneration.mts'
 import { HAZARD_VALUES } from '../bench/model-write/writer-tasks.mts'
 import { codeProvenance, isDirty, staleness } from '../conformance/provenance.ts'
 import { conditions, type Cell, type Condition, type Row } from '../bench/model-read/analyze.mts'
@@ -1056,6 +1057,112 @@ export function buildFigures(): Array<{ name: string; svg: string }> {
   ]
 }
 
+// ---------------------------------------------------------------- delimiter quoting
+
+const QUOTE_FILES: Record<string, Record<string, string>> = {
+  '1B': {
+    v7: 'bench/model-write/out/quote-1b-v7.jsonl',
+    v8: 'bench/model-write/out/quote-v8-1b.jsonl',
+    v7r: 'bench/model-write/out/quote-v7r-1b.jsonl',
+  },
+  '2B': {
+    v7: 'bench/model-write/out/quote-2b-v7.jsonl',
+    v8: 'bench/model-write/out/quote-v8-2b.jsonl',
+    v7r: 'bench/model-write/out/quote-v7r-2b.jsonl',
+  },
+}
+const QUOTE_FORMS = [
+  ['dq', '`Notice text: "<the notice>"`'],
+  ['flip', "`Notice text: '<the notice>'`"],
+  ['jsonish', '`"Notice text": "<the notice>"`'],
+  ['indent', '`Notice text:` then the block on the next lines'],
+  ['oneline', '`Notice text: <the notice>` (no quotes at all)'],
+] as const
+
+function quotingTable(): TableOut | null {
+  const missing = Object.values(QUOTE_FILES)
+    .flatMap((v) => Object.values(v))
+    .filter((f) => !existsSync(f))
+  if (missing.length) return null
+  const rowsOf = (f: string) => readRows<Record<string, any>>([f])
+  const cell = (rows: Array<Record<string, any>>, form: string) => {
+    const v = rows.filter((r) => r.form === form)
+    if (!v.length) return null
+    return {
+      f1: (v.reduce((a, r) => a + (r.tokenF1 ?? 0), 0) / v.length) * 100,
+      dropped: v.filter((r) => r.missing).length,
+      debris: v.filter((r) => (r.quoteDebris ?? 0) > 0).length,
+      loops: v.filter((r) => isDegenerate(r.raw)).length,
+      maxrep: Math.max(...v.map((r) => maxGramRepeat(r.raw))),
+      n: v.length,
+    }
+  }
+  const byFile: Record<string, Record<string, Array<Record<string, any>>>> = {}
+  for (const model of ['1B', '2B']) {
+    byFile[model] = {}
+    for (const v of ['v7', 'v8', 'v7r']) byFile[model][v] = rowsOf(QUOTE_FILES[model][v])
+  }
+  const col = (model: string, ver: string, form: string, key: 'f1' | 'dropped' | 'debris' | 'loops') => {
+    const c = cell(byFile[model][ver], form)
+    return c === null ? '—' : key === 'f1' ? f1(c.f1) : String(c[key])
+  }
+  const body = [
+    '_exact-copy score of the long value (% of gold tokens recovered by the production reader), same content in every row, only the delimiter and the instruction differ_',
+    '',
+    mdTable(
+      ['how the long value is asked for', '1B v7', '2B v7', '1B v8', '2B v8', '1B v7r', '2B v7r'],
+      QUOTE_FORMS.map(([form, shape]) => [
+        shape,
+        col('1B', 'v7', form, 'f1'),
+        col('2B', 'v7', form, 'f1'),
+        col('1B', 'v8', form, 'f1'),
+        col('2B', 'v8', form, 'f1'),
+        col('1B', 'v7r', form, 'f1'),
+        col('2B', 'v7r', form, 'f1'),
+      ])
+    ),
+    '',
+    '_what the failures look like on the 1B (v7): dropped fields, quote debris left inside the value, and degenerate runs (a 6-gram repeated ≥ 4 times, max repeat in that cell)_',
+    '',
+    mdTable(
+      [
+        'how the long value is asked for',
+        'dropped / 36',
+        'quote debris',
+        'degenerate runs',
+        'max 6-gram repeat',
+      ],
+      QUOTE_FORMS.map(([form, shape]) => {
+        const c = cell(byFile['1B'].v7, form)
+        return [
+          shape,
+          c === null ? '—' : `${c.dropped} / ${c.n}`,
+          c === null ? '—' : String(c.debris),
+          c === null ? '—' : String(c.loops),
+          c === null ? '—' : String(c.maxrep),
+        ]
+      })
+    ),
+  ].join('\n')
+  return {
+    name: 'quoting',
+    title: 'Delimiter punctuation is load-bearing in a way label punctuation is not',
+    body,
+    sources: ['1B', '2B'].flatMap((m) =>
+      ['v7', 'v8', 'v7r'].map((v) => ({
+        label: `${m} ${v}`,
+        file: QUOTE_FILES[m][v],
+      }))
+    ),
+    notes: [
+      'the value is a sentence that CONTAINS quotation marks (three classes: single only, double only, both, 12 items each, n=36 per cell); the quoting forms therefore ask the model to nest a delimiter inside the thing it delimits, while `indent` and `oneline` do not',
+      '`v7`, `v7r` and `v8` are successive prompt versions of the same design, not different models: the same form moves from 98.5 to 0.0 on the 1B between v7 and v7r, which is the single sharpest example of the prompt-version threat in §6 and the reason every column names its version',
+      'degenerate runs are counted by `bench/lib/degeneration.mts` (a whitespace 6-gram repeated at least 4 times; the recorded corpus separates at 3 versus 4), never by eye; they occur only on the 1B in this probe and they cost every field in the reply at once',
+      'scores are judge-free: token F1 between the value the production reader recovers and gold',
+    ],
+  }
+}
+
 // ---------------------------------------------------------------- register (punctuation)
 
 const REG_FILES: Array<{ lang: 'en' | 'zh'; model: string; file: RunKey }> = [
@@ -1393,6 +1500,7 @@ export async function buildTables(): Promise<TableOut[]> {
     readerCeilingTable(),
     constrainedTable(),
     registerTable(),
+    quotingTable(),
     conformanceTable(),
     controlsTable(),
     tokenTable(),
