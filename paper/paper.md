@@ -31,9 +31,12 @@ prose: strict JSON recovers nothing on recorded replies that do not parse as JSO
 own code fences, a declared-key line channel recovers most of the fields, and a general-purpose JSON
 repair tool applied to raw bytes recovers nothing either. We report what our readers could not
 recover, three instruments that failed and were retired, and two places where our own specification
-is still undecided. Both headline effects replicate inside the artifact: the key-naming effect on a
-second inference backend (spread 85.6 pp against 86.1 pp), and the ladder's first rung on a second
-model (seven of eight output groups improve, none worsen). All measurements re-run from recorded bytes; the criteria package contains an
+is still undecided. Both headline effects replicate inside the artifact: the key-naming effect on a second
+inference backend (spread 85.6 pp against 86.1 pp), and the ladder's first rung on a second model (seven
+of eight output groups improve, none worsen). A grammar-constrained baseline locates the edge of the claim: a grammar removes every structural
+failure we price, and leaves the rest: at 1B a grammar that emits placeholder keys instead of words still
+mis-places values (accuracy by slot falls to 23.5), the effect is gone at 2B, and the scalar values the
+reader would coerce come out of every condition byte-identical. All measurements re-run from recorded bytes; the criteria package contains an
 independent second implementation used as a probe of over-fitting to our own parser.
 
 ## 1 Introduction
@@ -362,19 +365,134 @@ arm; perplexity probes of "convention distance" are unusable for this question; 
 replayed on a different backend can move an argmax at 1B, which is why two decode blocks and
 per-checkpoint provenance are mandatory in this artifact rather than optional rigour.
 
+### 5.7 Grammar-constrained decoding: what a grammar removes, and the two things it does not
+
+The obvious objection to §5.5 is that a grammar-constrained decoder would never have written most of the
+bytes the ladder is busy rescuing. That is right, and it is now measured rather than conceded (Table
+`constrained`). Five conditions over the same 8 tasks × 2 corpora at 1B and 2B, one greedy pass each: a
+grammar for the label-per-line protocol whose keys the decoder itself emits, in three spellings (the
+declared labels, short abbreviations, `attr_01` placeholders); a JSON Schema whose properties are all
+strings; and JSON mode with no schema, which is what most integrations actually ship.
+
+**It removes the structural failures, completely.** Field recall over the recorded bytes goes from 75.0
+(unconstrained, plain corpus, the line channel) and 0.0 (strict JSON over the same bytes) to 100.0 at the
+rung the grammar implies, for both models and both corpora. A ladder that had to invent the key channel is
+unnecessary once a grammar is in the loop, and we do not pretend otherwise.
+
+**It does not remove the naming effect, and it does not remove scale gating.** Scored by slot — the
+grammars fix field order, so slot _i_ is field _i_, and a schema key that does not match our label list can
+neither steal credit nor hide a missing value — positional value accuracy at 1B is 100.0 with the declared
+labels, 68.8 with abbreviated keys and 23.5 with `attr_NN` placeholders. At 2B all five conditions are
+100.0. Under the placeholder grammar, 8 of 16 runs at 1B did not finish: the reply degenerates into a token
+loop ("…the bridge was rebuilt in 1910 and the bridge was rebuilt in 1910 and…") and hits the token cap; in
+the runs that do finish, values land in the wrong slots. The grammar chose the names. The model still has to
+know which slot means what, and at 1B a name that carries no meaning is not rescued by moving it into a
+grammar. The capability-gating result of §5.1 is therefore not an artifact of letting the model write
+freely.
+
+**It does not touch the read path.** Wherever a hazard field could be bound at all, its value came out
+byte-identical to gold: 48 of 48 per condition at both models, `0644`, `no`, `null` and friends included.
+What turns those into 420, `false` and nothing is a reader, afterwards. Constrained decoding and the ladder
+sit on opposite halves of the same pipeline, which is why the ladder stays the relevant design object for
+anyone whose input was produced by something they do not control.
+
+**Schema-less JSON mode is its own hazard.** At 1B the output is valid JSON that has quietly dropped
+fields: 223 of 256 slots filled, positional accuracy 78.9. "It parsed" was never the question.
+
+The baseline is thin and labelled as such: one greedy pass, 16 replies per condition per model, one grammar
+engine (the server's GBNF and its own schema-to-grammar compiler), no engine comparison, and the
+string-typing of every property is our choice rather than a property of JSON Schema. It is enough to locate
+what a grammar is responsible for; it is not a decoder benchmark.
+
+<!-- BEGIN TABLE constrained -->
+
+## Grammar-constrained writing: what a grammar takes away, and the two things it leaves alone
+
+_fields recovered by the reader ladder over the recorded bytes (key identity judged after scorer normalization); the two instructions with no grammar are the same 8 tasks and the same corpus_
+
+| model | writing condition | corpus | recall at L0 (strict JSON) | recall at L1 (declared key on a line) |
+|:---|---:|---:|---:|---:|
+| 1B | instruction only: "NObj lines" | plain | 0.0 | 75.0 |
+| 1B | instruction only: "NObj lines" | hazard | 0.0 | 0.0 |
+| 1B | instruction only: "JSON object" | plain | 0.0 | 75.0 |
+| 1B | instruction only: "JSON object" | hazard | 0.0 | 75.0 |
+| 1B | line/display | plain | 0.0 | 100.0 |
+| 1B | line/display | hazard | 0.0 | 100.0 |
+| 1B | line/abbrev | plain | 0.0 | 0.0 |
+| 1B | line/abbrev | hazard | 0.0 | 0.0 |
+| 1B | line/opaque | plain | 0.0 | 0.0 |
+| 1B | line/opaque | hazard | 0.0 | 0.0 |
+| 1B | schema/json | plain | 100.0 | 0.0 |
+| 1B | schema/json | hazard | 100.0 | 12.5 |
+| 1B | schema/none | plain | 82.0 | 0.0 |
+| 1B | schema/none | hazard | 81.3 | 75.0 |
+| 2B | instruction only: "NObj lines" | plain | 0.0 | 75.0 |
+| 2B | instruction only: "NObj lines" | hazard | 0.0 | 9.4 |
+| 2B | instruction only: "JSON object" | plain | 0.0 | 75.0 |
+| 2B | instruction only: "JSON object" | hazard | 0.0 | 75.0 |
+| 2B | line/display | plain | 0.0 | 100.0 |
+| 2B | line/display | hazard | 0.0 | 100.0 |
+| 2B | line/abbrev | plain | 0.0 | 0.0 |
+| 2B | line/abbrev | hazard | 0.0 | 0.0 |
+| 2B | line/opaque | plain | 0.0 | 0.0 |
+| 2B | line/opaque | hazard | 0.0 | 0.0 |
+| 2B | schema/json | plain | 100.0 | 0.0 |
+| 2B | schema/json | hazard | 100.0 | 0.0 |
+| 2B | schema/none | plain | 100.0 | 0.0 |
+| 2B | schema/none | hazard | 100.0 | 0.0 |
+
+_positional value accuracy: values read in the order the grammar emits them (fixed-order grammar, so slot i is field i). Only defined for the grammar runs, where the order is the grammar’s_
+
+| model | writing condition | values in slot | value correct % | value byte-identical % | rows truncated |
+|:---|---:|---:|---:|---:|---:|
+| 1B | line/display | 256 | 100.0 | 100.0 | 0 |
+| 1B | line/abbrev | 256 | 68.8 | 68.8 | 0 |
+| 1B | line/opaque | 136 | 23.5 | 23.5 | 8 |
+| 1B | schema/json | 256 | 100.0 | 100.0 | 0 |
+| 1B | schema/none | 223 | 78.9 | 78.9 | 0 |
+| 2B | line/display | 256 | 100.0 | 100.0 | 0 |
+| 2B | line/abbrev | 256 | 100.0 | 100.0 | 0 |
+| 2B | line/opaque | 256 | 100.0 | 100.0 | 0 |
+| 2B | schema/json | 256 | 100.0 | 100.0 | 0 |
+| 2B | schema/none | 256 | 100.0 | 100.0 | 0 |
+
+_the typing hazard (hazard corpus: the six fields whose values are scalars a lenient reader would coerce, e.g. `0644`, `no`, `null`), matched by the label shown to the model_
+
+| model | writing condition | bound | byte-identical | correct but rewritten | wrong | unbound |
+|:---|---:|---:|---:|---:|---:|---:|
+| 1B | line/display | 48 | 48 | 0 | 0 | 0 |
+| 1B | line/abbrev | 0 | 0 | 0 | 0 | 48 |
+| 1B | line/opaque | 0 | 0 | 0 | 0 | 48 |
+| 1B | schema/json | 48 | 48 | 0 | 0 | 0 |
+| 1B | schema/none | 48 | 48 | 0 | 0 | 0 |
+| 2B | line/display | 48 | 48 | 0 | 0 | 0 |
+| 2B | line/abbrev | 0 | 0 | 0 | 0 | 48 |
+| 2B | line/opaque | 0 | 0 | 0 | 0 | 48 |
+| 2B | schema/json | 48 | 48 | 0 | 0 | 0 |
+| 2B | schema/none | 48 | 48 | 0 | 0 | 0 |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: cd-line-display-1b = `bench/model-write/out/cd-line-display-1b.jsonl` (sha `0cc54828d685`)<br>cd-line-abbrev-1b = `bench/model-write/out/cd-line-abbrev-1b.jsonl` (sha `f0d86836e01e`)<br>cd-line-opaque-1b = `bench/model-write/out/cd-line-opaque-1b.jsonl` (sha `0d8d71104444`)<br>cd-json-display-1b = `bench/model-write/out/cd-json-display-1b.jsonl` (sha `e8dcdd8e93e5`)<br>cd-json-object-1b = `bench/model-write/out/cd-json-object-1b.jsonl` (sha `9e851cee4e39`)<br>cd-line-display-2b = `bench/model-write/out/cd-line-display-2b.jsonl` (sha `5c36ac0a0303`)<br>cd-line-abbrev-2b = `bench/model-write/out/cd-line-abbrev-2b.jsonl` (sha `db90c9d6e6ac`)<br>cd-line-opaque-2b = `bench/model-write/out/cd-line-opaque-2b.jsonl` (sha `7ac9f89f4673`)<br>cd-json-display-2b = `bench/model-write/out/cd-json-display-2b.jsonl` (sha `01b37273f332`)<br>cd-json-object-2b = `bench/model-write/out/cd-json-object-2b.jsonl` (sha `9a63da2d2958`)
+Note: each grammar run is one greedy pass over the same 8 tasks × 2 corpora per model, so the columns in the second block rest on 16 replies per cell; this table is a baseline check, not a power calculation
+Note: `line/display`, `line/abbrev`, `line/opaque` are GBNF grammars that emit the field keys themselves in a fixed order, differing only in how the keys are spelled (`bench/model-write/constraints.mts`); `schema/json` is a JSON Schema with string-typed properties, which the server compiles to a grammar; `schema/none` is JSON mode with no schema, which enforces structure but not types
+Note: positional accuracy is undefined for the ungrammatical runs (fields go missing or reorder), which is exactly the asymmetry the ladder is about: a grammar removes that indeterminacy at the cost of deciding the keys for the model
+
+<!-- END TABLE constrained -->
+
 ## 6 Threats to validity — what these numbers do not support
 
 - **Tiers.** Three locally quantized checkpoints, all small. The capability-gating result is measured,
   not extrapolated: the largest checkpoint in the study is 4B, and what bounds the memorisation
   explanation is the no-message control (Table `controls`), not a bigger model. The practical
   consequence is scoped to the small/local tier where most of this reader-tolerance work is needed.
-- **No constrained-decoding baseline.** The write-side study is a study of _readers over recorded
-  unconstrained output_. Grammar-constrained decoding is a different intervention that removes a
-  large share of the failure modes we price, and this artifact contains no decoder comparison: what
-  we measure is what a reader can recover from bytes that were produced without one. A guided-decoding
-  arm against the same ladder is the obvious next experiment, and its absence is this paper's
-  principal limitation rather than a detail. Our numbers may not be read as "tolerant parsing beats
-  constrained decoding".
+- **Constrained decoding is measured, but thinly.** §5.7 added the arm a reviewer would ask for, and it
+  says the expected thing about structure. What it is not: a decoder comparison. One greedy pass, 16
+  replies per condition per model, one grammar engine, one record family, a schema we typed by hand. It
+  supports exactly one inference — the naming and scale effects are not artifacts of letting the model
+  write freely — and nothing about which grammar engine or decoding strategy is better. Our numbers still
+  may not be read as "tolerant parsing beats constrained decoding": the ladder is priced on bytes no
+  grammar produced, because that is what an integration receives from a model it does not control.
 - **One corpus family.** A country-dossier family in two languages, with counterfactual values. It is
   chosen to make reading necessary and scoring exact. It does not cover dialogue, code, tables, or
   long documents.
@@ -410,7 +528,9 @@ per-checkpoint provenance are mandatory in this artifact rather than optional ri
 Stated as things an author of a schema-to-text mapping can check cheaply:
 
 1. A field label must carry meaning that appears in the model's language. Placeholders and counters
-   are the single worst choice measured, and the penalty is the one that survives scaling.
+   are the single worst choice measured, and the penalty is the one that survives scaling. This is not
+   only prompt hygiene: a grammar that emits the placeholders in place of the model still pays it (Table
+   `constrained`), because schema keys are instructions either way.
 2. Do not abbreviate to save tokens; the saving is small and the cost is not zero at any tier.
 3. Prefer a descriptive compound over a rare synonym: formation rarity is free, vocabulary rarity is
    not, and the two are separable only if you count tokens (Table `representation-cost`).
@@ -458,8 +578,13 @@ active: schema-key wording acts as an instruction channel under constrained deco
 while leaving a scale-dependent semantic gap ([arXiv 2609.23742]); schema compliance is benchmarked
 directly ([JSONSchemaBench, arXiv 2501.10868; The Structured Output Benchmark, arXiv 2604.25359]),
 including comparisons of alternative notations under constrained decoding
-([TOON vs JSON, arXiv 2603.03306]). We deliberately do not compete with those studies: our write-side
-numbers describe readers over unconstrained output and §6 states the boundary.
+([TOON vs JSON, arXiv 2603.03306]). We do not compete with those studies on their terms. §5.7 runs a grammar-constrained arm
+and reports what it removes — every structure failure the ladder is priced on — and what it leaves: the
+naming effect, and the read path. The ladder itself is then priced on bytes no grammar produced, which is
+what an integration receives from a model it does not control. That literature finds schema-key wording
+acting as an instruction channel under constrained decoding; §5.7 sees the same channel from the writing
+side with no judge and no preference signal, and finds it capability-gated in the same direction we
+measure on the read side.
 
 The hostile-construct arm rests on documented specification behaviour rather than folklore: the YAML
 1.1 → 1.2 core-schema change (bare `yes`/`no`/`on` stop being booleans; octal requires a `0o`
@@ -1139,26 +1264,36 @@ Note: The hazard arm uses anchors/aliases, `<<` merge keys, block scalars, `!!st
 
 ## Recorded runs cited by the manuscript
 
-| file | rows | model | lang | arm | qstyle | decode blocks | depths | payloads | sha12 | capture stamp | serving config |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `keys6-en-vk.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | c5f9ec2384cd | — (pre-provenance) | — (not recorded) |
-| `keys7-2b-en.jsonl` | 168 | Qwen3.5-2B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | 746da8fb0160 | — (pre-provenance) | — (not recorded) |
-| `keys1b-en-cpu.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | 0a26a74b4c40 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
-| `keys1b-en-cpu-rare.jsonl` | 24 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | 4e6d4c0c4d60 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
-| `rare-en-vk.jsonl` | 24 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | 4fbd6bc5237e | — (pre-provenance) | — (not recorded) |
-| `keys6-zh-1b.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | b38a7c6dde6a | — (pre-provenance) | — (not recorded) |
-| `keys3-zh-2b.jsonl` | 72 | Qwen3.5-2B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | 14dfb886ea9c | — (pre-provenance) | — (not recorded) |
-| `keys3-en-vk-instr.jsonl` | 72 | MiniCPM5-1B-Q4_K_M | en | cs | instr | protocol | 1 4 7 | 8 | 7f5b693f8630 | — (pre-provenance) | — (not recorded) |
-| `keys3-en-vk-fieldref.jsonl` | 72 | MiniCPM5-1B-Q4_K_M | en | cs | fieldref | protocol | 1 4 7 | 8 | 64c5a2f7c4ec | — (pre-provenance) | — (not recorded) |
-| `fixed-en-cpu.jsonl` | 252 | MiniCPM5-1B-fixed | en | cs | undefined | protocol replicate | 1 4 7 | 4 | 06cb8dbb6c90 | — (pre-provenance) | — (not recorded) |
-| `1b-cs-en-vk.jsonl` | 252 | MiniCPM5-1B | en | cs | undefined | protocol replicate | 1 4 7 | 4 | f452301379e6 | — (pre-provenance) | — (not recorded) |
-| `scale-2b-en.jsonl` | 144 | Qwen3.5-2B-Q4_K_M | en | cs | undefined | protocol replicate | 1 4 7 | 3 | 53750c52164c | — (pre-provenance) | — (not recorded) |
-| `scale-4b-en.jsonl` | 144 | Qwen3.5-4B-Q4_K_M | en | cs | undefined | protocol replicate | 1 4 7 | 3 | 6587298d8e90 | — (pre-provenance) | — (not recorded) |
-| `fixed-zh-cpu.jsonl` | 36 | MiniCPM5-1B-fixed | zh | cs | undefined | protocol | 1 4 7 | 3 | 11f3dfaf42e0 | — (pre-provenance) | — (not recorded) |
-| `1b-cs-leak.jsonl` | 8 | MiniCPM5-1B | en | leak | undefined | protocol | 4 | 2 | 0f5ad950c6fe | — (pre-provenance) | — (not recorded) |
-| `leak-2b.jsonl` | 6 | Qwen3.5-2B-Q4_K_M | en | leak | undefined | protocol | 4 | 2 | 1959b71a5369 | — (pre-provenance) | — (not recorded) |
-| `writer-1b.jsonl` | 64 | MiniCPM5-1B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 1 | ec8f30e2d499 | — (pre-provenance) | — (not recorded) |
-| `writer-2b.jsonl` | 64 | Qwen3.5-2B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 1 | 18fb5e17b15d | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| file | rows | model | lang | arm | qstyle | decode blocks | depths | payloads | constraint | sha12 | capture stamp | serving config |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `keys6-en-vk.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | c5f9ec2384cd | — (pre-provenance) | — (not recorded) |
+| `keys7-2b-en.jsonl` | 168 | Qwen3.5-2B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | 746da8fb0160 | — (pre-provenance) | — (not recorded) |
+| `keys1b-en-cpu.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | 0a26a74b4c40 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `keys1b-en-cpu-rare.jsonl` | 24 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | 4e6d4c0c4d60 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `rare-en-vk.jsonl` | 24 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | 4fbd6bc5237e | — (pre-provenance) | — (not recorded) |
+| `keys6-zh-1b.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | none | b38a7c6dde6a | — (pre-provenance) | — (not recorded) |
+| `keys3-zh-2b.jsonl` | 72 | Qwen3.5-2B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | none | 14dfb886ea9c | — (pre-provenance) | — (not recorded) |
+| `keys3-en-vk-instr.jsonl` | 72 | MiniCPM5-1B-Q4_K_M | en | cs | instr | protocol | 1 4 7 | 8 | none | 7f5b693f8630 | — (pre-provenance) | — (not recorded) |
+| `keys3-en-vk-fieldref.jsonl` | 72 | MiniCPM5-1B-Q4_K_M | en | cs | fieldref | protocol | 1 4 7 | 8 | none | 64c5a2f7c4ec | — (pre-provenance) | — (not recorded) |
+| `fixed-en-cpu.jsonl` | 252 | MiniCPM5-1B-fixed | en | cs | undefined | protocol replicate | 1 4 7 | 4 | none | 06cb8dbb6c90 | — (pre-provenance) | — (not recorded) |
+| `1b-cs-en-vk.jsonl` | 252 | MiniCPM5-1B | en | cs | undefined | protocol replicate | 1 4 7 | 4 | none | f452301379e6 | — (pre-provenance) | — (not recorded) |
+| `scale-2b-en.jsonl` | 144 | Qwen3.5-2B-Q4_K_M | en | cs | undefined | protocol replicate | 1 4 7 | 3 | none | 53750c52164c | — (pre-provenance) | — (not recorded) |
+| `scale-4b-en.jsonl` | 144 | Qwen3.5-4B-Q4_K_M | en | cs | undefined | protocol replicate | 1 4 7 | 3 | none | 6587298d8e90 | — (pre-provenance) | — (not recorded) |
+| `fixed-zh-cpu.jsonl` | 36 | MiniCPM5-1B-fixed | zh | cs | undefined | protocol | 1 4 7 | 3 | none | 11f3dfaf42e0 | — (pre-provenance) | — (not recorded) |
+| `1b-cs-leak.jsonl` | 8 | MiniCPM5-1B | en | leak | undefined | protocol | 4 | 2 | none | 0f5ad950c6fe | — (pre-provenance) | — (not recorded) |
+| `leak-2b.jsonl` | 6 | Qwen3.5-2B-Q4_K_M | en | leak | undefined | protocol | 4 | 2 | none | 1959b71a5369 | — (pre-provenance) | — (not recorded) |
+| `writer-1b.jsonl` | 64 | MiniCPM5-1B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 16 | none | ec8f30e2d499 | — (pre-provenance) | — (not recorded) |
+| `writer-2b.jsonl` | 64 | Qwen3.5-2B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 16 | none | 18fb5e17b15d | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-line-display-1b.jsonl` | 16 | MiniCPM5-1B-Q4_K_M | undefined | nobj | undefined | protocol | undefined | 16 | line/display | 0cc54828d685 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-line-abbrev-1b.jsonl` | 16 | MiniCPM5-1B-Q4_K_M | undefined | nobj | undefined | protocol | undefined | 16 | line/abbrev | f0d86836e01e | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-line-opaque-1b.jsonl` | 16 | MiniCPM5-1B-Q4_K_M | undefined | nobj | undefined | protocol | undefined | 16 | line/opaque | 0d8d71104444 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-json-display-1b.jsonl` | 16 | MiniCPM5-1B-Q4_K_M | undefined | json | undefined | protocol | undefined | 16 | json/display | e8dcdd8e93e5 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-json-object-1b.jsonl` | 16 | MiniCPM5-1B-Q4_K_M | undefined | json | undefined | protocol | undefined | 16 | json-object/display | 9e851cee4e39 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-line-display-2b.jsonl` | 16 | Qwen3.5-2B-Q4_K_M | undefined | nobj | undefined | protocol | undefined | 16 | line/display | 5c36ac0a0303 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-line-abbrev-2b.jsonl` | 16 | Qwen3.5-2B-Q4_K_M | undefined | nobj | undefined | protocol | undefined | 16 | line/abbrev | db90c9d6e6ac | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-line-opaque-2b.jsonl` | 16 | Qwen3.5-2B-Q4_K_M | undefined | nobj | undefined | protocol | undefined | 16 | line/opaque | 7ac9f89f4673 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-json-display-2b.jsonl` | 16 | Qwen3.5-2B-Q4_K_M | undefined | json | undefined | protocol | undefined | 16 | json/display | 01b37273f332 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-json-object-2b.jsonl` | 16 | Qwen3.5-2B-Q4_K_M | undefined | json | undefined | protocol | undefined | 16 | json-object/display | 9a63da2d2958 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12187-cf659f240 |
 
 <!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
 

@@ -1,25 +1,35 @@
 ## Recorded runs cited by the manuscript
 
-| file | rows | model | lang | arm | qstyle | decode blocks | depths | payloads | sha12 | capture stamp | serving config |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `keys6-en-vk.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | c5f9ec2384cd | — (pre-provenance) | — (not recorded) |
-| `keys7-2b-en.jsonl` | 168 | Qwen3.5-2B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | 746da8fb0160 | — (pre-provenance) | — (not recorded) |
-| `keys1b-en-cpu.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | 0a26a74b4c40 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
-| `keys1b-en-cpu-rare.jsonl` | 24 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | 4e6d4c0c4d60 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
-| `rare-en-vk.jsonl` | 24 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | 4fbd6bc5237e | — (pre-provenance) | — (not recorded) |
-| `keys6-zh-1b.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | b38a7c6dde6a | — (pre-provenance) | — (not recorded) |
-| `keys3-zh-2b.jsonl` | 72 | Qwen3.5-2B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | 14dfb886ea9c | — (pre-provenance) | — (not recorded) |
-| `keys3-en-vk-instr.jsonl` | 72 | MiniCPM5-1B-Q4_K_M | en | cs | instr | protocol | 1 4 7 | 8 | 7f5b693f8630 | — (pre-provenance) | — (not recorded) |
-| `keys3-en-vk-fieldref.jsonl` | 72 | MiniCPM5-1B-Q4_K_M | en | cs | fieldref | protocol | 1 4 7 | 8 | 64c5a2f7c4ec | — (pre-provenance) | — (not recorded) |
-| `fixed-en-cpu.jsonl` | 252 | MiniCPM5-1B-fixed | en | cs | undefined | protocol replicate | 1 4 7 | 4 | 06cb8dbb6c90 | — (pre-provenance) | — (not recorded) |
-| `1b-cs-en-vk.jsonl` | 252 | MiniCPM5-1B | en | cs | undefined | protocol replicate | 1 4 7 | 4 | f452301379e6 | — (pre-provenance) | — (not recorded) |
-| `scale-2b-en.jsonl` | 144 | Qwen3.5-2B-Q4_K_M | en | cs | undefined | protocol replicate | 1 4 7 | 3 | 53750c52164c | — (pre-provenance) | — (not recorded) |
-| `scale-4b-en.jsonl` | 144 | Qwen3.5-4B-Q4_K_M | en | cs | undefined | protocol replicate | 1 4 7 | 3 | 6587298d8e90 | — (pre-provenance) | — (not recorded) |
-| `fixed-zh-cpu.jsonl` | 36 | MiniCPM5-1B-fixed | zh | cs | undefined | protocol | 1 4 7 | 3 | 11f3dfaf42e0 | — (pre-provenance) | — (not recorded) |
-| `1b-cs-leak.jsonl` | 8 | MiniCPM5-1B | en | leak | undefined | protocol | 4 | 2 | 0f5ad950c6fe | — (pre-provenance) | — (not recorded) |
-| `leak-2b.jsonl` | 6 | Qwen3.5-2B-Q4_K_M | en | leak | undefined | protocol | 4 | 2 | 1959b71a5369 | — (pre-provenance) | — (not recorded) |
-| `writer-1b.jsonl` | 64 | MiniCPM5-1B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 1 | ec8f30e2d499 | — (pre-provenance) | — (not recorded) |
-| `writer-2b.jsonl` | 64 | Qwen3.5-2B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 1 | 18fb5e17b15d | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| file | rows | model | lang | arm | qstyle | decode blocks | depths | payloads | constraint | sha12 | capture stamp | serving config |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `keys6-en-vk.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | c5f9ec2384cd | — (pre-provenance) | — (not recorded) |
+| `keys7-2b-en.jsonl` | 168 | Qwen3.5-2B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | 746da8fb0160 | — (pre-provenance) | — (not recorded) |
+| `keys1b-en-cpu.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | 0a26a74b4c40 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `keys1b-en-cpu-rare.jsonl` | 24 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | 4e6d4c0c4d60 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `rare-en-vk.jsonl` | 24 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | 4fbd6bc5237e | — (pre-provenance) | — (not recorded) |
+| `keys6-zh-1b.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | none | b38a7c6dde6a | — (pre-provenance) | — (not recorded) |
+| `keys3-zh-2b.jsonl` | 72 | Qwen3.5-2B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | none | 14dfb886ea9c | — (pre-provenance) | — (not recorded) |
+| `keys3-en-vk-instr.jsonl` | 72 | MiniCPM5-1B-Q4_K_M | en | cs | instr | protocol | 1 4 7 | 8 | none | 7f5b693f8630 | — (pre-provenance) | — (not recorded) |
+| `keys3-en-vk-fieldref.jsonl` | 72 | MiniCPM5-1B-Q4_K_M | en | cs | fieldref | protocol | 1 4 7 | 8 | none | 64c5a2f7c4ec | — (pre-provenance) | — (not recorded) |
+| `fixed-en-cpu.jsonl` | 252 | MiniCPM5-1B-fixed | en | cs | undefined | protocol replicate | 1 4 7 | 4 | none | 06cb8dbb6c90 | — (pre-provenance) | — (not recorded) |
+| `1b-cs-en-vk.jsonl` | 252 | MiniCPM5-1B | en | cs | undefined | protocol replicate | 1 4 7 | 4 | none | f452301379e6 | — (pre-provenance) | — (not recorded) |
+| `scale-2b-en.jsonl` | 144 | Qwen3.5-2B-Q4_K_M | en | cs | undefined | protocol replicate | 1 4 7 | 3 | none | 53750c52164c | — (pre-provenance) | — (not recorded) |
+| `scale-4b-en.jsonl` | 144 | Qwen3.5-4B-Q4_K_M | en | cs | undefined | protocol replicate | 1 4 7 | 3 | none | 6587298d8e90 | — (pre-provenance) | — (not recorded) |
+| `fixed-zh-cpu.jsonl` | 36 | MiniCPM5-1B-fixed | zh | cs | undefined | protocol | 1 4 7 | 3 | none | 11f3dfaf42e0 | — (pre-provenance) | — (not recorded) |
+| `1b-cs-leak.jsonl` | 8 | MiniCPM5-1B | en | leak | undefined | protocol | 4 | 2 | none | 0f5ad950c6fe | — (pre-provenance) | — (not recorded) |
+| `leak-2b.jsonl` | 6 | Qwen3.5-2B-Q4_K_M | en | leak | undefined | protocol | 4 | 2 | none | 1959b71a5369 | — (pre-provenance) | — (not recorded) |
+| `writer-1b.jsonl` | 64 | MiniCPM5-1B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 16 | none | ec8f30e2d499 | — (pre-provenance) | — (not recorded) |
+| `writer-2b.jsonl` | 64 | Qwen3.5-2B-Q4_K_M | undefined | freeform json nobj yaml | undefined | protocol | undefined | 16 | none | 18fb5e17b15d | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-line-display-1b.jsonl` | 16 | MiniCPM5-1B-Q4_K_M | undefined | nobj | undefined | protocol | undefined | 16 | line/display | 0cc54828d685 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-line-abbrev-1b.jsonl` | 16 | MiniCPM5-1B-Q4_K_M | undefined | nobj | undefined | protocol | undefined | 16 | line/abbrev | f0d86836e01e | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-line-opaque-1b.jsonl` | 16 | MiniCPM5-1B-Q4_K_M | undefined | nobj | undefined | protocol | undefined | 16 | line/opaque | 0d8d71104444 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-json-display-1b.jsonl` | 16 | MiniCPM5-1B-Q4_K_M | undefined | json | undefined | protocol | undefined | 16 | json/display | e8dcdd8e93e5 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-json-object-1b.jsonl` | 16 | MiniCPM5-1B-Q4_K_M | undefined | json | undefined | protocol | undefined | 16 | json-object/display | 9e851cee4e39 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-line-display-2b.jsonl` | 16 | Qwen3.5-2B-Q4_K_M | undefined | nobj | undefined | protocol | undefined | 16 | line/display | 5c36ac0a0303 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-line-abbrev-2b.jsonl` | 16 | Qwen3.5-2B-Q4_K_M | undefined | nobj | undefined | protocol | undefined | 16 | line/abbrev | db90c9d6e6ac | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-line-opaque-2b.jsonl` | 16 | Qwen3.5-2B-Q4_K_M | undefined | nobj | undefined | protocol | undefined | 16 | line/opaque | 7ac9f89f4673 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-json-display-2b.jsonl` | 16 | Qwen3.5-2B-Q4_K_M | undefined | json | undefined | protocol | undefined | 16 | json/display | 01b37273f332 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12187-cf659f240 |
+| `cd-json-object-2b.jsonl` | 16 | Qwen3.5-2B-Q4_K_M | undefined | json | undefined | protocol | undefined | 16 | json-object/display | 9a63da2d2958 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12187-cf659f240 |
 
 <!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
 

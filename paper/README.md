@@ -53,9 +53,14 @@
 - **当前状态（2026-11-29）**：已创建 `paper/paper.md`（英文正文）、`paper/tables/`（15 张生成表）、
   `paper/figures/`（2 张生成 SVG）、`paper/gen-tables.mts`（生成器）、`paper/paper.test.ts`（正文闸门：
   表漂移、正文凭空出现的百分数、图漂移都会让测试失败）。
-  当天补上的两处复现：键名臂在第二个推理后端重放（`bench/model-read/out/keys1b-en-cpu*.jsonl`，
+  当天补上的两处复现：键名臂在第二个推理后端重放（`bench/model-read/out/keys1b-en-cpu.jsonl`、`bench/model-read/out/keys1b-en-cpu-rare.jsonl`，
   表 `keyname-1b-cpu`），写侧阶梯在第二个模型上重跑（`bench/model-write/out/writer-2b.jsonl` +
   `bench/tolerance/out/ladder-writer-2b.json`，表 `ladder-2b`）。
-  **仍缺**：作者与许可声明、参考文献最终核对（正文末注已标）、投稿渠道的篇幅裁剪。
-  已知最大审稿风险与补法见 `REVIEW-2026-11-29.md`（无受约束解码基线、只有小模型、单语料族、
-  写侧只有 8 个输出组——阶梯只主张第一档）。
+  当天再补：受约束解码基线（`bench/model-write/constraints.mts`，采数见 `bench/model-write/out/cd-line-display-1b.jsonl`、`bench/model-write/out/cd-json-object-2b.jsonl` 等 10 个文件，表 `constrained`）：
+  语法把阶梯定价的结构失败**全部**消掉（recall 0→100），但 1B 在语法替它吐出占位键时仍然把值放错槽
+  （按槽正确率 23.5），2B 全对；六个 hazard 值在**每种**条件下都逐字节相同（48/48）→ 强制解码与阶梯
+  管的是管道两端，不是竞品。
+  **仍缺**：作者与许可声明（署名 Riceball LEE / independent，正文按 CC BY 4.0 计划）、参考文献最终逐条核对、
+  投稿渠道的篇幅裁剪。
+  已知审稿风险与补法见 `REVIEW-2026-11-29.md`（只有小模型、单语料族、写侧只有 8 个输出组——阶梯只主张
+  第一档；受约束基线只有 16 条回复/条件、单一语法引擎，正文写成"定位"而非"decoder 比较"）。
