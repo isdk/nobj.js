@@ -158,7 +158,10 @@ export function conditions(rows: Row[], block: string, wantArm: string | null, r
     const answeredOf = (f: string) => {
       const rr = rs.filter(r => r.format === f)
       const tot = rr.reduce((a, r) => a + r.facts, 0)
-      const ans = rr.reduce((a, r) => a + (r.answered ?? r.facts), 0)
+      // A row collected before `answered` was stored must not read as "0% no usable answer": that
+      // silence is how an echo-heavy arm starts looking like a low-accuracy arm. Re-grade the stored
+      // raw text instead of trusting an absent field. Same scorer, same function, one definition.
+      const ans = rr.reduce((a, r) => a + (r.answered ?? grade(r.expected ?? [], r.raw ?? '').answered ?? r.facts), 0)
       return { tot, ans }
     }
 
