@@ -367,14 +367,24 @@ describe('what the paper claims', () => {
     expect(bad).toEqual([])
   })
 
-  it('paper/README.md names the three claims and cites the evidence each one rests on', () => {
+  it('paper/README.md names the three claims and cites the generated tables each one rests on', () => {
     const text = read('paper/README.md')
-    const claimLines = text.split('\n').filter(l => /^\|\s*\*{0,2}C[123]\b/.test(l))
-    expect(claimLines.map(l => l.match(/\*\*?(C[123])/)?.[1])).toEqual(['C1', 'C2', 'C3'])
-    // C1 is read-side comprehension; C2/C3 are the tolerance ladder — and those paths must exist
-    expect(claimLines[0]).toContain('bench/model-read')
-    expect(claimLines[1]).toContain('bench/tolerance')
-    expect(claimLines[2]).toContain('bench/tolerance')
+    // 2026-11-29: the claims are P1 decomposition / P2 capability gating / P3 priced tolerance.
+    // The old C1/C2/C3 wording sold a format ranking the recorded runs do not support, so the
+    // README has to name the new claims AND name the withdrawal, or a reader of the index will
+    // pitch the paper at a claim it cannot defend.
+    const claimLines = text.split('\n').filter(l => /^\|\s*\*{0,2}P[123]\b/.test(l))
+    expect(claimLines.map(l => l.match(/\*\*?(P[123])/)?.[1])).toEqual(['P1', 'P2', 'P3'])
+    expect(claimLines[0]).toContain('keyname-1b')
+    expect(claimLines[1]).toContain('formats-by-scale')
+    expect(claimLines[2]).toContain('ladder')
+    expect(text).toMatch(/不主张/)
+    expect(text).toMatch(/撤回/)
+    // every table a claim cites must be a table the generator actually produces
+    const TABLE_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/
+    for (const line of claimLines)
+      for (const name of [...line.matchAll(/`([a-z0-9-]+)`/g)].map(m => m[1]!).filter(n => TABLE_NAME.test(n)))
+        expect(pathExists('paper/README.md', `paper/tables/${name}.md`), `paper/README.md cites ${name} but paper/tables/${name}.md was never generated`).toBe(true)
     for (const p of [...text.matchAll(/`((?:bench|conformance|examples|cases|py)\/[^`\s，、]+)`/g)].map(m => m[1]))
       expect(pathExists('paper/README.md', p), `paper/README.md cites ${p}, which does not exist`).toBe(true)
   })

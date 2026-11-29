@@ -40,7 +40,7 @@
   `paper/paper.test.ts` 拒绝漂移的表、拒绝正文里凭空出现的百分数）；采数侧（需本地模型服务）
   `bench/model-read/README.md` 里的 `collect.mts` / `analyze.mts` / `pairwise-compare.mts` / `token-cost.mts`，
   C2/C3 → `pnpm bench:tolerance && pnpm bench:tolerance:report`，
-  工程侧 → `pnpm conformance:all` / `pnpm conformance:stats`。**`bench/*/RESULTS.md` 是实验日志**（含已撤回的结论与旧口径），不得直接引作论文证据；要引就引它对应的 JSONL/JSON 与生成表。**本文不抄数字**（抄数当年怎么失真：`conformance/ISSUES.md` 索引 I-30，正文与修复在提交 `0e8e1dd` 里），
+  工程侧 → `pnpm conformance:all` / `pnpm conformance:stats`。**`bench/model-read/RESULTS.md`、`bench/tolerance/RESULTS.md` 是实验日志**（含已撤回的结论与旧口径），不得直接引作论文证据；要引就引它对应的 JSONL/JSON 与生成表。**本文不抄数字**（抄数当年怎么失真：`conformance/ISSUES.md` 索引 I-30，正文与修复在提交 `0e8e1dd` 里），
   数字只在各自的 `RESULTS.md` / `REPORT.md` / `paper/tables/` 里，且带**采数时**的 commit 与指纹。
 - **引用时引「采数时」那个 commit**，不是生成报告那一次的 HEAD：同一批数据可以在任何时刻被重新渲染，
   能复现它的是采数戳（实现 commit + 源指纹 + 评分代码指纹 + 判据指纹 + 判据包 commit）。
