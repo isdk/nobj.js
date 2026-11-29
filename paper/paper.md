@@ -509,9 +509,10 @@ to be moved — and the full-width-versus-ASCII colon contrast that costs 3.9 pp
 exactly 0.0 pp there, with no discordant pair moving either way. So the disappearance is not headroom: the
 model still gets questions wrong, and the punctuation of the label is simply no longer one of the things
 that decides which ones. Register sensitivity is capability-gated in the same direction as the format axis
-(Table `formats-by-scale`), and it retires earlier than the naming effect does (Table `keyname-2b` still
-shows a 33.3 pp spread at the tier where register has already stopped mattering for punctuation, and the
-naming spread survives to 2B). Each register pass is one greedy pass per model, paired within the pass.
+(Table `formats-by-scale`), and it retires earlier than the naming effect does: at 2B the punctuation
+contrasts are already at most 1.7 pp while the naming spread is still 33.3 pp (Tables `register` and
+`keyname-2b`), and by 4B punctuation no longer moves the score at all. Each register pass is one greedy
+pass per model, paired within the pass.
 
 <!-- BEGIN TABLE register -->
 
