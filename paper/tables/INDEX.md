@@ -4,8 +4,8 @@ Every table below is produced by `npx tsx paper/gen-tables.mts`. `paper/paper.md
 between markers; `paper/paper.test.ts` fails if a table drifted from its sources or if the
 manuscript contains a number that only appears in hand-written prose.
 
-- generated from nobj HEAD `d4107a2` (clean)
-- source fingerprint `23c5a3bec747` · scorer fingerprint `5d32d3914515`
+- generated from nobj HEAD `f788f4b` (clean)
+- source fingerprint `23c5a3bec747` · scorer fingerprint `4a9281411ab6`
 - criteria `6702d1a` generator fingerprint `16dd270cdbfc` · corpus `df975949bb92`
 
 | table | paper id | source of numbers |
@@ -22,7 +22,7 @@ manuscript contains a number that only appears in hand-written prose.
 | `reader-bracket.md` | T10 | `bench/model-write/out/writer-1b.jsonl` |
 | `reader-ceiling.md` | T11 | `bench/model-read/out/keys6-en-vk.jsonl`<br>`bench/model-read/out/keys3-en-vk-instr.jsonl`<br>`bench/model-read/out/keys3-en-vk-fieldref.jsonl`<br>`bench/model-read/out/rare-en-vk.jsonl`<br>`bench/model-read/out/fixed-zh-cpu.jsonl` |
 | `constrained.md` | T12 | `bench/model-write/out/cd-line-display-1b.jsonl`<br>`bench/model-write/out/cd-line-abbrev-1b.jsonl`<br>`bench/model-write/out/cd-line-opaque-1b.jsonl`<br>`bench/model-write/out/cd-json-display-1b.jsonl`<br>`bench/model-write/out/cd-json-object-1b.jsonl`<br>`bench/model-write/out/cd-line-display-2b.jsonl`<br>`bench/model-write/out/cd-line-abbrev-2b.jsonl`<br>`bench/model-write/out/cd-line-opaque-2b.jsonl`<br>`bench/model-write/out/cd-json-display-2b.jsonl`<br>`bench/model-write/out/cd-json-object-2b.jsonl` |
-| `register.md` | T13 | `bench/model-read/out/register-en-1b.jsonl`<br>`bench/model-read/out/register-en-2b.jsonl`<br>`bench/model-read/out/register-zh-1b.jsonl`<br>`bench/model-read/out/register-zh-2b.jsonl` |
+| `register.md` | T13 | `bench/model-read/out/register-en-1b.jsonl`<br>`bench/model-read/out/register-en-2b.jsonl`<br>`bench/model-read/out/register-zh-1b.jsonl`<br>`bench/model-read/out/register-zh-2b.jsonl`<br>`bench/model-read/out/register-en-4b.jsonl`<br>`bench/model-read/out/register-zh-4b.jsonl` |
 | `quoting.md` | T14 | `bench/model-write/out/quote-1b-v7.jsonl`<br>`bench/model-write/out/quote-v8-1b.jsonl`<br>`bench/model-write/out/quote-v7r-1b.jsonl`<br>`bench/model-write/out/quote-2b-v7.jsonl`<br>`bench/model-write/out/quote-v8-2b.jsonl`<br>`bench/model-write/out/quote-v7r-2b.jsonl` |
 | `criteria.md` | T15 | `conformance/REPORT.json` |
 | `controls.md` | T16 | `bench/model-read/out/1b-cs-leak.jsonl`<br>`bench/model-read/out/leak-2b.jsonl` |

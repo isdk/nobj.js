@@ -65,7 +65,13 @@
   当天再补：定界标点 + 退化输出通道（复用 `bench/model-write/out/quote-1b-v7.jsonl`、`bench/model-write/out/quote-2b-v7.jsonl` 等 6 个文件，新增判定器
   `bench/lib/degeneration.mts`，表 `quoting`）：同一句话换定界，1B 从 98.5 掉到 0.0，2B 全 ≥96.8；
   1B 出现 6-gram 复读（最多 88 次）→ 一次丢全部字段，2B 0 次。这条把"改个标点就好了"变成可测通道。
-  **仍缺**：作者与许可声明（署名 Riceball LEE / independent，正文按 CC BY 4.0 计划）、参考文献最终逐条核对、
+  当天再补：**4B register 轮已跑**（`bench/model-read/out/register-en-4b.jsonl`、`bench/model-read/out/register-zh-4b.jsonl`）——
+  4B 英文 100.0 到顶、中文 90.0 未到顶而冒号差 **0.0 pp**，即标点敏感度在还有错可动时就退出，比命名效应退得早。
+  当天再补：**许可与署名已定**——正文标题下加了作者行（Riceball LEE / Independent Researcher）与许可声明，
+  `paper/LICENSE.md` 定文（文本/表/图 CC BY 4.0，代码 Apache-2.0，记录数据 CC BY 4.0），§8 说明"为什么宽松=防御性公开"；
+  `paper/ARXIV.md` 是投稿 runbook，`paper/build-arxiv.mts` 产出 `paper/arxiv/{paper.html,paper.pdf,abstract.txt}`
+  （摘要 1992 字符，构建时强制 ≤1999）。
+  **仍缺**：参考文献最终逐条核对、
   投稿渠道的篇幅裁剪。
   已知审稿风险与补法见 `REVIEW-2026-11-29.md`（只有小模型、单语料族、写侧只有 8 个输出组——阶梯只主张
   第一档；受约束基线只有 16 条回复/条件、单一语法引擎，正文写成"定位"而非"decoder 比较"）。

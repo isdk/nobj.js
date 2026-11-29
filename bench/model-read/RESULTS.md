@@ -544,4 +544,7 @@ npx tsx bench/model-read/token-cost.mts --base-url=... --formats nobj,nobj_ascii
   token 数：2B **+0.0%**（一样多），1B **+1.1%**（更多）→ 不是长度、不是标记密度，就是**语域**。
 - 结论边界（论文 §5.8）：同一个"有标签通道"的布局内部，标点最多值 1.9 pp；跨布局族同一档位极差 50.0 pp。
   所以"贴近后训练 register"这条直觉方向对、粒度错：**按档位选布局族，按语言选标点**，别把预算花在 markdown 装饰上。
-- 未做：4B 的 register 轮（只有 1B/2B 各一遍），故 §5.8 明说测了两档。
+- **4B 补测（`out/register-en-4b.jsonl`、`out/register-zh-4b.jsonl`，Vulkan，greedy，items 8 / records 1）**：
+  英文全臂 **100.0**（天花板，本身不含信息）；中文 **90.0**——没到顶、还有错可动——而全角/ASCII 冒号差是
+  **0.0 pp**（无 discordant 对）。所以标点的敏感度是在"还有错可动"时就消失的，**不是天花板效应**；
+  这与"格式轴按能力门控"同向，但**比命名效应退出得更早**（2B 的命名极差仍有 33.3 pp）。§5.8 现已写三档。

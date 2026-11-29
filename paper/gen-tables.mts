@@ -59,6 +59,8 @@ const RUN = {
   regZh1B: 'bench/model-read/out/register-zh-1b.jsonl',
   regEn2B: 'bench/model-read/out/register-en-2b.jsonl',
   regZh2B: 'bench/model-read/out/register-zh-2b.jsonl',
+  regEn4B: 'bench/model-read/out/register-en-4b.jsonl',
+  regZh4B: 'bench/model-read/out/register-zh-4b.jsonl',
   writer1B: 'bench/model-write/out/writer-1b.jsonl',
   writer2B: 'bench/model-write/out/writer-2b.jsonl',
 } as const
@@ -1170,12 +1172,15 @@ const REG_FILES: Array<{ lang: 'en' | 'zh'; model: string; file: RunKey }> = [
   { lang: 'en', model: '2B', file: 'regEn2B' },
   { lang: 'zh', model: '1B', file: 'regZh1B' },
   { lang: 'zh', model: '2B', file: 'regZh2B' },
+  { lang: 'en', model: '4B', file: 'regEn4B' },
+  { lang: 'zh', model: '4B', file: 'regZh4B' },
 ]
 const REG_ARMS = ['nobj', 'nobj_bullet', 'nobj_bold', 'nobj_quoted', 'nobj_equal', 'nobj_ascii']
 // token counts come from the tokenizer of the model that ran the arm, not from one shared tokenizer
 const REG_TOKENS: Record<string, string> = {
   '1B': 'bench/model-read/out/tokens-register.json',
-  '2B': 'bench/model-read/out/tokens-register-2b.json',
+  '2B': 'bench/model-write/../model-read/out/tokens-register-2b.json',
+  '4B': 'bench/model-read/out/tokens-register-4b.json',
 }
 
 /** question-level correctness map for one arm, keyed the same way `pairwise-compare` keys it */
@@ -1265,7 +1270,8 @@ ${body}`
       'the reference arm in every block is bare `Key: value` labels rendered by the same code path, collected in the same pass on the same server, so every Δ here is a within-pass paired contrast on question-level hits',
       'mean tokens are counted by `POST /tokenize` on the serving process, per model (`bench/model-read/token-cost.mts`), so a punctuation effect cannot be re-described as a length effect: at 1B the ASCII-colon arm costs MORE tokens (+1.1%) and scores 3.9 pp worse; at 2B it costs exactly the same number of tokens and still scores 1.4 pp worse',
       '`nobj_ascii` is the Chinese-only pair: full-width `：` (what Chinese text uses) against ASCII `:` (what code uses), keys and values untouched',
-      'direction is not stable across tiers (quoted values cost 1.9 pp at 1B and gain 1.6 pp at 2B), which is why the paper states the one contrast that repeats in both tiers - the full-width colon - and treats the rest as small and sign-unstable',
+      'direction is not stable across tiers (quoted values cost 1.9 pp at 1B and gain 1.7 pp at 2B), which is why the paper states the one contrast that repeats in two tiers - the full-width colon - and treats the rest as small and sign-unstable',
+      'the 4B blocks retire the axis rather than confirming it: English is at the ceiling (100.0 in every arm), while Chinese is not (90.0) and there the colon contrast that costs 3.9 pp at 1B and 1.4 pp at 2B is exactly 0.0 pp - the sensitivity disappears while failures are still available to be moved, so this is not a headroom artefact',
     ],
   }
 }

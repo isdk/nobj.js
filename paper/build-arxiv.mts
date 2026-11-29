@@ -38,7 +38,12 @@ function inline(s: string): string {
   t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
   t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
   t = t.replace(/(^|[\s(])_([^_]+)_(?=[\s).,:;]|$)/g, '$1<em>$2</em>')
-  t = t.replace(/\u0000(\d+)\u0000/g, (_m, i) => codes[Number(i)])
+  // restore code spans: the sentinel was written as NUL + index + NUL, so the split alternates
+  // text, index, text, index, ... (no regex, and NUL cannot occur in the source markdown)
+  t = t
+    .split('\u0000')
+    .map((seg, i) => (i % 2 === 1 ? codes[Number(seg)]! : seg))
+    .join('')
   return t
 }
 
@@ -106,7 +111,12 @@ function mdToHtml(md: string): string {
     if (line.startsWith('|')) {
       const rows: string[][] = []
       while (i < lines.length && lines[i].startsWith('|')) {
-        const cells = lines[i].trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())
+        const cells = lines[i]
+          .trim()
+          .replace(/^\|/, '')
+          .replace(/\|$/, '')
+          .split('|')
+          .map((c) => c.trim())
         if (!/^\|?[\s:|-]+$/.test(lines[i].trim())) rows.push(cells)
         i++
       }
@@ -196,7 +206,9 @@ function main() {
   // arXiv's abstract field is 1999 characters; a manuscript abstract longer than that has to be
   // shortened in the manuscript, not silently truncated at submission time.
   if (abstract.length > 1999)
-    throw new Error(`build-arxiv: the abstract is ${abstract.length} characters and arXiv allows 1999 — shorten it in paper.md`)
+    throw new Error(
+      `build-arxiv: the abstract is ${abstract.length} characters and arXiv allows 1999 — shorten it in paper.md`
+    )
   writeFileSync(join(OUT, 'abstract.txt'), abstract + '\n')
 
   const title = /^# (.*)$/m.exec(md)?.[1] ?? 'NObj manuscript'
@@ -227,7 +239,9 @@ ${mdToHtml(md)}
     )
     console.log(`wrote ${pdfPath}`)
   } catch (e) {
-    throw new Error(`build-arxiv: headless Chrome could not render the PDF (${String(e)}); pass --no-pdf to skip`)
+    throw new Error(
+      `build-arxiv: headless Chrome could not render the PDF (${String(e)}); pass --no-pdf to skip`
+    )
   }
 }
 
