@@ -12,9 +12,9 @@
  * 3. the prose contains no result number that no generated table contains — the cheap way for a
  *    manuscript to acquire an unsourced number is for someone to type one into a sentence.
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { buildTables, renderTable } from './gen-tables.mts'
+import { buildFigures, buildTables, renderTable } from './gen-tables.mts'
 
 /** compare content, not formatting: prettier aligns table pipes inside the manuscript */
 const norm = (s: string): string =>
@@ -64,6 +64,21 @@ describe('paper tables are derived, not typed', { timeout: 180_000 }, () => {
     const cited = [...prose.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|pp\b)/g)].map(m => m[1]!)
     const unsourced = cited.filter(n => !new RegExp(`(?<![\\d.])${n.replace('.', '\\.')}(?![\\d])`).test(tableText))
     expect(unsourced, `result numbers typed into prose with no table behind them: ${[...new Set(unsourced)].join(', ')}`).toEqual([])
+  })
+
+  it('figures are drawn from the same recomputed numbers, and the manuscript points at them', async () => {
+    const figs = buildFigures()
+    expect(figs.length).toBeGreaterThanOrEqual(2)
+    const md = readFileSync('paper/paper.md', 'utf8')
+    for (const f of figs) {
+      expect(f.svg.startsWith('<svg '), `${f.name} is not an SVG`).toBe(true)
+      expect(f.svg.trim().endsWith('</svg>'), `${f.name} is truncated`).toBe(true)
+      expect(f.svg.includes('<text'), `${f.name} has no labels — a chart without numbers is decoration`).toBe(true)
+      const disk = `paper/figures/${f.name}.svg`
+      expect(existsSync(disk), `${disk} is missing — run \`npx tsx paper/gen-tables.mts\``).toBe(true)
+      expect(readFileSync(disk, 'utf8').trim(), `${disk} drifted from the generator`).toBe(f.svg)
+      expect(md, `paper/paper.md never references figures/${f.name}.svg`).toContain(`figures/${f.name}.svg`)
+    }
   })
 
   it('the manuscript keeps the statements that bound its claims', async () => {

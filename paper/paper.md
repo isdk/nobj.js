@@ -219,6 +219,13 @@ Table `formats-by-scale`. At 1B the spread across formats is large and ordering 
 it collapses; at 4B every arm reaches the same ceiling, and the same holds under sampled decoding.
 The leak control (Table `controls`) says the 2B/4B results are comprehension, not recognition.
 
+![The format axis closes with scale; the key-name axis does not](figures/spread-by-scale.svg)
+
+_Figure 1 — the same condition measured twice: the range over serialization arms and the range over
+key-naming arms, at each tier. The two bars that behave differently with scale are the whole reason
+the paper is written as a decomposition rather than as a format ranking. The third key-naming tier
+was not run, and is printed as "not run" rather than interpolated._
+
 Two supporting measurements stop "depth is hard" from being read as a property of reasoning. Prose
 has one token count at every depth and one accuracy at every depth; the bracketed formats grow tens
 of percent in tokens between depth 1 and depth 7 and their slopes track that growth
@@ -286,6 +293,13 @@ some wrap whole lines in quotes. The ceiling column states what any reader could
 Table `ladder` then prices tolerance. Reading the same bytes with a strict JSON reader recovers
 nothing; reading them with a declared-key line channel recovers the great majority of fields in every
 output group. The intermediate rungs are where the interesting accounting is:
+
+![Field recall as reader tolerance is relaxed rung by rung](figures/tolerance-ladder.svg)
+
+_Figure 2 — mean field recall per rung over the same recorded replies. The shape to notice is not the
+height of the last bar but the size of the step: most of the recovery happens at one rung, which is
+what makes the ladder a design decision rather than a tuning knob. The two zero bars are brackets
+(§4), included so the reader can see what the alternatives are worth on this corpus._
 
 - treating a code fence as formatting rescues a measurable number of fields and corrupts none;
 - key-name normalization changes _binding_, not values: where it moves, it moves field binding from

@@ -570,6 +570,122 @@ function runManifestTable(): TableOut {
   }
 }
 
+// ---------------------------------------------------------------- figures
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+/**
+ * A grouped bar chart with no plotting dependency. A figure is a table a reader compares at a
+ * glance, so it is drawn from the same recomputed cells as the tables — never from a screenshot and
+ * never from typed-in numbers.
+ */
+function barChart(o: {
+  title: string
+  subtitle: string
+  labels: string[]
+  series: Array<{ name: string; color: string; values: Array<number | null> }>
+  yLabel: string
+  ymax?: number
+}): string {
+  const W = 700
+  const H = 350
+  const mL = 56
+  const mT = 56
+  const mB = 66
+  const pw = W - mL - 20
+  const ph = H - mT - mB
+  const vals = o.series.flatMap(s => s.values).filter((v): v is number => v !== null)
+  const max = o.ymax ?? Math.ceil(Math.max(...vals) / 10) * 10
+  const tick = max > 60 ? 20 : 10
+  const y = (v: number) => mT + ph - (v / max) * ph
+  const gw = pw / o.labels.length
+  const bw = Math.min(56, (gw * 0.66) / o.series.length)
+  const p: string[] = [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="${esc(o.title)}">`,
+    `<rect width="${W}" height="${H}" fill="#ffffff"/>`,
+    `<text x="${mL}" y="24" font-size="15" font-weight="600">${esc(o.title)}</text>`,
+    `<text x="${mL}" y="43" font-size="11.5" fill="#555">${esc(o.subtitle)}</text>`,
+  ]
+  for (let v = 0; v <= max; v += tick) {
+    p.push(`<line x1="${mL}" y1="${y(v).toFixed(1)}" x2="${mL + pw}" y2="${y(v).toFixed(1)}" stroke="${v === 0 ? '#777' : '#e6e6e6'}"/>`)
+    p.push(`<text x="${mL - 8}" y="${(y(v) + 4).toFixed(1)}" font-size="11" fill="#555" text-anchor="end">${v}</text>`)
+  }
+  o.labels.forEach((lab, i) => {
+    const cx = mL + gw * (i + 0.5)
+    o.series.forEach((s, j) => {
+      const v = s.values[i]
+      const x = cx - (bw * o.series.length) / 2 + j * bw
+      if (v === null) {
+        p.push(`<text x="${(x + bw / 2).toFixed(1)}" y="${mT + ph - 10}" font-size="10.5" fill="#999" text-anchor="middle">not run</text>`)
+        return
+      }
+      const top = y(v)
+      p.push(`<rect x="${(x + 2).toFixed(1)}" y="${top.toFixed(1)}" width="${(bw - 4).toFixed(1)}" height="${(mT + ph - top).toFixed(1)}" fill="${s.color}"/>`)
+      p.push(`<text x="${(x + bw / 2).toFixed(1)}" y="${(top - 5).toFixed(1)}" font-size="11" fill="#222" text-anchor="middle">${v.toFixed(1)}</text>`)
+    })
+    p.push(`<text x="${cx.toFixed(1)}" y="${mT + ph + 20}" font-size="12" fill="#222" text-anchor="middle">${esc(lab)}</text>`)
+  })
+  o.series.forEach((s, j) => {
+    const x = mL + j * 240
+    p.push(`<rect x="${x}" y="${H - 28}" width="12" height="12" fill="${s.color}"/>`)
+    p.push(`<text x="${x + 18}" y="${H - 18}" font-size="11.5" fill="#333">${esc(s.name)}</text>`)
+  })
+  p.push(`<text x="${W - 20}" y="${H - 18}" font-size="10.5" fill="#777" text-anchor="end">${esc(o.yLabel)}</text>`)
+  p.push('</svg>')
+  return p.join('\n')
+}
+
+const spreadOf = (cells: Cell[]): number => {
+  const accs = cells.map(c => c.acc).filter(v => Number.isFinite(v))
+  return Math.max(...accs) - Math.min(...accs)
+}
+
+/** Fig 1: the format axis closes as the model grows; the key-name axis does not. */
+function figSpreadByScale(): string {
+  const fmtSpread = (['fmtEn1BCpu', 'fmtEn2B', 'fmtEn4B'] as RunKey[]).map(k => {
+    const c = conditions(readRows<Row>([RUN[k]]), 'protocol', 'cs', null)[0]
+    return c ? c.spread : null
+  })
+  const key1 = conditions(readRows<Row>([RUN.keysEn1B, RUN.rareEn1B]), 'protocol', 'cs', 'nobj_snake').flatMap(c => c.cells)
+  const key2 = conditions(readRows<Row>([RUN.keysEn2B]), 'protocol', 'cs', 'nobj_snake').flatMap(c => c.cells)
+  return barChart({
+    title: 'What survives going from 1B to 4B',
+    subtitle: 'Same facts, same questions, same scorer; accuracy range across arms within one condition (greedy)',
+    labels: ['1B', '2B', '4B'],
+    series: [
+      { name: 'serialization format (6 arms)', color: '#8ab4f8', values: fmtSpread },
+      { name: 'key names (7 arms, layout fixed)', color: '#f6a35c', values: [spreadOf(key1), spreadOf(key2), null] },
+    ],
+    yLabel: 'percentage points (max − min across arms)',
+  })
+}
+
+/** Fig 2: field recall as reader tolerance is relaxed one spec-defined rung at a time. */
+function figLadder(): string {
+  const raw = JSON.parse(readFileSync(LADDER, 'utf8')) as Array<{ file: string; cells: Array<{ cell: string, rung: string, recall: number }> }>
+  const run = raw.find(r => r.file === RUN.writer1B) ?? raw[0]!
+  const rungs = [...new Set(run.cells.map(c => c.rung))].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
+  const mean = rungs.map(r => {
+    const cs = run.cells.filter(c => c.rung === r)
+    return cs.reduce((a, c) => a + c.recall, 0) / cs.length
+  })
+  return barChart({
+    title: 'Every rung of reader tolerance, priced on the same recorded replies',
+    subtitle: 'Mean field recall across output groups; L0 (strict JSON) and L7 (external repair) are brackets, not shipped profiles',
+    labels: rungs,
+    series: [{ name: 'mean field recall, all output groups', color: '#79b48d', values: mean }],
+    yLabel: 'gold fields recovered (% of 1024 per rung)',
+    ymax: 100,
+  })
+}
+
+export function buildFigures(): Array<{ name: string; svg: string }> {
+  return [
+    { name: 'spread-by-scale', svg: figSpreadByScale() },
+    { name: 'tolerance-ladder', svg: figLadder() },
+  ]
+}
+
 // ---------------------------------------------------------------- main
 
 export async function buildTables(): Promise<TableOut[]> {
@@ -625,6 +741,9 @@ async function main(): Promise<void> {
   }
 
   mkdirSync(OUT, { recursive: true })
+  const FIGS = 'paper/figures'
+  mkdirSync(FIGS, { recursive: true })
+  for (const f of buildFigures()) writeFileSync(join(FIGS, `${f.name}.svg`), f.svg + '\n')
   const tables = await buildTables()
 
   const stamp = [
