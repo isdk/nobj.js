@@ -11,17 +11,20 @@
  * Two constraint kinds, both per request:
  *  - `line`: GBNF for the label-per-line protocol, one entry per declared field, fixed order;
  *  - `json`: JSON Schema (the server compiles it to a grammar itself, which is what a production
- *    integration actually does).
+ *    integration actually does);
+ *  - `json-object`: "JSON mode" without a schema - structurally valid, semantically untyped. This is
+ *    what most integrations actually ship, and it is where the typing hazard survives.
+ *  `json` and `json-object` both ignore `keying`: without a schema there are no schema keys.
  *
  * Three keyings, and this is the part with a hypothesis attached. Under a grammar the schema keys are
  * emitted by the decoder, so they enter the context as tokens rather than as something the model
  * chose. If key wording still moves the VALUE accuracy when values are scored by position, that is an
  * instruction-channel effect that survives grammar projection - not a formatting effect.
  */
-export type ConstraintKind = 'none' | 'line' | 'json'
+export type ConstraintKind = 'none' | 'line' | 'json' | 'json-object'
 export type Keying = 'display' | 'abbrev' | 'opaque'
 
-export const CONSTRAINT_KINDS: ConstraintKind[] = ['none', 'line', 'json']
+export const CONSTRAINT_KINDS: ConstraintKind[] = ['none', 'line', 'json', 'json-object']
 export const KEYINGS: Keying[] = ['display', 'abbrev', 'opaque']
 
 /** Deterministic and invertible: the scorer must be able to say which field an emitted key is. */
@@ -67,5 +70,8 @@ export function constraintBody(
   if (kind === 'line') return { grammar: lineGrammar(keys, keying) }
   if (kind === 'json')
     return { response_format: { type: 'json_schema', json_schema: { schema: jsonSchema(keys, keying) } } }
+  // the production default: "JSON mode" with no schema. Structure is enforced, TYPES are not, so the
+  // scalar hazards stay free to be coerced by the model rather than by a reader.
+  if (kind === 'json-object') return { response_format: { type: 'json_object' } }
   return {}
 }
