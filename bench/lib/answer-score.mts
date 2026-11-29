@@ -23,7 +23,15 @@ export function zhToDigits(s: string): string {
 export function normalize(s: string): string {
   let t = String(s).trim().toLowerCase()
   t = t.replace(/^["'`]+|["'`]+$/g, '')
-  t = t.replace(/[.。;；,，]+$/g, '')
+  // A trailing terminator is not part of a value here. Two measured reasons:
+  //  - the reading-prompt terminator arms put `.`/`。`/`,`/`，`/`;`/`；`/`!`/`！` at the end of every
+  //    value line, and the model mirrors the mark it read into its own reply (`Q1: 柏林！`);
+  //  - the substring forgiveness below needs `expected.length >= 3`, which a two-character CJK value
+  //    can never reach, so an unforgiven mark made the Chinese `！` arm look 21.9 pp worse than the
+  //    English one that is scored by the same rule. Same behaviour, same score.
+  // Only strip when something survives, so two different punctuation-only values stay different.
+  const cut = t.replace(/[.。;；,，!！?？]+$/g, '')
+  if (cut) t = cut
   t = t.replace(/\b(usd|dollars|dollars us)\b/g, '')
   t = t.replace(/[$€¥]/g, '')
   t = t.replace(/\s+/g, ' ')
