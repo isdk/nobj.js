@@ -69,6 +69,20 @@
     },
     {
       "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 1,
+      "tokens": 533,
+      "chars": 1684
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
+      "depth": 1,
+      "tokens": 468,
+      "chars": 1588
+    },
+    {
+      "lang": "en",
       "fmt": "nobj",
       "depth": 1,
       "tokens": 483,
@@ -119,6 +133,20 @@
     {
       "lang": "en",
       "fmt": "nobj_sep_tight",
+      "depth": 1,
+      "tokens": 466,
+      "chars": 1578
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 1,
+      "tokens": 531,
+      "chars": 1674
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
       "depth": 1,
       "tokens": 466,
       "chars": 1578
@@ -181,6 +209,20 @@
     },
     {
       "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 1,
+      "tokens": 531,
+      "chars": 1670
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
+      "depth": 1,
+      "tokens": 464,
+      "chars": 1574
+    },
+    {
+      "lang": "en",
       "fmt": "nobj",
       "depth": 1,
       "tokens": 485,
@@ -231,6 +273,20 @@
     {
       "lang": "en",
       "fmt": "nobj_sep_tight",
+      "depth": 1,
+      "tokens": 466,
+      "chars": 1579
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 1,
+      "tokens": 533,
+      "chars": 1675
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
       "depth": 1,
       "tokens": 466,
       "chars": 1579
@@ -293,6 +349,20 @@
     },
     {
       "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 1,
+      "tokens": 532,
+      "chars": 1682
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
+      "depth": 1,
+      "tokens": 467,
+      "chars": 1586
+    },
+    {
+      "lang": "en",
       "fmt": "nobj",
       "depth": 1,
       "tokens": 484,
@@ -343,6 +413,20 @@
     {
       "lang": "en",
       "fmt": "nobj_sep_tight",
+      "depth": 1,
+      "tokens": 469,
+      "chars": 1584
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 1,
+      "tokens": 532,
+      "chars": 1680
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
       "depth": 1,
       "tokens": 469,
       "chars": 1584
@@ -405,6 +489,20 @@
     },
     {
       "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 1,
+      "tokens": 531,
+      "chars": 1671
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
+      "depth": 1,
+      "tokens": 468,
+      "chars": 1575
+    },
+    {
+      "lang": "en",
       "fmt": "nobj",
       "depth": 1,
       "tokens": 483,
@@ -455,6 +553,20 @@
     {
       "lang": "en",
       "fmt": "nobj_sep_tight",
+      "depth": 1,
+      "tokens": 465,
+      "chars": 1571
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 1,
+      "tokens": 531,
+      "chars": 1667
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
       "depth": 1,
       "tokens": 465,
       "chars": 1571
@@ -517,6 +629,20 @@
     },
     {
       "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 4,
+      "tokens": 569,
+      "chars": 1924
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
+      "depth": 4,
+      "tokens": 504,
+      "chars": 1828
+    },
+    {
+      "lang": "en",
       "fmt": "nobj",
       "depth": 4,
       "tokens": 519,
@@ -567,6 +693,20 @@
     {
       "lang": "en",
       "fmt": "nobj_sep_tight",
+      "depth": 4,
+      "tokens": 502,
+      "chars": 1818
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 4,
+      "tokens": 567,
+      "chars": 1914
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
       "depth": 4,
       "tokens": 502,
       "chars": 1818
@@ -629,6 +769,20 @@
     },
     {
       "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 4,
+      "tokens": 567,
+      "chars": 1910
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
+      "depth": 4,
+      "tokens": 500,
+      "chars": 1814
+    },
+    {
+      "lang": "en",
       "fmt": "nobj",
       "depth": 4,
       "tokens": 521,
@@ -679,6 +833,20 @@
     {
       "lang": "en",
       "fmt": "nobj_sep_tight",
+      "depth": 4,
+      "tokens": 502,
+      "chars": 1819
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 4,
+      "tokens": 569,
+      "chars": 1915
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
       "depth": 4,
       "tokens": 502,
       "chars": 1819
@@ -741,6 +909,20 @@
     },
     {
       "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 4,
+      "tokens": 568,
+      "chars": 1922
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
+      "depth": 4,
+      "tokens": 503,
+      "chars": 1826
+    },
+    {
+      "lang": "en",
       "fmt": "nobj",
       "depth": 4,
       "tokens": 520,
@@ -791,6 +973,20 @@
     {
       "lang": "en",
       "fmt": "nobj_sep_tight",
+      "depth": 4,
+      "tokens": 505,
+      "chars": 1824
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 4,
+      "tokens": 568,
+      "chars": 1920
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
       "depth": 4,
       "tokens": 505,
       "chars": 1824
@@ -853,6 +1049,20 @@
     },
     {
       "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 4,
+      "tokens": 567,
+      "chars": 1911
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
+      "depth": 4,
+      "tokens": 504,
+      "chars": 1815
+    },
+    {
+      "lang": "en",
       "fmt": "nobj",
       "depth": 4,
       "tokens": 519,
@@ -903,6 +1113,20 @@
     {
       "lang": "en",
       "fmt": "nobj_sep_tight",
+      "depth": 4,
+      "tokens": 501,
+      "chars": 1811
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 4,
+      "tokens": 567,
+      "chars": 1907
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
       "depth": 4,
       "tokens": 501,
       "chars": 1811
@@ -965,6 +1189,20 @@
     },
     {
       "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 7,
+      "tokens": 605,
+      "chars": 2206
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
+      "depth": 7,
+      "tokens": 540,
+      "chars": 2110
+    },
+    {
+      "lang": "en",
       "fmt": "nobj",
       "depth": 7,
       "tokens": 555,
@@ -1015,6 +1253,20 @@
     {
       "lang": "en",
       "fmt": "nobj_sep_tight",
+      "depth": 7,
+      "tokens": 538,
+      "chars": 2100
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 7,
+      "tokens": 603,
+      "chars": 2196
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
       "depth": 7,
       "tokens": 538,
       "chars": 2100
@@ -1077,6 +1329,20 @@
     },
     {
       "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 7,
+      "tokens": 603,
+      "chars": 2192
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
+      "depth": 7,
+      "tokens": 536,
+      "chars": 2096
+    },
+    {
+      "lang": "en",
       "fmt": "nobj",
       "depth": 7,
       "tokens": 557,
@@ -1127,6 +1393,20 @@
     {
       "lang": "en",
       "fmt": "nobj_sep_tight",
+      "depth": 7,
+      "tokens": 538,
+      "chars": 2101
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 7,
+      "tokens": 605,
+      "chars": 2197
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
       "depth": 7,
       "tokens": 538,
       "chars": 2101
@@ -1189,6 +1469,20 @@
     },
     {
       "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 7,
+      "tokens": 604,
+      "chars": 2204
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
+      "depth": 7,
+      "tokens": 539,
+      "chars": 2108
+    },
+    {
+      "lang": "en",
       "fmt": "nobj",
       "depth": 7,
       "tokens": 556,
@@ -1239,6 +1533,20 @@
     {
       "lang": "en",
       "fmt": "nobj_sep_tight",
+      "depth": 7,
+      "tokens": 541,
+      "chars": 2106
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 7,
+      "tokens": 604,
+      "chars": 2202
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
       "depth": 7,
       "tokens": 541,
       "chars": 2106
@@ -1301,6 +1609,20 @@
     },
     {
       "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 7,
+      "tokens": 603,
+      "chars": 2193
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
+      "depth": 7,
+      "tokens": 540,
+      "chars": 2097
+    },
+    {
+      "lang": "en",
       "fmt": "nobj",
       "depth": 7,
       "tokens": 555,
@@ -1351,6 +1673,20 @@
     {
       "lang": "en",
       "fmt": "nobj_sep_tight",
+      "depth": 7,
+      "tokens": 537,
+      "chars": 2093
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_sep_wide",
+      "depth": 7,
+      "tokens": 603,
+      "chars": 2189
+    },
+    {
+      "lang": "en",
+      "fmt": "nobj_ascii_tight",
       "depth": 7,
       "tokens": 537,
       "chars": 2093
@@ -1413,6 +1749,20 @@
     },
     {
       "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 1,
+      "tokens": 611,
+      "chars": 769
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 1,
+      "tokens": 515,
+      "chars": 673
+    },
+    {
+      "lang": "zh",
       "fmt": "nobj",
       "depth": 1,
       "tokens": 560,
@@ -1465,6 +1815,20 @@
       "fmt": "nobj_sep_tight",
       "depth": 1,
       "tokens": 515,
+      "chars": 669
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 1,
+      "tokens": 608,
+      "chars": 765
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 1,
+      "tokens": 512,
       "chars": 669
     },
     {
@@ -1525,6 +1889,20 @@
     },
     {
       "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 1,
+      "tokens": 609,
+      "chars": 765
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 1,
+      "tokens": 513,
+      "chars": 669
+    },
+    {
+      "lang": "zh",
       "fmt": "nobj",
       "depth": 1,
       "tokens": 565,
@@ -1577,6 +1955,20 @@
       "fmt": "nobj_sep_tight",
       "depth": 1,
       "tokens": 520,
+      "chars": 673
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 1,
+      "tokens": 613,
+      "chars": 769
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 1,
+      "tokens": 517,
       "chars": 673
     },
     {
@@ -1637,6 +2029,20 @@
     },
     {
       "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 1,
+      "tokens": 613,
+      "chars": 773
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 1,
+      "tokens": 517,
+      "chars": 677
+    },
+    {
+      "lang": "zh",
       "fmt": "nobj",
       "depth": 1,
       "tokens": 562,
@@ -1689,6 +2095,20 @@
       "fmt": "nobj_sep_tight",
       "depth": 1,
       "tokens": 517,
+      "chars": 673
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 1,
+      "tokens": 610,
+      "chars": 769
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 1,
+      "tokens": 514,
       "chars": 673
     },
     {
@@ -1749,6 +2169,20 @@
     },
     {
       "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 1,
+      "tokens": 608,
+      "chars": 766
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 1,
+      "tokens": 512,
+      "chars": 670
+    },
+    {
+      "lang": "zh",
       "fmt": "nobj",
       "depth": 1,
       "tokens": 559,
@@ -1801,6 +2235,20 @@
       "fmt": "nobj_sep_tight",
       "depth": 1,
       "tokens": 514,
+      "chars": 668
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 1,
+      "tokens": 607,
+      "chars": 764
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 1,
+      "tokens": 511,
       "chars": 668
     },
     {
@@ -1861,6 +2309,20 @@
     },
     {
       "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 4,
+      "tokens": 656,
+      "chars": 967
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 4,
+      "tokens": 560,
+      "chars": 871
+    },
+    {
+      "lang": "zh",
       "fmt": "nobj",
       "depth": 4,
       "tokens": 605,
@@ -1913,6 +2375,20 @@
       "fmt": "nobj_sep_tight",
       "depth": 4,
       "tokens": 560,
+      "chars": 867
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 4,
+      "tokens": 653,
+      "chars": 963
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 4,
+      "tokens": 557,
       "chars": 867
     },
     {
@@ -1973,6 +2449,20 @@
     },
     {
       "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 4,
+      "tokens": 654,
+      "chars": 963
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 4,
+      "tokens": 558,
+      "chars": 867
+    },
+    {
+      "lang": "zh",
       "fmt": "nobj",
       "depth": 4,
       "tokens": 610,
@@ -2025,6 +2515,20 @@
       "fmt": "nobj_sep_tight",
       "depth": 4,
       "tokens": 565,
+      "chars": 871
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 4,
+      "tokens": 658,
+      "chars": 967
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 4,
+      "tokens": 562,
       "chars": 871
     },
     {
@@ -2085,6 +2589,20 @@
     },
     {
       "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 4,
+      "tokens": 658,
+      "chars": 971
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 4,
+      "tokens": 562,
+      "chars": 875
+    },
+    {
+      "lang": "zh",
       "fmt": "nobj",
       "depth": 4,
       "tokens": 607,
@@ -2137,6 +2655,20 @@
       "fmt": "nobj_sep_tight",
       "depth": 4,
       "tokens": 562,
+      "chars": 871
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 4,
+      "tokens": 655,
+      "chars": 967
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 4,
+      "tokens": 559,
       "chars": 871
     },
     {
@@ -2197,6 +2729,20 @@
     },
     {
       "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 4,
+      "tokens": 653,
+      "chars": 964
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 4,
+      "tokens": 557,
+      "chars": 868
+    },
+    {
+      "lang": "zh",
       "fmt": "nobj",
       "depth": 4,
       "tokens": 604,
@@ -2249,6 +2795,20 @@
       "fmt": "nobj_sep_tight",
       "depth": 4,
       "tokens": 559,
+      "chars": 866
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 4,
+      "tokens": 652,
+      "chars": 962
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 4,
+      "tokens": 556,
       "chars": 866
     },
     {
@@ -2309,6 +2869,20 @@
     },
     {
       "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 7,
+      "tokens": 701,
+      "chars": 1219
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 7,
+      "tokens": 605,
+      "chars": 1123
+    },
+    {
+      "lang": "zh",
       "fmt": "nobj",
       "depth": 7,
       "tokens": 650,
@@ -2361,6 +2935,20 @@
       "fmt": "nobj_sep_tight",
       "depth": 7,
       "tokens": 605,
+      "chars": 1119
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 7,
+      "tokens": 698,
+      "chars": 1215
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 7,
+      "tokens": 602,
       "chars": 1119
     },
     {
@@ -2421,6 +3009,20 @@
     },
     {
       "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 7,
+      "tokens": 699,
+      "chars": 1215
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 7,
+      "tokens": 603,
+      "chars": 1119
+    },
+    {
+      "lang": "zh",
       "fmt": "nobj",
       "depth": 7,
       "tokens": 655,
@@ -2473,6 +3075,20 @@
       "fmt": "nobj_sep_tight",
       "depth": 7,
       "tokens": 610,
+      "chars": 1123
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 7,
+      "tokens": 703,
+      "chars": 1219
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 7,
+      "tokens": 607,
       "chars": 1123
     },
     {
@@ -2533,6 +3149,20 @@
     },
     {
       "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 7,
+      "tokens": 703,
+      "chars": 1223
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 7,
+      "tokens": 607,
+      "chars": 1127
+    },
+    {
+      "lang": "zh",
       "fmt": "nobj",
       "depth": 7,
       "tokens": 652,
@@ -2585,6 +3215,20 @@
       "fmt": "nobj_sep_tight",
       "depth": 7,
       "tokens": 607,
+      "chars": 1123
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 7,
+      "tokens": 700,
+      "chars": 1219
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 7,
+      "tokens": 604,
       "chars": 1123
     },
     {
@@ -2645,6 +3289,20 @@
     },
     {
       "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 7,
+      "tokens": 698,
+      "chars": 1216
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 7,
+      "tokens": 602,
+      "chars": 1120
+    },
+    {
+      "lang": "zh",
       "fmt": "nobj",
       "depth": 7,
       "tokens": 649,
@@ -2697,6 +3355,20 @@
       "fmt": "nobj_sep_tight",
       "depth": 7,
       "tokens": 604,
+      "chars": 1118
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_sep_wide",
+      "depth": 7,
+      "tokens": 697,
+      "chars": 1214
+    },
+    {
+      "lang": "zh",
+      "fmt": "nobj_ascii_tight",
+      "depth": 7,
+      "tokens": 601,
       "chars": 1118
     }
   ]
