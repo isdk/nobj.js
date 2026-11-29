@@ -13,10 +13,17 @@
  */
 import { ARM_LABEL, buildTasks, promptFor, WRITER_ARMS, type WriterArm } from './writer-tasks.mts'
 import { NO_THINK, SAMPLING, samplingFor, type SamplingBlock } from '../lib/sampling.mts'
+import { createHash } from 'node:crypto'
+import { constraintBody, type ConstraintKind, type Keying } from './constraints.mts'
 import { chatClient, withServer, type ChatBody } from '../lib/llm.mts'
 import { describeExisting, writeRows } from '../lib/jsonl.mts'
 import { provenance } from '../lib/gguf-metadata.mts'
-import { codeProvenance, collectGate, serialisable, type SerialisableProvenance } from '../../conformance/provenance.ts'
+import {
+  codeProvenance,
+  collectGate,
+  serialisable,
+  type SerialisableProvenance,
+} from '../../conformance/provenance.ts'
 import { flag, hasFlag, knownFlags, listFlag, numFlag } from '../lib/cli.mts'
 
 interface Cfg {
@@ -34,9 +41,27 @@ interface Cfg {
   smoke: boolean
   /** optional checkpoint path: its GGUF facts get stamped into every row (provenance) */
   gguf?: string
+  /** grammar-constrained writing: the decoder supplies the structure (and maybe the keys) */
+  constraint: string
+  keying: string
 }
 
-const KNOWN = ['base-url', 'model', 'tasks', 'arms', 'corpus', 'blocks', 'repeat', 'max-tokens', 'thinking', 'out', 'smoke', 'gguf']
+const KNOWN = [
+  'base-url',
+  'model',
+  'tasks',
+  'arms',
+  'corpus',
+  'blocks',
+  'repeat',
+  'max-tokens',
+  'thinking',
+  'out',
+  'smoke',
+  'gguf',
+  'constraint',
+  'keying',
+]
 
 const cfg: Cfg = {
   baseUrl: flag('base-url', 'http://127.0.0.1:8082/v1'),
@@ -51,6 +76,8 @@ const cfg: Cfg = {
   out: flag('out', 'bench/model-write/out/writer.jsonl'),
   smoke: hasFlag('smoke'),
   gguf: flag('gguf', '') || undefined,
+  constraint: flag('constraint', 'none'),
+  keying: flag('keying', 'display'),
 }
 knownFlags(KNOWN)
 
@@ -58,7 +85,8 @@ for (const a of cfg.arms) {
   if (!WRITER_ARMS.includes(a)) throw new Error(`unknown arm: ${a} (known: ${WRITER_ARMS.join(', ')})`)
 }
 for (const b of cfg.blocks) {
-  if (!(b in SAMPLING)) throw new Error(`unknown sampling block: ${b} (known: ${Object.keys(SAMPLING).join(', ')})`)
+  if (!(b in SAMPLING))
+    throw new Error(`unknown sampling block: ${b} (known: ${Object.keys(SAMPLING).join(', ')})`)
 }
 for (const c of cfg.corpora) {
   if (c !== 'plain' && c !== 'hazard') throw new Error(`unknown corpus: ${c} (known: plain, hazard)`)
@@ -66,6 +94,7 @@ for (const c of cfg.corpora) {
 
 /** The prompt text is generated code: which arm serialized the facts, and from which `src/`, is a
  *  paper variable. A run whose serialization is uncommitted cannot be cited, so it is not collected. */
+const sha256 = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 12)
 const SCORER = ['bench/model-write', 'src']
 let CODE: SerialisableProvenance | null = null
 
@@ -77,7 +106,19 @@ async function main() {
   const server = await client.serverProps()
 
   if (cfg.smoke) {
-    for (const arm of cfg.arms) console.log(`\n--- prompt (${arm}, ${ARM_LABEL[arm]}) ---\n${promptFor(tasks[0], arm)}`)
+    for (const arm of cfg.arms)
+      console.log(`\n--- prompt (${arm}, ${ARM_LABEL[arm]}) ---\n${promptFor(tasks[0], arm)}`)
+    if (cfg.constraint !== 'none') {
+      const keys = Object.keys(tasks[0].gold)
+      console.log(`\n--- constraint (${cfg.constraint}, keying=${cfg.keying}) ---`)
+      console.log(
+        JSON.stringify(
+          constraintBody(cfg.constraint as ConstraintKind, keys, cfg.keying as Keying),
+          null,
+          1
+        ).slice(0, 1600)
+      )
+    }
     return
   }
 
@@ -93,8 +134,10 @@ async function main() {
       for (const block of cfg.blocks) {
         for (let rep = 0; rep < cfg.repeat; rep++) {
           for (const t of byCorpus[corpus]) {
+            const keys = Object.keys(t.gold)
             const body = {
               model: cfg.model,
+              ...constraintBody(cfg.constraint as ConstraintKind, keys, cfg.keying as Keying),
               messages: [{ role: 'user', content: promptFor(t, arm) }],
               ...(cfg.thinking === 'off' ? NO_THINK : {}),
               max_tokens: cfg.maxTokens,
@@ -104,16 +147,48 @@ async function main() {
             const r = await client.chat(body)
             rows.push({
               ts: new Date().toISOString(),
-              task: t.id, entity: t.entity, arm, corpus, block, rep, model: cfg.model,
-              gold: t.gold, input: t.input, raw: r.text, error: r.error ?? null,
+              task: t.id,
+              entity: t.entity,
+              arm,
+              corpus,
+              block,
+              rep,
+              model: cfg.model,
+              gold: t.gold,
+              input: t.input,
+              raw: r.text,
+              error: r.error ?? null,
               // Truncation has to be visible in the data: 64 rows with content="" and no error were
               // the symptom of not recording finish_reason.
-              finish: r.finish ?? null, truncated: r.finish === 'length', reasoning_chars: r.reasoningChars ?? 0,
-              thinking: cfg.thinking, prov: withServer(prov, server), code: CODE,
-              chars: r.text.length, ms: Date.now() - s,
+              finish: r.finish ?? null,
+              truncated: r.finish === 'length',
+              reasoning_chars: r.reasoningChars ?? 0,
+              thinking: cfg.thinking,
+              prov: withServer(prov, server),
+              code: CODE,
+              // which grammar the bytes were produced under, recorded with the bytes: the grammar text
+              // is a paper variable, and a row that cannot say which constraint it came from is not a
+              // constrained-decoding result
+              constraint:
+                cfg.constraint === 'none'
+                  ? null
+                  : {
+                      kind: cfg.constraint,
+                      keying: cfg.keying,
+                      keys,
+                      grammarSha: sha256(
+                        JSON.stringify(
+                          constraintBody(cfg.constraint as ConstraintKind, keys, cfg.keying as Keying)
+                        )
+                      ),
+                    },
+              chars: r.text.length,
+              ms: Date.now() - s,
             })
             n++
-            process.stdout.write(`\r[${String(n).padStart(3)}] ${corpus}/${arm} ${block} ${t.entity} chars=${r.text.length} ${Date.now() - s}ms   `)
+            process.stdout.write(
+              `\r[${String(n).padStart(3)}] ${corpus}/${arm} ${block} ${t.entity} chars=${r.text.length} ${Date.now() - s}ms   `
+            )
           }
         }
       }
@@ -126,7 +201,7 @@ async function main() {
   console.log(`wrote ${cfg.out}`)
 }
 
-void main().catch(e => {
+void main().catch((e) => {
   console.error(e instanceof Error ? e.message : e)
   process.exit(1)
 })
