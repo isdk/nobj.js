@@ -11,3 +11,4 @@ bench/**/out/*.log
 
 # conformance run logs: regenerable envelopes; the stamped report is the artifact (I-31)
 conformance/.out/
+paper/arxiv/

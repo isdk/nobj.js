@@ -2,6 +2,14 @@
 
 # Where the cost of structured text actually is: key names, question wording, and a priced tolerance ladder for reading model output
 
+**Riceball LEE** — Independent Researcher
+
+_Licensing at submission: this manuscript, its generated tables and its figures under **CC BY 4.0**; the
+parser implementation, the specification, the benchmark and the conformance package under **Apache-2.0**
+(every source file carries an SPDX header). No patent application covers any part of this work, and none
+is planned: the artifact is published so that the contracts, the instruments and the numbers become prior
+art that no applicant — including this author — can later claim as an invention (§8)._
+
 _Manuscript draft (A2 in the paper pool). Working title — see `paper/README.md` for the claim map and `paper/REVIEW-2026-11-29.md` for the pre-submission review._
 
 > Every number in this document is produced by `npx tsx paper/gen-tables.mts` from recorded model
@@ -696,6 +704,16 @@ domains, report generator, and an independent second implementation of the minim
 read-side and write-side collectors and analysts; the ladder generator and its tests; the YAML
 validity gate; the leak control; and the retired probes, kept so that a failed instrument is not
 silently rebuilt.
+
+Why the licensing is permissive, stated plainly because it affects how the numbers should be read: the
+code is Apache-2.0 and this text is CC BY 4.0, and the publication is the point. A format contract, an
+answer protocol and a measurement ladder are the kind of construct that is cheap to reinvent and
+expensive to be later accused of inventing. Publishing the specification, the instruments and the
+negative results (including the two open disagreements this specification has not yet settled, `I-11`
+and `I-32`) puts them in the public record before anyone else can enclose them, and the Apache patent
+grant plus its termination clause is what makes downstream use safe in both directions. Nothing here is
+typed as an endorsement of permissive licensing as a business strategy; it is a statement of what this
+artifact is, so that a reader knows the measurements were not made behind an exclusivity claim.
 
 ## 9 Related work, and where the boundary sits
 
