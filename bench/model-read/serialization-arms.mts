@@ -48,6 +48,8 @@ export type FormatName =
   | 'nobj_term_fw'
   | 'nobj_x_fw'
   | 'nobj_x_ascii'
+  | 'nobj_x_cross'
+  | 'nobj_wrap_fw'
   | 'prose'
 // REGISTER arms: identical keys, identical values, identical order, identical nesting — only the
 // punctuation of the line differs. This is the hypothesis that "what matters is how close the layout
@@ -95,6 +97,8 @@ export const GAP_ARMS: FormatName[] = ['nobj_sep_tight', 'nobj_sep_wide', 'nobj_
  * onto an arm already run, which is a free measurement of the serving stack's own jitter.
  */
 export const COHERENCE_ARMS: FormatName[] = [
+  'nobj_x_cross',
+  'nobj_wrap_fw',
   'nobj_sep_fw',
   'nobj_term_fw',
   'nobj_x_fw',
@@ -107,6 +111,9 @@ const GAP: Partial<Record<FormatName, { en: string; zh: string }>> = {
   nobj_sep_fw: { en: '：', zh: '：' },
   nobj_x_fw: { en: '：', zh: '：' },
   nobj_x_ascii: { en: ':', zh: ':' },
+  // the other diagonal: full-width separator with an ASCII stop (English), ASCII separator with a
+  // full-width stop (Chinese)
+  nobj_x_cross: { en: '：', zh: ':' },
 }
 const TERMINATOR: Partial<Record<FormatName, { en: string; zh: string }>> = {
   nobj_term_fullstop: { en: '.', zh: '。' },
@@ -121,6 +128,7 @@ const TERMINATOR: Partial<Record<FormatName, { en: string; zh: string }>> = {
   nobj_term_fw: { en: '。', zh: '。' },
   nobj_x_fw: { en: '。', zh: '。' },
   nobj_x_ascii: { en: '.', zh: '.' },
+  nobj_x_cross: { en: '.', zh: '。' },
 }
 /** the string an arm appends to each value line; '' for arms that do not terminate */
 export function terminatorMark(fmt: FormatName, lang: Lang): string {
@@ -527,6 +535,8 @@ export function render(item: PayloadItem, fmt: FormatName, lang: Lang = 'en'): s
     case 'nobj_sep_fw':
     case 'nobj_term_fw':
     case 'nobj_x_fw':
+    case 'nobj_x_cross':
+    case 'nobj_wrap_fw':
     case 'nobj_x_ascii': {
       // the coherence grid: which WIDTH the separator has, and which WIDTH closes the value. The two
       // factors cross in both directions, so the arms come in four cells: the baseline's own marks,

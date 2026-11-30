@@ -93,6 +93,7 @@ export function renderSet(rs: CSRecordSet, fmt: FormatName, lang: Lang = 'en'): 
     case 'nobj_sep_fw':
     case 'nobj_term_fw':
     case 'nobj_x_fw':
+    case 'nobj_x_cross':
     case 'nobj_x_ascii':
       // the coherence arms carry their separator onto the wrapper line too: the treatment is the
       // register of the whole block. The older arms above keep the ASCII wrapper they were COLLECTED
@@ -103,6 +104,11 @@ export function renderSet(rs: CSRecordSet, fmt: FormatName, lang: Lang = 'en'): 
             `${rs.containerLabel(k, lang)}${separatorOf(fmt, lang) ?? (lang === 'zh' ? '：' : ':')}\n${indent(p, indentUnit(fmt))}`
         )
         .join('\n')
+    case 'nobj_wrap_fw':
+      // one character per record: ONLY the wrapper line's mark moves, every byte inside the record is
+      // the baseline's. This is what separates "the block reads as another register" from "the line
+      // that names the record uses another mark" - the first coherence arm changed both at once.
+      return parts.map((p, k) => `${rs.containerLabel(k, lang)}：\n${indent(p, indentUnit(fmt))}`).join('\n')
     case 'prose':
       return parts
         .map((p, k) => (lang === 'zh' ? `第 ${k + 1} 条档案。${p}` : `Dossier ${k + 1}. ${p}`))

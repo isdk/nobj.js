@@ -272,3 +272,43 @@ describe('coherence arms (separator width x terminator width)', () => {
     }
   })
 })
+
+/**
+ * The wrapper arm. One coherence arm changed the WHOLE block's marks at once, so a Chinese 7 pp drop
+ * could have been about the field lines, the container lines or the record wrapper. `nobj_wrap_fw`
+ * changes only the wrapper line - one character per record - and nothing else, in either language.
+ */
+describe('wrapper arm (one character per record)', () => {
+  it('the arm is the baseline wherever there is no wrapper, i.e. inside a record', () => {
+    for (const lang of ['en', 'zh'] as Lang[])
+      expect(render(ITEM, 'nobj_wrap_fw', lang)).toBe(render(ITEM, 'nobj', lang))
+  })
+
+  it('in a set, exactly the wrapper lines move, and only their final character', () => {
+    for (const lang of ['en', 'zh'] as Lang[]) {
+      for (const depth of [1, 4, 7]) {
+        const base = renderSet(buildCS(3, depth, 0, lang)[0]!, 'nobj', lang).split('\n')
+        const arm = renderSet(buildCS(3, depth, 0, lang)[0]!, 'nobj_wrap_fw', lang).split('\n')
+        expect(arm.length, `d${depth} ${lang}`).toBe(base.length)
+        let moved = 0
+        base.forEach((l, i) => {
+          if (l === arm[i]) return
+          moved++
+          expect(arm[i], `d${depth} ${lang} line ${i}`).toBe(l.replace(/:$/, '：'))
+        })
+        // this corpus shape puts one record per set, so exactly one line moves per arm
+        expect(moved, `d${depth} ${lang}`).toBe(1)
+      }
+    }
+  })
+
+  it('x_cross crosses the two widths the opposite way from x_fw, in both languages', () => {
+    for (const lang of ['en', 'zh'] as Lang[]) {
+      expect(render(ITEM, 'nobj_x_cross', lang)).not.toBe(render(ITEM, 'nobj_x_fw', lang))
+      expect(render(ITEM, 'nobj_x_cross', lang)).not.toBe(render(ITEM, 'nobj_x_ascii', lang))
+    }
+    // English: full-width separator, ASCII stop. Chinese: ASCII separator, full-width stop.
+    expect(render(ITEM, 'nobj_x_cross', 'en')).toBe(render(ITEM, 'nobj_x_fw', 'en').replace(/。/g, '.'))
+    expect(render(ITEM, 'nobj_x_cross', 'zh')).toBe(render(ITEM, 'nobj_x_fw', 'zh').replace(/：/g, ':'))
+  })
+})

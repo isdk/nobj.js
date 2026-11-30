@@ -54,6 +54,16 @@ const PROBES: Probe[] = [
   { lang: 'zh', arm: 'term_space', line: '首都： 柏林  \n', value: '柏林' },
   { lang: 'zh', arm: 'x_ascii (coherent)', line: '首都: 柏林.\n', value: '柏林' },
   { lang: 'zh', arm: 'x_ascii_tight', line: '首都:柏林.\n', value: '柏林' },
+  // the line that NAMES the record: the wrapper arm changes exactly one character here, and at depth 1
+  // it is the only character that changes anywhere in the block
+  { lang: 'en', arm: 'wrapper (baseline)', line: 'dossier_1:\n', value: 'dossier_1' },
+  { lang: 'en', arm: 'wrap_fw', line: 'dossier_1\uff1a\n', value: 'dossier_1' },
+  { lang: 'en', arm: 'container (baseline)', line: 'record:\n', value: 'record' },
+  { lang: 'en', arm: 'container fw', line: 'record\uff1a\n', value: 'record' },
+  { lang: 'zh', arm: 'wrapper (baseline)', line: '\u6863\u6848_1:\n', value: '\u6863\u6848_1' },
+  { lang: 'zh', arm: 'wrap_fw', line: '\u6863\u6848_1\uff1a\n', value: '\u6863\u6848_1' },
+  { lang: 'zh', arm: 'container (baseline)', line: '\u8bb0\u5f55\uff1a\n', value: '\u8bb0\u5f55' },
+  { lang: 'zh', arm: 'container ascii', line: '\u8bb0\u5f55:\n', value: '\u8bb0\u5f55' },
 ]
 
 async function tokenize(text: string): Promise<number[]> {
