@@ -31,7 +31,7 @@
 |---|---|
 | 现在的份量 | 正文只在 §5.9 留一小节 + Table `punctuation`（一个对比一行、六个 tier×语言列）；十臂 × 两 pass 的全表移到 **Appendix C**（Tables `stop`、`token-forms`、`coherence`） |
 | 为什么降级 | 事实表语料里标记**不携带信息**：`Capital: Berlin` 与 `Capital Berlin` 是同一命题。那两套 grid 测的是"哪个档位还依赖哪些惯例"，不是"标点让模型更懂"。跨档方向会翻向（1B 亏 4.4 pp 的整块 CJK 标记，2B 赚 2.2 pp），唯一同向重复的对比只有"ASCII `:` 用在中文内容里"（1B −3.6 pp，4B 关闭） |
-| 写侧因此**不动** | NOBJ 仍输出 ASCII `:` + 空格，不加 `separator` 选项，不给 zh 键换默认渲染 |
+| 写侧因此**不动** | NObj 仍输出 ASCII `:` + 空格，不加 `separator` 选项，不给 zh 键换默认渲染 |
 | 不进论文的那一组 | `bench/model-read/corpus-relations.mts`：标记承载关系（人名↔人名）的语料，六个模型家族 × 2 语言，效应 +14～+50 pp。它证明的是**词 > 符号**，落点是写提示词/写数据的人（key 见名知意），不是序列化器。只留在 `REVIEW-2026-11-30.md` §9，引之前先看它评的是谁 |
 
 ## 不是论文主张（工程侧，别引）
@@ -48,7 +48,7 @@
 - 每个数字都由命令产出：论文侧 **`npx tsx paper/gen-tables.mts`**（`paper/tables/*.md` → 正文 marker 内嵌；
   `paper/paper.test.ts` 拒绝漂移的表、拒绝正文里凭空出现的百分数）；采数侧（需本地模型服务）
   `bench/model-read/README.md` 里的 `collect.mts` / `analyze.mts` / `pairwise-compare.mts` / `token-cost.mts`，
-  C2/C3 → `pnpm bench:tolerance && pnpm bench:tolerance:report`，
+  写侧阶梯（旧 C2/C3）→ `pnpm bench:tolerance && pnpm bench:tolerance:report`，
   工程侧 → `pnpm conformance:all` / `pnpm conformance:stats`。**`bench/model-read/RESULTS.md`、`bench/tolerance/RESULTS.md` 是实验日志**（含已撤回的结论与旧口径），不得直接引作论文证据；要引就引它对应的 JSONL/JSON 与生成表。**本文不抄数字**（抄数当年怎么失真：`conformance/ISSUES.md` 索引 I-30，正文与修复在提交 `0e8e1dd` 里），
   数字只在各自的 `RESULTS.md` / `REPORT.md` / `paper/tables/` 里，且带**采数时**的 commit 与指纹。
 - **引用时引「采数时」那个 commit**，不是生成报告那一次的 HEAD：同一批数据可以在任何时刻被重新渲染，

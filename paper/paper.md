@@ -20,25 +20,23 @@ art that no applicant — including this author — can later claim as an invent
 Structured text between a model and a program is usually treated as one choice — "ask for JSON" —
 judged on one axis. Four separable axes are measured instead: serialization structure; key naming
 (layout fixed, only field-label spelling changes); question wording; the answer protocol. Judge-free
-scoring, three locally quantized models (1B, 2B, 4B — three tiers spanning two model families), two
-languages, a no-message control for parametric recall. The format axis closes with scale: the spread
+scoring, three locally quantized models (1B, 2B, 4B, from two model families), two languages, a
+no-message control for parametric recall. The format axis closes with scale: the spread
 across serializations is **23.3 pp at 1B**, smaller at 2B, and **0.0 pp at 4B**. The axes that survive
 are naming and wording: the same layout labelled `attr_01` instead of in words answers **5.3%** against
 **85.6%**, a gap wider than the whole serialization spread at any tier, and most of it survives
 scaling; repeating an answer-format instruction under every question costs **37.8 pp**, more than twice
-the largest naming-convention contrast (**16.4 pp**). Reading side: a forgiving extractor recovers
-almost nothing, because the value is absent from the reply rather than mis-extracted. Writing side:
-tolerance is priced by re-reading recorded replies with a ladder of readers whose rungs are option
-values in a conformance package — strict JSON recovers nothing, the declared-key line channel of the
-released reader (`NObj`) most fields, a general JSON repair tool nothing. A grammar-constrained
-baseline reproduces a published result — it removes every structural failure priced here — and leaves
-the naming effect (accuracy by slot **23.5** at 1B), gone at 2B. Both headline effects replicate: key
-naming on a second inference backend (spread 85.6 pp against 86.1 pp), and the ladder's first rung on a
-second model (seven of eight output groups improve, none worsen). Everything else measured — structural
-markers, layout family, indentation, punctuation — moves the score by at most **12.5 pp**, at the
-smallest tier only, and its largest row works through whether the model answers at all rather than
-through what it understood. Every number is generated from recorded bytes by one command; the criteria
-package carries an independent second implementation.
+the largest naming-convention contrast (**16.4 pp**). Read side: a forgiving extractor recovers almost
+nothing; when the model answered wrongly, the value was absent. Write side: recorded replies are
+re-read by a ladder of readers whose rungs are option values in a conformance package — strict JSON
+recovers nothing, the released reader (`NObj`) most fields, a general JSON repair tool nothing. A
+grammar-constrained baseline reproduces a published result — it removes every structural failure priced
+here — and leaves the naming effect (accuracy by slot **23.5** at 1B), gone at 2B. Both headline
+effects replicate: key naming on a second backend (85.6 pp against 86.1 pp), the ladder's first rung on
+a second model (seven of eight output groups improve, none worsen). Everything else measured —
+structural markers, layout family, indentation, punctuation — moves the score by at most **12.5 pp**,
+at the smallest tier only, and its largest row works through whether the model answers at all. Every
+number is regenerated from recorded bytes by one command; a second implementation grades the rungs.
 
 ## 1 Introduction
 
@@ -132,10 +130,19 @@ Neighbours:
 
 The name describes the labels, not the syntax. NObj is not natural-language prose: structure is carried
 by line position and margin, while the words carry the meaning (`Official language`, `官方语言`) — which
-is why key naming (§5.2) is the treatment that survives scale and label punctuation (§5.8) is not. The
-grammar is published as a named subset (`core-0.1`) with a model-output-tolerant profile (`full`),
-graded by the cases in Table `criteria`, including a second implementation written from the profile
-text rather than from our source.
+is why key naming (§5.2) is the treatment that survives scale and label punctuation (§5.8) is not. What
+`core-0.1` admits, stated here rather than only in code: a document is a sequence of lines; a line
+`label: value` binds a field, the separator being ASCII `:` or the full-width `：`, and the label is a
+type-less name whose meaning comes from the contract, which is what decides whether `30` is an integer,
+whether `no` is a boolean (in `core-0.1` it is not a boolean word, and the reader hands back the source
+text — the hostile-construct arm of §5.1) and whether an empty value means absent; nesting is carried by
+indentation, arrays by `- ` bullets; a key with nothing after it yields an absent key rather than a null;
+undeclared keys are kept; inline commas are not split, so one value stays one value; a code fence is
+taken literally and JSON-looking text is not repaired. `full` is `core-0.1` plus the tolerances the
+switches of §2.2 name — fence extraction, pseudo-JSON repair, label normalisation, value boundaries.
+Both profiles are graded case by case in Table `criteria`, by a second implementation written from the
+profile text rather than from our source, and where the two disagree the disagreement is recorded rather
+than papered over (`I-11`, `I-32`, and the indentation-unit question `I-38`).
 
 **This paper does not rank notations.** No table here compares NObj against JSON, YAML, XML or TOON as
 a serialization choice for a capable model. §5.1 measures the spread across the serializations it does
@@ -1004,6 +1011,7 @@ second implementation must do, so the ruling has to precede the code.
 **A margin the siblings disagree about: the model reads it, the model copies it, and the reader loses the field**
 
 **reads it: 1B, lang=en, questions answered correctly (%)**
+
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 88.9 | 0.0 | 180 | - | (reference) | 475.5 | +0.0% |
@@ -1013,6 +1021,7 @@ second implementation must do, so the ruling has to precede the code.
 | siblings alternate two spaces and a tab | 88.9 | 0.0 | 180 | +0.0 | n.s. | 502.5 | +5.7% |
 
 **reads it: 1B, lang=zh, questions answered correctly (%)**
+
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 16.1 | 75.0 | 180 | - | (reference) | 556.3 | +0.0% |
@@ -1022,6 +1031,7 @@ second implementation must do, so the ruling has to precede the code.
 | siblings alternate two spaces and a tab | 17.2 | 75.0 | 180 | +1.1 | n.s. | 559.3 | +0.5% |
 
 **reads it: 2B, lang=en, questions answered correctly (%)**
+
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 95.0 | 0.0 | 180 | - | (reference) | 520.0 | +0.0% |
@@ -1031,6 +1041,7 @@ second implementation must do, so the ruling has to precede the code.
 | siblings alternate two spaces and a tab | 94.4 | 0.0 | 180 | -0.6 | n.s. | 547.0 | +5.2% |
 
 **reads it: 2B, lang=zh, questions answered correctly (%)**
+
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 92.2 | 0.0 | 180 | - | (reference) | 607.3 | +0.0% |
@@ -1040,6 +1051,7 @@ second implementation must do, so the ruling has to precede the code.
 | siblings alternate two spaces and a tab | 90.0 | 0.0 | 180 | -2.2 | n.s. | 607.3 | +0.0% |
 
 **copies it: 1B re-emits a 9-line block (4 documents per layout, greedy)**
+
 | input layout | byte-exact copies (of 4) | ceiling: leaves the reader keeps from the block as shown % | leaves the reader keeps from the model reply % | reply minus ceiling (pp) | replies with a tab margin | replies that flatten the margin | replies that invent ragged margins |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | no margin anywhere (control) | 3 | 50.0 | 45.8 | -4.2 | 0 | 0 | 0 |
@@ -1051,6 +1063,7 @@ second implementation must do, so the ruling has to precede the code.
 | siblings alternate two spaces and a tab | 1 | 33.3 | 58.3 | +25.0 | 2 | 2 | 0 |
 
 **copies it: 2B re-emits a 9-line block (4 documents per layout, greedy)**
+
 | input layout | byte-exact copies (of 4) | ceiling: leaves the reader keeps from the block as shown % | leaves the reader keeps from the model reply % | reply minus ceiling (pp) | replies with a tab margin | replies that flatten the margin | replies that invent ragged margins |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | no margin anywhere (control) | 4 | 50.0 | 50.0 | +0.0 | 0 | 0 | 0 |
@@ -1062,6 +1075,7 @@ second implementation must do, so the ruling has to precede the code.
 | siblings alternate two spaces and a tab | 4 | 33.3 | 33.3 | +0.0 | 4 | 0 | 0 |
 
 **and what the reader returns: the same document in both implementations (conformance probes, not judged)**
+
 | case | the document | profile | nobj-ref returns | nobj-py returns |
 |:---|---:|---:|---:|---:|
 | ind-mix-005 | siblings where one is indented with a tab and the other with two spaces (probe, not judged) | core-0.1 | {"Outer":{"A":1}} | {"Outer":{"A":1},"B":"2"} |
@@ -1161,7 +1175,7 @@ Stated as things an author of a schema-to-text mapping can check cheaply:
    or you will attribute a protocol failure to a format.
 7. Treat punctuation as a detail and name things first. The mark between a label and its value carries a
    **slot**, not the relation: `Capital: Berlin` and `Capital Berlin` are one proposition, so the readable
-   rendering is the one whose name says what the value is (§5.2 - and NOBJ takes the label from a schema
+   rendering is the one whose name says what the value is (§5.2 - and NObj takes the label from a schema
    property's `name` for exactly that reason). Of the bytes a serializer does control, the only contrast
    that repeated in the same direction at every tier is ASCII `:` inside CJK content: 3.6 pp at 1B,
    inside noise at 2B, closed at 4B, with the full-width rendering also 1.1% cheaper. Keep the gap after

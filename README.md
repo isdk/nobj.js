@@ -2,6 +2,10 @@
 
 **NObj: a way to write JSON _values_ as text — plus the engine that reads, adjusts and writes it.**
 
+The name describes the labels, not the syntax: a field is addressed by the words the content itself uses
+(`Name`, `官方语言`), while line position and indentation carry the structure. It is not natural-language
+prose, and it is not a schema language.
+
 **What this package operates on**: JSON **values**. The text looks like this:
 
 ```
