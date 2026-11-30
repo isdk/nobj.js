@@ -59,6 +59,11 @@ const CLAIMS: Claim[] = [
     why: '§5.3 ranks wording against the naming conventions shown in that one table (5.8 pp apart), not against the placeholder arm of keyname-1b; the wording note states both numbers',
   },
   {
+    text: 'the largest row left standing works through whether the model answers at all rather than through what it understood',
+    tables: ['indentation', 'stop', 'punctuation'],
+    why: 'the same statement the abstract makes about the non-headline effects: in those tables the biggest contrast is a change in answer availability (`noans%`), not in accuracy among answered questions; §2.1 points at Table `indentation` for it',
+  },
+  {
     text: 'moves the score by at most **12.5 pp**',
     tables: ['stop', 'indentation', 'register', 'punctuation', 'coherence'],
     why: 'the ceiling on everything that is not naming, wording or the serialization choice itself; the row that reaches it works through whether the model answers at all',

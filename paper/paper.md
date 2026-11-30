@@ -157,6 +157,43 @@ Both profiles are graded case by case in Table `criteria`, by a second implement
 profile text rather than from our source, and where the two disagree the disagreement is recorded rather
 than papered over (`I-11`, `I-32`, and the indentation-unit question `I-38`).
 
+**What is claimed here, and what is not.** No element of the notation is claimed, and none is new: one
+field per line with nesting carried by line position and margin is how INI-style files and YAML have
+always been written, and a published notation declares each field name once and puts the hierarchy in
+indentation too (§9, entry 22). What is put in the public record is a coupling of three things that are
+normally owned by different people, together with the measurement that makes the coupling a matter of
+fact rather than of style:
+
+- **The label and the contract are one instruction channel.** Labels are words in the language the
+  content is written in, they carry no type, and only the contract decides whether `30` is an integer,
+  whether `no` is a boolean, and whether an empty value means absent. Both ends of that coupling are
+  measured: spelling the labels differently moves one fixed layout by **47.8 pp** at 0.8B and
+  **86.1 pp** at 1B (Tables `keyname-08b`, `keyname-1b`), and a grammar that emits the labels itself,
+  so the model never chose them, still pays the same channel — accuracy by slot **23.5** against 100.0
+  at 1B (Table `constrained`).
+- **Tolerance is an option domain, not a disposition.** Each rung of §5.5 is a named switch value, and
+  each profile is graded case by case by an implementation written from the profile text, so "one rung
+  looser" is a step someone else can re-take and fail on. That is what makes the write-side result a
+  number instead of an opinion: one rung moves seven of eight output groups at each of two models and
+  worsens none.
+- **Writer and reader share one option surface, so a writer omission becomes a reader obligation.** The
+  single place where the benchmark's renderer and the package writer differ — whether a value that would
+  re-read as a number is quoted — has a cost on the other side of the pipe, and the hostile-construct
+  arm measures what the unquoted form does.
+
+The instrument that made those numbers available is itself a transplant: pinning a syntax with a case
+corpus and a second implementation is old practice in data-interchange testing (§9, entries 9 and 12,
+and the YAML core-schema history behind §5.1). The twist is that the second implementation doubles as a
+probe for over-fitting to the reference code, which is how the unsettled disagreements this
+specification now carries (`I-11`, `I-32`, `I-38`) were found rather than argued about.
+
+If those three items were merely the union of things already known, the bundle would move as one axis
+and there would be nothing to decompose. It does not: the marks retire at the top tier while the naming
+axis is wide at every checkpoint this artifact ran, and the largest row left standing works through
+whether the model answers at all rather than through what it understood (Table `indentation`). That
+asymmetry — not the notation, and not the phrase "structured output" — is the contribution, and it is
+the part worth having in the public record before someone else encloses it.
+
 **This paper does not rank notations.** No table here compares NObj against JSON, YAML, XML or TOON as
 a serialization choice for a capable model. §5.1 measures the spread across the serializations it does
 run, at four checkpoints from two families, and finds it closes as measured capability rises — which
@@ -1266,7 +1303,9 @@ that produced it (Table `runs` shows which recorded runs predate that rule and a
 citable only by file fingerprint plus protocol text). Reports refuse stale or duplicated envelopes,
 and a documentation gate fails if a hand-copied count appears where a generated one belongs.
 
-The artifact contains: the parser and its test suite; the criteria package (corpus, profiles, option
+The artifact contains: the reader, the writer and the adjustment they share, with their test suites
+(including the round-trip property and the arm-renderer distance of §2.1 and §3.1); the criteria package
+(corpus, profiles, option
 domains, report generator, and an independent second implementation of the minimal profile); the
 read-side and write-side collectors and analysts; the ladder generator and its tests; the YAML
 validity gate; the leak control; and the retired probes, kept so that a failed instrument is not
@@ -1275,7 +1314,9 @@ silently rebuilt.
 Why the licensing is permissive, stated plainly because it affects how the numbers should be read: the
 code is Apache-2.0 and this text is CC BY 4.0, and the publication is the point. A format contract, an
 answer protocol and a measurement ladder are the kind of construct that is cheap to reinvent and
-expensive to be later accused of inventing. Publishing the specification, the instruments and the
+expensive to be later accused of inventing (§2.1 states what this artifact puts forward as a coupling and
+what it treats as inherited practice, so this paragraph is not a novelty claim). Publishing the
+specification, the instruments and the
 negative results (including the two open disagreements this specification has not yet settled, `I-11`
 and `I-32`) puts them in the public record before anyone else can enclose them, and the Apache patent
 grant plus its termination clause is what makes downstream use safe in both directions. Nothing here is

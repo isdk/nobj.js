@@ -73,8 +73,11 @@ Position that follows from this, for the owner's decision:
   the name lands on a dated description of the contract and of the measurements.
 - What the searched art does not contain is the measurement apparatus: the decomposition held at fixed
   layout, the leak control, the capability-gated crossover, and a tolerance ladder whose rungs are option
-  values of a conformance package. A method of measurement is weak subject matter for a claim; its value
-  here is defensive, and it only defends what is public.
+  values of a conformance package. §2.1 of the manuscript now states that position as a claim list — the
+  label and the contract as one instruction channel, tolerance as an option domain, writer and reader on
+  one option surface — and says in the same place which elements are inherited (line position,
+  indentation, field-name-once layouts) rather than claimed. A method of measurement is weak subject
+  matter for a claim; its value here is defensive, and it only defends what is public.
 - **Therefore A-pool defensive publication is the recommendation**, and the two open items are the
   owner's one-line confirmation and, if filing is contemplated at all, a classified search by counsel.
 
