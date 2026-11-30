@@ -1901,6 +1901,7 @@ function coherenceTable(): TableOut | null {
 
   const jitter: number[] = []
   const drift: number[] = []
+  const ranges: Array<{ model: string; lang: string; pp: number }> = []
   const sources: Array<{ label: string; file: string }> = []
   const blocks = grid.map(({ lang, model, a, b }) => {
     const passA = cellsOf(a)
@@ -1960,6 +1961,8 @@ function coherenceTable(): TableOut | null {
         ]
       })
     )
+    const accs = arms.map(({ c }) => c.acc)
+    ranges.push({ model, lang, pp: Math.max(...accs) - Math.min(...accs) })
     return `_${model}, content in ${lang}: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_\n\n${main}`
   })
 
@@ -1975,6 +1978,9 @@ function coherenceTable(): TableOut | null {
     notes.push(
       `five arms (the baseline, the ASCII separator, the two coherent blocks and the content\u2019s own stop) were collected TWICE, in separate passes over the same questions and the same model: the same bytes moved by at most ${f1(Math.max(...drift))} pp between passes. That is the resolution floor for a punctuation claim in this table, and it is why the English deltas around 0.5 pp are reported as n.s.`,
     )
+  notes.push(
+    `the range across the arms of one block (best cell minus worst cell): ${ranges.map((r) => `${r.lang} ${r.model} ${r.pp.toFixed(1)} pp`).join(', ')}. The grid is an instrument for reading which conventions a tier still depends on, and the instrument dims with scale: the largest range is ${Math.max(...ranges.filter((r) => r.model === '1B').map((r) => r.pp)).toFixed(1)} pp at 1B, ${Math.max(...ranges.filter((r) => r.model === '2B').map((r) => r.pp)).toFixed(1)} pp at 2B, ${Math.max(...ranges.filter((r) => r.model === '4B').map((r) => r.pp)).toFixed(1)} pp at 4B (the 4B English block is a ceiling, and a ceiling has no range)`,
+  )
   notes.push(
     'the cost of a mark is a property of the vocabulary, not of the mark: on the 1B tokenizer a trailing stop fuses with the newline and the whole prompt costs +0.2% tokens, while on the 2B tokenizer the same arm costs +9.2% (519.8 \u2192 567.8 tokens). Table `token-forms` shows the fused token. A 2B accuracy delta next to a +9.2% token column is therefore not a punctuation effect on an otherwise identical prompt',
   )
