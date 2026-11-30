@@ -61,6 +61,20 @@ describe('paper tables are derived, not typed', { timeout: 180_000 }, () => {
     expect(unknown, 'paper/paper.md cites tables the generator does not produce').toEqual([])
   })
 
+  it('a generated caption is never glued to the grid under it', async () => {
+    const tables = await buildTables()
+    // a GFM table cannot interrupt a paragraph, and prettier repairs the omission in the manuscript but
+    // never in the generator's own output: the two then disagree forever, which is what the drift
+    // check below exists to catch
+    for (const t of tables) {
+      const lines = renderTable(t).split('\n')
+      lines.forEach((line, i) => {
+        if (!/^\*\*[^*\n]+\*\*$/.test(line)) return
+        expect(lines[i + 1] ?? '', `${t.name}: the caption "${line}" needs a blank line under it`).toBe('')
+      })
+    }
+  })
+
   it('every generated table block carries one column count', async () => {
     const tables = await buildTables()
     // `mdTable` escapes pipes in body cells but not in headers, so a header cell that contains a pipe
@@ -89,7 +103,7 @@ describe('paper tables are derived, not typed', { timeout: 180_000 }, () => {
     }
   })
 
-  it('the outline of the manuscript is the section outline, not the generator\'s', () => {
+  it("the outline of the manuscript is the section outline, not the generator's", () => {
     const md = readFileSync('paper/paper.md', 'utf8')
     // a heading is a place in the argument; a table caption is not. The generator used to emit `## title`
     // inside §5.x, so §5.7 read as if it contained an unnumbered section and the contents page lied.
@@ -111,7 +125,7 @@ describe('paper tables are derived, not typed', { timeout: 180_000 }, () => {
       .filter((l) => /^#{1,6} \S/.test(l))
     expect(
       heads,
-      'a generated table brings a heading into the middle of a section and renumbers the reader\'s place'
+      "a generated table brings a heading into the middle of a section and renumbers the reader's place"
     ).toEqual([])
   })
 

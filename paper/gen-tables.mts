@@ -336,22 +336,8 @@ function formatScaleTable(): TableOut {
   })
   // the mean over arms is printed next to the spread because the argument of this table is that the
   // spread falls as the mean rises, across two families
-  rows.push([
-    '**spread (max − min)**',
-    ...tiers.map((t) => f1(fmtStats(t.cond).spread)),
-    '',
-    '',
-    '',
-    '',
-  ])
-  rows.push([
-    '**mean over these arms**',
-    ...tiers.map((t) => f1(fmtStats(t.cond).mean)),
-    '',
-    '',
-    '',
-    '',
-  ])
+  rows.push(['**spread (max − min)**', ...tiers.map((t) => f1(fmtStats(t.cond).spread)), '', '', '', ''])
+  rows.push(['**mean over these arms**', ...tiers.map((t) => f1(fmtStats(t.cond).mean)), '', '', '', ''])
   const q08 = tiers[0]!
   const mini = tiers[1]!
   const last = tiers[tiers.length - 1]!
@@ -2538,6 +2524,10 @@ const mdSpacing = (s: string) =>
     .trim()
     .replace(/\n+(#{2,4} [^\n]*)\n+/g, '\n\n$1\n\n')
     .replace(/^(#{2,4} [^\n]*)\n+/, '$1\n\n')
+    // a sub-table caption is a paragraph, and a GFM table cannot interrupt a paragraph: without the
+    // blank line the grid renders as literal pipes. `prettier` puts that line back, so a generator
+    // that omits it leaves the manuscript permanently dirty and the drift gate useless.
+    .replace(/^(\*\*[^\n*]+\*\*)\n(?!$)/gm, '$1\n\n')
 
 export function renderTable(t: TableOut): string {
   return [`**${t.title}**`, '', mdSpacing(t.body), '', footer(t.title, t.sources, t.notes), ''].join('\n')
