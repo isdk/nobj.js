@@ -1641,27 +1641,34 @@ const STOP_FILES: Array<{ lang: 'en' | 'zh'; model: string; file: string }> = [
   { lang: 'en', model: '4B', file: 'bench/model-read/out/stop-en-4b.jsonl' },
   { lang: 'zh', model: '4B', file: 'bench/model-read/out/stop-zh-4b.jsonl' },
 ]
-const STOP_ARMS: Array<[string, string]> = [
-  ['nobj', 'bare `Key: value`'],
-  ['nobj_term_fullstop', 'value `.` / `。`'],
-  ['nobj_term_semicolon', 'value `;` / `；`'],
-  ['nobj_term_comma', 'value `,` / `，`'],
-  ['nobj_term_exclaim', 'value `!` / `！`'],
-  ['nobj_term_ascii', 'value `.` in Chinese (ASCII mark)'],
-  ['nobj_term_space', 'value then two spaces'],
-  ['nobj_sep_tight', 'no space after separator'],
-  ['nobj_sep_wide', 'two spaces after separator'],
-  ['nobj_ascii_tight', 'ASCII separator, no space (Chinese)'],
-]
 /**
- * In English two of these arms are BYTE-IDENTICAL to another arm by construction (the width contrast
- * is Chinese-only). They are therefore also a determinism probe: whatever those two rows differ by is
- * the serving stack, not the treatment. The labels say so, and the note prices the gap.
+ * The labels are per language, because the two languages do not have the same factors. English has one
+ * separator (`:`) and one stop (`.`): the width contrast does not exist there, and the arms that create
+ * it in Chinese are byte-for-byte another arm in English - the labels say so rather than printing a
+ * fourth separator row the reader has to decode. Chinese has a full-width mark AND an ASCII one, so
+ * there the width of the mark and the width of the gap are separate rows.
  */
-const STOP_LABELS_EN: Record<string, string> = {
-  nobj_term_ascii: 'value `.` (bytes identical to the `.` row above)',
-  nobj_ascii_tight: 'no space after `:` (bytes identical to the row above)',
-}
+const STOP_ARMS: Array<{ fmt: string; en: string; zh: string }> = [
+  { fmt: 'nobj', en: 'bare `Key: value`', zh: 'bare `\u952e\uff1a value`' },
+  { fmt: 'nobj_term_fullstop', en: 'value ends `.`', zh: 'value ends `\u3002`' },
+  { fmt: 'nobj_term_semicolon', en: 'value ends `;`', zh: 'value ends `\uff1b`' },
+  { fmt: 'nobj_term_comma', en: 'value ends `,`', zh: 'value ends `\uff0c`' },
+  { fmt: 'nobj_term_exclaim', en: 'value ends `!`', zh: 'value ends `\uff01`' },
+  {
+    fmt: 'nobj_term_ascii',
+    en: 'value ends `.` \u2014 the same bytes as the row above',
+    zh: 'value ends ASCII `.` (mark from the other script)',
+  },
+  { fmt: 'nobj_term_space', en: 'value then two spaces', zh: 'value then two spaces' },
+  { fmt: 'nobj_sep_tight', en: '`:` then value, no space', zh: '`\uff1a` then value, no space' },
+  { fmt: 'nobj_sep_wide', en: '`:` then two spaces', zh: '`\uff1a` then two spaces' },
+  {
+    fmt: 'nobj_ascii_tight',
+    en: 'no space after `:` \u2014 the same bytes as the row above',
+    zh: 'ASCII `:` then value, no space',
+  },
+]
+/** in English these arms are byte-identical to another arm; the labels above say so */
 const STOP_IDENTICAL_PAIRS: Array<[string, string]> = [
   ['nobj_term_fullstop', 'nobj_term_ascii'],
   ['nobj_sep_tight', 'nobj_ascii_tight'],
@@ -1725,8 +1732,7 @@ function stopTable(): TableOut | null {
     const cs = tokFor(model)?.filter((c) => c.lang === lang && c.fmt === fmt) ?? []
     return cs.length ? cs.reduce((a, c) => a + c.tokens, 0) / cs.length : null
   }
-  const labelOf = (fmt: string, lang: string) =>
-    lang === 'en' && STOP_LABELS_EN[fmt] ? STOP_LABELS_EN[fmt]! : STOP_ARMS.find(([f]) => f === fmt)![1]!
+  const labelOf = (fmt: string, lang: 'en' | 'zh') => STOP_ARMS.find((a) => a.fmt === fmt)![lang]!
 
   const jitter: number[] = []
   const blocks = STOP_FILES.map(({ lang, model, file }) => {
@@ -1736,7 +1742,7 @@ function stopTable(): TableOut | null {
     const cellOf = (fmt: string) => all.find((x) => x.format === fmt)
     const ref = cellOf('nobj')!
     const t0 = meanTok(model, lang, 'nobj')
-    const arms = STOP_ARMS.filter(([fmt]) => cellOf(fmt))
+    const arms = STOP_ARMS.filter((a) => cellOf(a.fmt))
     // two pairs of arms are byte-identical in English by construction: their gap is server noise, not treatment
     if (lang === 'en')
       for (const [a, b] of STOP_IDENTICAL_PAIRS)
@@ -1753,12 +1759,13 @@ function stopTable(): TableOut | null {
         'mean tokens',
         '\u0394 tokens',
       ],
-      arms.map(([fmt]) => {
+      arms.map((a) => {
+        const fmt = a.fmt
         const c = cellOf(fmt)!
         const v = c.vsRef as { bOnly: number; cOnly: number; z: number | null; note: string } | null
         const tk = meanTok(model, lang, fmt)
         return [
-          labelOf(fmt, lang),
+          labelOf(a.fmt, lang),
           f1(c.acc),
           f1(c.noans),
           f1(c.accAnswered),
@@ -1772,7 +1779,8 @@ function stopTable(): TableOut | null {
     )
     const depths = mdTable(
       ['what moves in the prompt', 'd1', 'd4', 'd7', 'd7 \u2212 d1 (pp)'],
-      arms.map(([fmt]) => {
+      arms.map((a) => {
+        const fmt = a.fmt
         const c = cellOf(fmt)!
         const at = (d: number) => {
           const b = c.byDepth.find((x: { depth: number }) => x.depth === d)
@@ -1781,7 +1789,7 @@ function stopTable(): TableOut | null {
         const a1 = at(1)
         const a7 = at(7)
         return [
-          labelOf(fmt, lang),
+          labelOf(a.fmt, lang),
           a1 === null ? '\u2014' : f1(a1),
           at(4) === null ? '\u2014' : f1(at(4)!),
           a7 === null ? '\u2014' : f1(a7),
@@ -1809,6 +1817,143 @@ function stopTable(): TableOut | null {
       'the `!`/`\uff01` row in the 2B Chinese block reads 89.2 against a 91.1 baseline. The same recorded replies scored 69.2 before `bench/lib/answer-score.mts` learned to strip a terminator the model mirrored out of the prompt, because its substring fallback needs an expected value of at least 3 characters and a two-character CJK value never reaches it: a 21.9 pp gap that belonged to the scorer. The raw text is unchanged and `analyze.mts --rescore=1` reproduces this column from it.',
       'the Chinese 1B blocks are dominated by the answer channel, not the comprehension channel: `noans%` (no usable answer - the model restates the questionnaire) moves 66.7 \u2192 50.0 with a trailing `\uff0c` and 66.7 \u2192 75.0 when the gap after `\uff1a` is removed, while accuracy AMONG ANSWERED questions stays inside 63.3\u201380.0 (n\u2248120 per arm, \u00b18.6). See \u00a75.4 and Table `answer-protocol`',
     ],
+  }
+}
+
+// ------------------------------------------------------- register COHERENCE (which script the marks come from)
+
+const COHER_FILES: Array<{ lang: 'en' | 'zh'; model: string; file: string }> = [
+  { lang: 'en', model: '1B', file: 'bench/model-read/out/coher-en-1b.jsonl' },
+  { lang: 'zh', model: '1B', file: 'bench/model-read/out/coher-zh-1b.jsonl' },
+  { lang: 'en', model: '2B', file: 'bench/model-read/out/coher-en-2b.jsonl' },
+  { lang: 'zh', model: '2B', file: 'bench/model-read/out/coher-zh-2b.jsonl' },
+]
+// the same arms, re-collected in a second pass: the identical bytes price the serving stack
+const COHER_REPLICA: Array<{ lang: 'en' | 'zh'; model: string; file: string }> = [
+  { lang: 'en', model: '1B', file: 'bench/model-read/out/coher2-en-1b.jsonl' },
+  { lang: 'zh', model: '1B', file: 'bench/model-read/out/coher2-zh-1b.jsonl' },
+  { lang: 'en', model: '2B', file: 'bench/model-read/out/coher2-en-2b.jsonl' },
+  { lang: 'zh', model: '2B', file: 'bench/model-read/out/coher2-zh-2b.jsonl' },
+]
+const COHER_TOKENS: Record<string, string> = {
+  '1B': 'bench/model-read/out/tokens-coher-1b.json',
+  '2B': 'bench/model-read/out/tokens-coher-2b.json',
+}
+/** each arm is a cell of {which mark separates} x {what closes the value}; `null` is the baseline's own mark */
+const COHER_ARMS: Array<{ fmt: string; sep: string; term: string; agree: string }> = [
+  { fmt: 'nobj', sep: 'the content\u2019s own mark', term: 'nothing', agree: '\u2014' },
+  { fmt: 'nobj_ascii', sep: 'ASCII `:`', term: 'nothing', agree: 'ASCII mark, CJK content' },
+  { fmt: 'nobj_sep_fw', sep: 'full-width `\uff1a`', term: 'nothing', agree: 'CJK mark, Latin content' },
+  { fmt: 'nobj_term_ascii', sep: 'the content\u2019s own mark', term: 'ASCII `.`', agree: 'ASCII mark, CJK content' },
+  { fmt: 'nobj_term_fullstop', sep: 'the content\u2019s own mark', term: 'the content\u2019s own stop', agree: '\u2014' },
+  { fmt: 'nobj_term_fw', sep: 'the content\u2019s own mark', term: 'full-width `\u3002`', agree: 'CJK mark, Latin content' },
+  { fmt: 'nobj_x_ascii', sep: 'ASCII `:`', term: 'ASCII `.`', agree: 'whole block ASCII' },
+  { fmt: 'nobj_x_fw', sep: 'full-width `\uff1a`', term: 'full-width `\u3002`', agree: 'whole block CJK marks' },
+]
+// in one language some cells are the same bytes; the gap between them is server noise, not treatment
+const COHER_IDENTICAL: Record<string, Array<[string, string]>> = {
+  en: [
+    ['nobj', 'nobj_ascii'],
+    ['nobj_term_fullstop', 'nobj_term_ascii'],
+    ['nobj_term_ascii', 'nobj_x_ascii'],
+  ],
+  // `nobj_term_fullstop` and `nobj_term_fw` put the same `。` on the same value line, but the first is a
+  // terminator arm (ASCII record wrapper) and the second a coherence arm (full-width record wrapper): in
+  // Chinese they differ by ONE CHARACTER on the line that names the record, so they are the wrapper
+  // contrast, not a jitter pair, and `nobj_wrap_fw` measures that character directly.
+  zh: [['nobj_term_fw', 'nobj_x_fw']],
+}
+
+function coherenceTable(): TableOut | null {
+  if (!COHER_FILES.every((f) => existsSync(f.file))) return null
+  const tokCache = new Map<string, Array<{ lang: string; fmt: string; tokens: number }>>()
+  const meanTok = (model: string, lang: string, fmt: string) => {
+    const f = COHER_TOKENS[model]
+    if (!f || !existsSync(f)) return null
+    if (!tokCache.has(f)) tokCache.set(f, (JSON.parse(readFileSync(f, 'utf8')) as { rows: any[] }).rows)
+    const cs = tokCache.get(f)!.filter((c) => c.lang === lang && c.fmt === fmt)
+    return cs.length ? cs.reduce((a, c) => a + c.tokens, 0) / cs.length : null
+  }
+  const accOf = (file: string) => {
+    const conds = conditions(readRows<Record<string, any>>([file]) as any[], 'protocol', 'cs', 'nobj')
+    const m = new Map<string, number>()
+    for (const c of conds) for (const cell of c.cells) m.set(cell.format, cell.acc)
+    return m
+  }
+  const replica = COHER_REPLICA.filter((f) => existsSync(f.file))
+  const drift: number[] = []
+  if (replica.length === COHER_REPLICA.length)
+    for (const f of COHER_FILES) {
+      const r = COHER_REPLICA.find((x) => x.lang === f.lang && x.model === f.model)!
+      const a = accOf(f.file)
+      const b = accOf(r.file)
+      for (const arm of COHER_ARMS)
+        if (a.has(arm.fmt) && b.has(arm.fmt)) drift.push(Math.abs(a.get(arm.fmt)! - b.get(arm.fmt)!))
+    }
+
+  const jitter: number[] = []
+  const blocks = COHER_FILES.map(({ lang, model, file }) => {
+    const rows = readRows<Record<string, any>>([file]) as any[]
+    const conds = conditions(rows, 'protocol', 'cs', 'nobj')
+    const all = conds.flatMap((c) => c.cells)
+    const cellOf = (fmt: string) => all.find((x) => x.format === fmt)
+    const ref = cellOf('nobj')!
+    const t0 = meanTok(model, lang, 'nobj')
+    const arms = COHER_ARMS.filter((a) => cellOf(a.fmt))
+    for (const [x, y] of COHER_IDENTICAL[lang] ?? [])
+      if (cellOf(x) && cellOf(y)) jitter.push(Math.abs(cellOf(x)!.acc - cellOf(y)!.acc))
+    const main = mdTable(
+      [
+        'mark between label and value',
+        'what closes the value',
+        'do the marks match the content?',
+        'acc%',
+        'noans%',
+        'acc|ans%',
+        '\u0394 vs baseline (pp)',
+        'paired McNemar vs baseline',
+        '\u0394 tokens',
+      ],
+      arms.map((a) => {
+        const c = cellOf(a.fmt)!
+        const v = c.vsRef as { bOnly: number; cOnly: number; z: number | null; note: string } | null
+        const tk = meanTok(model, lang, a.fmt)
+        return [
+          a.sep,
+          a.term,
+          a.agree,
+          f1(c.acc),
+          f1(c.noans),
+          f1(c.accAnswered),
+          a.fmt === 'nobj' ? '\u2014' : `${c.acc - ref.acc >= 0 ? '+' : ''}${(c.acc - ref.acc).toFixed(1)}`,
+          !v ? '(baseline)' : `${v.bOnly}/${v.cOnly} ${v.note ?? `z=${f2(v.z)}`}`,
+          tk === null || t0 === null ? '\u2014' : tk === t0 ? '0.0%' : `${tk >= t0 ? '+' : ''}${(((tk - t0) / t0) * 100).toFixed(1)}%`,
+        ]
+      })
+    )
+    return `_${model}, content in ${lang}: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
+
+${main}`
+  })
+
+  const floor = jitter.length ? Math.max(...jitter) : null
+  const notes = [
+    'the four arms are a crossed 2x2, not four ad-hoc punctuations: which glyph separates label from value (full-width `\uff1a` or ASCII `:`) x what closes the value (nothing, the content\u2019s own stop, the other script\u2019s stop). Each arm is the baseline with its own separator and mark rewritten and nothing else, pinned by `serialization-arms.test.mts`',
+    'the ASCII mark is not universally safe and the CJK mark is not Chinese-only: the cell that has never been run before is a full-width `\uff1a` inside English content, and it is here',
+    floor === null
+      ? '\u2014'
+      : `some cells are BYTE-IDENTICAL in one language by construction (an ASCII colon in English text is what the baseline already writes). They differ by at most ${f1(floor)} pp: that is the serving stack's run-to-run jitter and the resolution floor of this table`,
+  ]
+  if (drift.length === COHER_ARMS.length * COHER_FILES.length)
+    notes.push(
+      `every arm was re-collected in a second pass over the same bytes on the same model: the mean accuracy moved ${f1(drift.reduce((a, b) => a + b, 0) / drift.length)} pp and at most ${f1(Math.max(...drift))} pp. Anything inside that band is not a treatment effect`,
+    )
+  return {
+    name: 'coherence',
+    title: 'Register coherence: the same block written with the other script\u2019s punctuation',
+    body: blocks.join('\n\n'),
+    sources: COHER_FILES.map((f) => ({ label: `${f.model} ${f.lang}`, file: f.file })),
+    notes,
   }
 }
 
@@ -2046,6 +2191,7 @@ export async function buildTables(): Promise<TableOut[]> {
     registerTable(),
     stopTable(),
     tokenFormsTable(),
+    coherenceTable(),
     quotingTable(),
     conformanceTable(),
     controlsTable(),
