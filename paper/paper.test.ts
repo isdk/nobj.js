@@ -20,7 +20,7 @@ import { buildFigures, buildTables, renderTable } from './gen-tables.mts'
 const norm = (s: string): string =>
   s
     .split('\n')
-    .map(l => l.replace(/\s+/g, ' ').trim())
+    .map((l) => l.replace(/\s+/g, ' ').trim())
     .filter(Boolean)
     .join('\n')
 
@@ -38,9 +38,10 @@ describe('paper tables are derived, not typed', { timeout: 180_000 }, () => {
     expect(tables.length).toBeGreaterThanOrEqual(12)
     for (const t of tables) {
       const disk = readFileSync(`paper/tables/${t.name}.md`, 'utf8')
-      expect(norm(disk), `paper/tables/${t.name}.md drifted from its sources — run \`npx tsx paper/gen-tables.mts\``).toBe(
-        norm(renderTable(t)),
-      )
+      expect(
+        norm(disk),
+        `paper/tables/${t.name}.md drifted from its sources — run \`npx tsx paper/gen-tables.mts\``
+      ).toBe(norm(renderTable(t)))
     }
   })
 
@@ -50,10 +51,42 @@ describe('paper tables are derived, not typed', { timeout: 180_000 }, () => {
     for (const t of tables) {
       const b = block(md, t.name)
       expect(b, `paper/paper.md has no \`<!-- BEGIN TABLE ${t.name} -->\` block`).not.toBeNull()
-      expect(norm(b!), `the ${t.name} block in paper/paper.md differs from paper/tables/${t.name}.md`).toBe(norm(renderTable(t)))
+      expect(norm(b!), `the ${t.name} block in paper/paper.md differs from paper/tables/${t.name}.md`).toBe(
+        norm(renderTable(t))
+      )
     }
-    const unknown = [...md.matchAll(/<!-- BEGIN TABLE ([a-z0-9-]+) -->/g)].map(m => m[1]!).filter(n => !tables.some(t => t.name === n))
+    const unknown = [...md.matchAll(/<!-- BEGIN TABLE ([a-z0-9-]+) -->/g)]
+      .map((m) => m[1]!)
+      .filter((n) => !tables.some((t) => t.name === n))
     expect(unknown, 'paper/paper.md cites tables the generator does not produce').toEqual([])
+  })
+
+  it('every generated table block carries one column count', async () => {
+    const tables = await buildTables()
+    // `mdTable` escapes pipes in body cells but not in headers, so a header cell that contains a pipe
+    // (`acc|ans`) silently widens the header row and the block renders as a broken table in HTML/PDF.
+    const cells = (line: string): string[] =>
+      line
+        .trim()
+        .split(/(?<!\\)\|/)
+        .slice(1, -1)
+    for (const t of tables) {
+      const blocks: string[][] = []
+      let block: string[] = []
+      for (const line of renderTable(t).split('\n')) {
+        if (line.trim().startsWith('|') && line.trim().endsWith('|')) {
+          if (!block.length) blocks.push((block = []))
+          block.push(line)
+        } else if (block.length) block = []
+      }
+      blocks.forEach((b, i) => {
+        const widths = new Set(b.map((l) => cells(l).length))
+        expect(
+          widths.size,
+          `${t.name}: table block ${i + 1} has column counts ${[...widths].join(', ')} — a header cell needs escaping`
+        ).toBe(1)
+      })
+    }
   })
 
   it('no percentage or percentage-point figure in the prose is absent from the tables', async () => {
@@ -61,9 +94,14 @@ describe('paper tables are derived, not typed', { timeout: 180_000 }, () => {
     const md = readFileSync('paper/paper.md', 'utf8')
     const tableText = tables.map(renderTable).join('\n')
     const prose = md.replace(blockPattern, ' ')
-    const cited = [...prose.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|pp\b)/g)].map(m => m[1]!)
-    const unsourced = cited.filter(n => !new RegExp(`(?<![\\d.])${n.replace('.', '\\.')}(?![\\d])`).test(tableText))
-    expect(unsourced, `result numbers typed into prose with no table behind them: ${[...new Set(unsourced)].join(', ')}`).toEqual([])
+    const cited = [...prose.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|pp\b)/g)].map((m) => m[1]!)
+    const unsourced = cited.filter(
+      (n) => !new RegExp(`(?<![\\d.])${n.replace('.', '\\.')}(?![\\d])`).test(tableText)
+    )
+    expect(
+      unsourced,
+      `result numbers typed into prose with no table behind them: ${[...new Set(unsourced)].join(', ')}`
+    ).toEqual([])
   })
 
   it('figures are drawn from the same recomputed numbers, and the manuscript points at them', async () => {
@@ -73,7 +111,9 @@ describe('paper tables are derived, not typed', { timeout: 180_000 }, () => {
     for (const f of figs) {
       expect(f.svg.startsWith('<svg '), `${f.name} is not an SVG`).toBe(true)
       expect(f.svg.trim().endsWith('</svg>'), `${f.name} is truncated`).toBe(true)
-      expect(f.svg.includes('<text'), `${f.name} has no labels — a chart without numbers is decoration`).toBe(true)
+      expect(f.svg.includes('<text'), `${f.name} has no labels — a chart without numbers is decoration`).toBe(
+        true
+      )
       const disk = `paper/figures/${f.name}.svg`
       expect(existsSync(disk), `${disk} is missing — run \`npx tsx paper/gen-tables.mts\``).toBe(true)
       expect(readFileSync(disk, 'utf8').trim(), `${disk} drifted from the generator`).toBe(f.svg)
@@ -97,7 +137,9 @@ describe('paper tables are derived, not typed', { timeout: 180_000 }, () => {
       'not adjudicated',
       'i-38',
     ]) {
-      expect(md.toLowerCase(), `paper/paper.md lost the bounding statement "${must}"`).toContain(must.toLowerCase())
+      expect(md.toLowerCase(), `paper/paper.md lost the bounding statement "${must}"`).toContain(
+        must.toLowerCase()
+      )
     }
   })
 })

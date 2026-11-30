@@ -102,10 +102,14 @@ const f1 = (x: number | null | undefined) =>
 const f2 = (x: number | null | undefined) =>
   x === null || x === undefined || !Number.isFinite(x) ? '—' : x.toFixed(2)
 
+const mdCell = (s: unknown) => String(s).replace(/\|/g, '\\|')
+
 function mdTable(head: string[], rows: string[][]): string {
   const align = head.map((_, i) => (i === 0 ? ':---' : '---:'))
-  const lines = [`| ${head.join(' | ')} |`, `|${align.join('|')}|`]
-  for (const r of rows) lines.push(`| ${r.map((c) => String(c).replace(/\|/g, '\\|')).join(' | ')} |`)
+  // headers get the same escaping as cells: a header like `acc|ans` would otherwise open an extra
+  // column and the whole block renders as a broken table (paper.test.ts checks the column counts)
+  const lines = [`| ${head.map(mdCell).join(' | ')} |`, `|${align.join('|')}|`]
+  for (const r of rows) lines.push(`| ${r.map(mdCell).join(' | ')} |`)
   return lines.join('\n')
 }
 
@@ -204,6 +208,18 @@ function keyTable(
     sources: files.map((f) => ({ label: 'run', file: RUN[f] })),
     notes: [
       `spread (max − min) = ${f1(Math.max(...conds.map((c) => c.spread)))} pp; unit of observation = one answered question; depths 1/4/7, 8 payloads, 15 questions each.`,
+      // printed so that a claim about "naming conventions" can be checked without recomputing it: the
+      // placeholder arm is an order of magnitude away from the rest, and lumping it in hides the scale
+      // of the conventions a schema author actually chooses between
+      `the largest contrast among naming conventions, with the placeholder arm excluded, is ${(() => {
+        const named = cells.filter((c) => c.format !== 'nobj_opaque')
+        const ref = byName.get('nobj_snake')!
+        const worst = named.reduce(
+          (a, c) => (Math.abs(c.acc - ref.acc) > Math.abs(a.acc - ref.acc) ? c : a),
+          named[0]!
+        )
+        return `${armLabel(worst.format)} against ${armLabel('nobj_snake')}: ${f1(Math.abs(worst.acc - ref.acc))} pp`
+      })()}; the placeholder arm is reported separately in the rows above.`,
       `pairing: question level, reference arm fixed to \`nobj_snake\` (a design choice, not the observed winner).`,
       ...(against
         ? [
@@ -252,7 +268,7 @@ function wordingTable(): TableOut {
   }
   return {
     name: 'wording',
-    title: 'Question wording moves the score more than key names do',
+    title: 'Question wording moves the score further than any naming convention does',
     body: mdTable(
       [
         'key-name arm',
@@ -295,7 +311,7 @@ function formatScaleTable(): TableOut {
     for (const t of tiers) out.push(f2(t.cond.cells.find((x) => x.format === f)?.slope))
     return out
   })
-  rows.push(['**spread (max − min)**', ...tiers.flatMap((t) => [f1(t.cond.spread), '']), '', '', '', ''])
+  rows.push(['**spread (max − min)**', ...tiers.flatMap((t) => [f1(t.cond.spread), '']), '', '', ''])
   return {
     name: 'formats-by-scale',
     // the title quotes the spread, so the spread is computed here rather than typed into a headline
@@ -1249,6 +1265,7 @@ function indentationTable(): TableOut | null {
         'margin unit',
         'acc%',
         'noans%',
+        'acc|ans',
         'n',
         'Δ vs 2-space (pp)',
         'paired McNemar vs 2-space',
@@ -1691,7 +1708,14 @@ function tokenFormsTable(): TableOut | null {
   const blocks = have.map(({ model, file }) => {
     const doc = JSON.parse(readFileSync(file, 'utf8')) as {
       model: string
-      rows: Array<{ lang: string; arm: string; line: string; tokens: number; pieces: string[]; valueToken: string }>
+      rows: Array<{
+        lang: string
+        arm: string
+        line: string
+        tokens: number
+        pieces: string[]
+        valueToken: string
+      }>
     }
     const body = mdTable(
       ['lang', 'line (`·`=space `⏎`=newline)', 'tokens', 'token sequence', 'token carrying the value edge'],
@@ -1773,7 +1797,9 @@ function stopTable(): TableOut | null {
           fmt === 'nobj' ? '\u2014' : `${c.acc - ref.acc >= 0 ? '+' : ''}${(c.acc - ref.acc).toFixed(1)}`,
           !v ? '(reference)' : `${v.bOnly}/${v.cOnly} ${v.note ?? `z=${f2(v.z)}`}`,
           tk === null ? '\u2014' : f1(tk),
-          tk === null || t0 === null ? '\u2014' : `${tk >= t0 ? '+' : ''}${(((tk - t0) / t0) * 100).toFixed(1)}%`,
+          tk === null || t0 === null
+            ? '\u2014'
+            : `${tk >= t0 ? '+' : ''}${(((tk - t0) / t0) * 100).toFixed(1)}%`,
         ]
       })
     )
@@ -1828,10 +1854,30 @@ function stopTable(): TableOut | null {
  * of the 2x2. Five arms appear in both, so the drift between passes is measured, not assumed.
  */
 const COHER_GRID: Array<{ lang: 'en' | 'zh'; model: string; a: string; b: string; optional?: boolean }> = [
-  { lang: 'en', model: '1B', a: 'bench/model-read/out/coher-en-1b.jsonl', b: 'bench/model-read/out/coher3-en-1b.jsonl' },
-  { lang: 'zh', model: '1B', a: 'bench/model-read/out/coher-zh-1b.jsonl', b: 'bench/model-read/out/coher3-zh-1b.jsonl' },
-  { lang: 'en', model: '2B', a: 'bench/model-read/out/coher-en-2b.jsonl', b: 'bench/model-read/out/coher3-en-2b.jsonl' },
-  { lang: 'zh', model: '2B', a: 'bench/model-read/out/coher-zh-2b.jsonl', b: 'bench/model-read/out/coher3-zh-2b.jsonl' },
+  {
+    lang: 'en',
+    model: '1B',
+    a: 'bench/model-read/out/coher-en-1b.jsonl',
+    b: 'bench/model-read/out/coher3-en-1b.jsonl',
+  },
+  {
+    lang: 'zh',
+    model: '1B',
+    a: 'bench/model-read/out/coher-zh-1b.jsonl',
+    b: 'bench/model-read/out/coher3-zh-1b.jsonl',
+  },
+  {
+    lang: 'en',
+    model: '2B',
+    a: 'bench/model-read/out/coher-en-2b.jsonl',
+    b: 'bench/model-read/out/coher3-en-2b.jsonl',
+  },
+  {
+    lang: 'zh',
+    model: '2B',
+    a: 'bench/model-read/out/coher-zh-2b.jsonl',
+    b: 'bench/model-read/out/coher3-zh-2b.jsonl',
+  },
   // 4B joins when both of its passes are in: it is the tier where the axis is expected to have closed
   {
     lang: 'en',
@@ -1858,13 +1904,43 @@ const COHER_ARMS: Array<{ fmt: string; sep: string; term: string; agree: string 
   { fmt: 'nobj', sep: "the content's own mark", term: 'nothing', agree: '\u2014' },
   { fmt: 'nobj_ascii', sep: 'ASCII `:`', term: 'nothing', agree: 'ASCII mark, CJK content' },
   { fmt: 'nobj_sep_fw', sep: 'full-width `\uff1a`', term: 'nothing', agree: 'CJK mark, Latin content' },
-  { fmt: 'nobj_wrap_fw', sep: 'one character: the wrapper line', term: 'nothing', agree: 'only the line naming the record' },
-  { fmt: 'nobj_term_ascii', sep: "the content's own mark", term: 'ASCII `.`', agree: 'ASCII mark, CJK content' },
-  { fmt: 'nobj_term_fullstop', sep: "the content's own mark", term: "the content's own stop", agree: '\u2014' },
-  { fmt: 'nobj_term_fw', sep: "the content's own mark", term: 'full-width `\u3002`', agree: 'CJK mark, Latin content' },
+  {
+    fmt: 'nobj_wrap_fw',
+    sep: 'one character: the wrapper line',
+    term: 'nothing',
+    agree: 'only the line naming the record',
+  },
+  {
+    fmt: 'nobj_term_ascii',
+    sep: "the content's own mark",
+    term: 'ASCII `.`',
+    agree: 'ASCII mark, CJK content',
+  },
+  {
+    fmt: 'nobj_term_fullstop',
+    sep: "the content's own mark",
+    term: "the content's own stop",
+    agree: '\u2014',
+  },
+  {
+    fmt: 'nobj_term_fw',
+    sep: "the content's own mark",
+    term: 'full-width `\u3002`',
+    agree: 'CJK mark, Latin content',
+  },
   { fmt: 'nobj_x_ascii', sep: 'ASCII `:`', term: 'ASCII `.`', agree: 'whole block ASCII' },
-  { fmt: 'nobj_x_fw', sep: 'full-width `\uff1a`', term: 'full-width `\u3002`', agree: 'whole block CJK marks' },
-  { fmt: 'nobj_x_cross', sep: 'the other script\u2019s mark', term: 'the other script\u2019s stop', agree: 'crossed both ways' },
+  {
+    fmt: 'nobj_x_fw',
+    sep: 'full-width `\uff1a`',
+    term: 'full-width `\u3002`',
+    agree: 'whole block CJK marks',
+  },
+  {
+    fmt: 'nobj_x_cross',
+    sep: 'the other script\u2019s mark',
+    term: 'the other script\u2019s stop',
+    agree: 'crossed both ways',
+  },
 ]
 // in one language some cells are the same bytes; the gap between them is server noise, not treatment
 const COHER_IDENTICAL: Record<string, Array<[string, string]>> = {
@@ -1890,7 +1966,12 @@ const COHER_IDENTICAL: Record<string, Array<[string, string]>> = {
 function punctuationTable(): TableOut | null {
   const pass = (file: string) => {
     if (!existsSync(file)) return null
-    const cells = conditions(readRows<Record<string, any>>([file]) as any[], 'protocol', 'cs', 'nobj').flatMap((c) => c.cells)
+    const cells = conditions(
+      readRows<Record<string, any>>([file]) as any[],
+      'protocol',
+      'cs',
+      'nobj'
+    ).flatMap((c) => c.cells)
     return new Map(cells.map((c) => [c.format, c]))
   }
   const TIERS: Array<{ model: string; lang: 'en' | 'zh' }> = [
@@ -1936,11 +2017,7 @@ function punctuationTable(): TableOut | null {
       identicalEn: 'same bytes',
     },
   ]
-  const cell = (
-    r: (typeof ROWS)[number],
-    model: string,
-    lang: 'en' | 'zh'
-  ): string => {
+  const cell = (r: (typeof ROWS)[number], model: string, lang: 'en' | 'zh'): string => {
     const cs = cellsOf(r.grid, model, lang)
     if (!cs) return '\u2014'
     if (lang === 'en' && r.identicalEn) return r.identicalEn
@@ -1972,12 +2049,17 @@ function punctuationTable(): TableOut | null {
   }
   const full = [
     row('stop', '_range across the 10 value-edge arms (pp)_', [...STOP_ARMS.map((a) => a.fmt), 'nobj']),
-    row('coher', '_range across the 10 register-coherence arms (pp)_', COHER_ARMS.map((a) => a.fmt)),
+    row(
+      'coher',
+      '_range across the 10 register-coherence arms (pp)_',
+      COHER_ARMS.map((a) => a.fmt)
+    ),
   ]
   if (full.some((r) => r.slice(1).every((v) => v === '\u2014'))) return null
   return {
     name: 'punctuation',
-    title: 'Punctuation of the reading prompt: one row per contrast, each paired against that model\u2019s own baseline',
+    title:
+      'Punctuation of the reading prompt: one row per contrast, each paired against that model\u2019s own baseline',
     body: `${body}\n\n${mdTable(['range across the arms of the pass', ...TIERS.map((t) => `${t.model} ${t.lang}`)], full)}\n\n_Negative means the change costs accuracy. Every cell is a paired McNemar against that model\u2019s own baseline in the same pass; \u2014 means the pass has no such arm or the two arms are the same bytes._`,
     sources: [
       ...STOP_FILES.map((f) => ({ label: `stop ${f.model} ${f.lang}`, file: f.file })),
@@ -2004,7 +2086,8 @@ function coherenceTable(): TableOut | null {
     if (!tokCache.has(f)) {
       const rows: Array<{ lang: string; fmt: string; tokens: number }> = []
       for (const src of [f, f.replace('tokens-coher-', 'tokens-coher3-')])
-        if (existsSync(src)) rows.push(...((JSON.parse(readFileSync(src, 'utf8')) as { rows: any[] }).rows ?? []))
+        if (existsSync(src))
+          rows.push(...((JSON.parse(readFileSync(src, 'utf8')) as { rows: any[] }).rows ?? []))
       tokCache.set(f, rows)
     }
     const cs = tokCache.get(f)!.filter((c) => c.lang === lang && c.fmt === fmt)
@@ -2072,7 +2155,11 @@ function coherenceTable(): TableOut | null {
           f1(c.accAnswered),
           arm.fmt === 'nobj' ? '\u2014' : `${c.acc - ref.acc >= 0 ? '+' : ''}${(c.acc - ref.acc).toFixed(1)}`,
           !v ? '(baseline)' : `${v.bOnly}/${v.cOnly} ${v.note ?? `z=${f2(v.z)}`}`,
-          tk === null || t0 === null ? '\u2014' : tk === t0 ? '0.0%' : `${tk >= t0 ? '+' : ''}${(((tk - t0) / t0) * 100).toFixed(1)}%`,
+          tk === null || t0 === null
+            ? '\u2014'
+            : tk === t0
+              ? '0.0%'
+              : `${tk >= t0 ? '+' : ''}${(((tk - t0) / t0) * 100).toFixed(1)}%`,
           pass,
         ]
       })
@@ -2092,13 +2179,13 @@ function coherenceTable(): TableOut | null {
   ]
   if (drift.length)
     notes.push(
-      `five arms (the baseline, the ASCII separator, the two coherent blocks and the content\u2019s own stop) were collected TWICE, in separate passes over the same questions and the same model: the same bytes moved by at most ${f1(Math.max(...drift))} pp between passes. That is the resolution floor for a punctuation claim in this table, and it is why the English deltas around 0.5 pp are reported as n.s.`,
+      `five arms (the baseline, the ASCII separator, the two coherent blocks and the content\u2019s own stop) were collected TWICE, in separate passes over the same questions and the same model: the same bytes moved by at most ${f1(Math.max(...drift))} pp between passes. That is the resolution floor for a punctuation claim in this table, and it is why the English deltas around 0.5 pp are reported as n.s.`
     )
   notes.push(
-    `the range across the arms of one block (best cell minus worst cell): ${ranges.map((r) => `${r.lang} ${r.model} ${r.pp.toFixed(1)} pp`).join(', ')}. The grid is an instrument for reading which conventions a tier still depends on, and the instrument dims with scale: the largest range is ${Math.max(...ranges.filter((r) => r.model === '1B').map((r) => r.pp)).toFixed(1)} pp at 1B, ${Math.max(...ranges.filter((r) => r.model === '2B').map((r) => r.pp)).toFixed(1)} pp at 2B, ${Math.max(...ranges.filter((r) => r.model === '4B').map((r) => r.pp)).toFixed(1)} pp at 4B (the 4B English block is a ceiling, and a ceiling has no range)`,
+    `the range across the arms of one block (best cell minus worst cell): ${ranges.map((r) => `${r.lang} ${r.model} ${r.pp.toFixed(1)} pp`).join(', ')}. The grid is an instrument for reading which conventions a tier still depends on, and the instrument dims with scale: the largest range is ${Math.max(...ranges.filter((r) => r.model === '1B').map((r) => r.pp)).toFixed(1)} pp at 1B, ${Math.max(...ranges.filter((r) => r.model === '2B').map((r) => r.pp)).toFixed(1)} pp at 2B, ${Math.max(...ranges.filter((r) => r.model === '4B').map((r) => r.pp)).toFixed(1)} pp at 4B (the 4B English block is a ceiling, and a ceiling has no range)`
   )
   notes.push(
-    'the cost of a mark is a property of the vocabulary, not of the mark: on the 1B tokenizer a trailing stop fuses with the newline and the whole prompt costs +0.2% tokens, while on the 2B tokenizer the same arm costs +9.2% (519.8 \u2192 567.8 tokens). Table `token-forms` shows the fused token. A 2B accuracy delta next to a +9.2% token column is therefore not a punctuation effect on an otherwise identical prompt',
+    'the cost of a mark is a property of the vocabulary, not of the mark: on the 1B tokenizer a trailing stop fuses with the newline and the whole prompt costs +0.2% tokens, while on the 2B tokenizer the same arm costs +9.2% (519.8 \u2192 567.8 tokens). Table `token-forms` shows the fused token. A 2B accuracy delta next to a +9.2% token column is therefore not a punctuation effect on an otherwise identical prompt'
   )
   return {
     name: 'coherence',
