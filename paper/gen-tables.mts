@@ -1498,7 +1498,11 @@ function indentFidelityTable(): TableOut | null {
     name: 'indent-fidelity',
     title:
       'A margin the siblings disagree about: the model reads it, the model copies it, and the reader loses the field',
-    body: blocks.join('\n\n'),
+    // prettier wants a blank line between a heading and the table that follows it; the splice has to
+    // agree with it or `npm run format` fails on a manuscript the generator just wrote
+    body: blocks
+      .join('\n\n')
+      .replace(/\n(### [^\n]*)\n/g, '\n$1\n\n'),
     sources: [
       ...RAG_FILES.map((f) => ({ label: `read ${f.model} ${f.lang}`, file: RUN[f.file] })),
       { label: 'copy probe 1B', file: RUN.copy1B },
