@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-# A format is a bundle, not one decision: label naming and wording survive model scale, structure markers do not, and reader tolerance pays only on the write side
+# Field labels carry the meaning, structure marks do not: a label-per-line contract measured both ways — what a small model reads, and what a tolerant parser recovers
 
 **Riceball LEE** — Independent Researcher
 
@@ -18,25 +18,26 @@ art that no applicant — including this author — can later claim as an invent
 ## Abstract
 
 Structured text between a model and a program is usually treated as one choice — "ask for JSON" —
-judged on one axis. Four separable axes are measured instead: serialization structure; key naming
-(layout fixed, only field-label spelling changes); question wording; the answer protocol. Judge-free
-scoring, four locally quantized checkpoints from two model families (0.8B to 4B), two languages, a
-no-message control for parametric recall. The format axis closes as measured accuracy rises: the spread
+judged on one axis. Four separable axes are measured instead, on a named notation (**NObj**: `label:
+value` lines, nesting by margin): serialization structure; key naming (layout fixed, only label
+spelling changes); question wording; the answer protocol. Judge-free scoring, four quantized checkpoints
+in two families (0.8B–4B), two languages, and a no-message control. The format axis closes as measured
+accuracy rises: the spread
 across serializations is **23.3 pp at 1B**, smaller at 2B, and **0.0 pp at 4B**. The axes that survive
 are naming and wording: the same layout labelled `attr_01` instead of in words answers **5.3%** against
 **85.6%**, a gap wider than the whole serialization spread at any tier, and most of it survives
 scaling; repeating an answer-format instruction under every question costs **37.8 pp**, more than twice
 the largest naming-convention contrast (**16.4 pp**). Read side: a forgiving extractor recovers almost
-nothing; when the model answered wrongly, the value was absent. Write side: recorded replies are
+nothing; a wrong answer usually had no value in the reply. Write side: recorded replies are
 re-read by a ladder of readers whose rungs are option values in a conformance package — strict JSON
-recovers nothing, the released reader (`NObj`) most fields, a general JSON repair tool nothing. A
+recovers nothing, the released NObj reader most fields, a general JSON repair tool nothing. A
 grammar-constrained baseline reproduces a published result — it removes every structural failure priced
 here — and leaves the naming effect (accuracy by slot **23.5** at 1B), gone at 2B. Both headline
 effects replicate: key naming on a second backend (85.6 pp against 86.1 pp), the ladder's first rung on
 a second model (seven of eight output groups improve, none worsen). Everything else measured —
 structural markers, layout family, indentation, punctuation — moves the score by at most **12.5 pp**,
-at the smallest tier only, and its largest row works through whether the model answers at all. Every
-number is regenerated from recorded bytes by one command; a second implementation grades the rungs.
+at the smallest tier only, and its largest row works through whether the model answers at all. One
+command regenerates every number from recorded bytes; a second implementation grades the rungs.
 
 ## 1 Introduction
 
@@ -103,7 +104,7 @@ be used.
 
 ## 2 The contract, and what "one rung looser" means
 
-### 2.1 The notation, named
+### 2.1 The notation, named: three surfaces and one option surface
 
 The instrument has a name: **NObj**, an object notation in which the fields of a value are written as
 `label: value` lines, in the language the content is written in. The reference implementation is the
@@ -130,7 +131,16 @@ Neighbours:
 
 The name describes the labels, not the syntax. NObj is not natural-language prose: structure is carried
 by line position and margin, while the words carry the meaning (`Official language`, `官方语言`) — which
-is why key naming (§5.2) is the treatment that survives scale and label punctuation (§5.8) is not. What
+is why key naming (§5.2) is the treatment that survives scale and label punctuation (§5.8) is not. The
+package has three surfaces and one option surface, and the paper's results split along them: a writer
+(`stringifyNObj`: margin, bullets, separator, quoting, whether a schema `name` or the canonical key is
+written), a reader (`NObjParseNext`), and the shared adjustment between them (`adjustNObjValue`), all
+taking the same options; the profiles named below are values of one of those options. So every read-side
+result (§5.1-§5.3, §5.8-§5.12) is a statement about what you **render** for a model to read, and the
+ladder (§5.5) is a statement about what you **accept** back — and the two surfaces are not independent,
+because what a writer leaves unquoted is what a reader then has to rescue. The distance between the
+package writer and the benchmark's arm renderer (§3.1) is exactly that one decision, and
+`test/arms-vs-renderer.test.ts` pins it as an assertion rather than a description. What
 `core-0.1` admits, stated here rather than only in code: a document is a sequence of lines; a line
 `label: value` binds a field, the separator being ASCII `:` or the full-width `：`, and the label is a
 type-less name whose meaning comes from the contract, which is what decides whether `30` is an integer,
@@ -138,8 +148,11 @@ whether `no` is a boolean (in `core-0.1` it is not a boolean word, and the reade
 text — the hostile-construct arm of §5.1) and whether an empty value means absent; nesting is carried by
 indentation, arrays by `- ` bullets; a key with nothing after it yields an absent key rather than a null;
 undeclared keys are kept; inline commas are not split, so one value stays one value; a code fence is
-taken literally and JSON-looking text is not repaired. `full` is `core-0.1` plus the tolerances the
-switches of §2.2 name — fence extraction, pseudo-JSON repair, label normalisation, value boundaries.
+taken literally and JSON-looking text is not repaired. On the writing side the same split applies, in the
+direction that protects re-reading: a `core-0.1` render writes the canonical key, not the schema `name`
+(display names are a `full` feature), and a string that would re-read as a number is quoted. `full` is
+`core-0.1` plus the tolerances the switches of §2.2 name — fence extraction, pseudo-JSON repair, label
+normalisation, value boundaries.
 Both profiles are graded case by case in Table `criteria`, by a second implementation written from the
 profile text rather than from our source, and where the two disagree the disagreement is recorded rather
 than papered over (`I-11`, `I-32`, and the indentation-unit question `I-38`).
@@ -188,7 +201,13 @@ not adopt would have been worth", and that distinction is the point of RQ3.
 ### 3.1 Treatments
 
 The same facts are rendered by code in one place (`bench/model-read/serialization-arms.mts`); no arm
-is hand-written, so no arm can be accidentally easier or harder to read.
+is hand-written, so no arm can be accidentally easier or harder to read. That renderer is a second
+implementation of the shape of §2.1, not the package writer: it is byte-pinned by
+`serialization-arms.test.mts` (cut an arm's own mark out and it is the baseline byte for byte), and its
+distance from `stringifyNObj` is asserted in `test/arms-vs-renderer.test.ts` — same labels, margin and
+separator, and the package additionally quotes a value that would re-read as a number (`0644` against
+`"0644"`), which is the hazard the hostile-construct arm creates on purpose. Where the manuscript says
+"the rendering", it means this one.
 
 - **Structure arms**: `json`, `xml`, `yaml`, `yaml_hazard`, label-per-line (`nobj`), `prose`.
   `yaml_hazard` replaces nothing but the _YAML constructs_: anchors/aliases, `<<` merge keys, block
@@ -1188,7 +1207,9 @@ Stated as things an author of a schema-to-text mapping can check cheaply:
 1. A field label must carry meaning that appears in the model's language. Placeholders and counters
    are the single worst choice measured, and the penalty is the one that survives scaling. This is not
    only prompt hygiene: a grammar that emits the placeholders in place of the model still pays it (Table
-   `constrained`), because schema keys are instructions either way.
+   `constrained`), because schema keys are instructions either way. On the writing side that means the
+   label you emit is a decision, not a passthrough: the package writer takes it from the schema
+   property's `name` under `full` and from the canonical key under `core-0.1` (§2.1).
 2. Do not abbreviate to save tokens; the saving is small and the cost is not zero at any tier.
 3. Prefer a descriptive compound over a rare synonym: formation rarity is free, vocabulary rarity is
    not, and the two are separable only if you count tokens (Table `representation-cost`).
@@ -1199,8 +1220,9 @@ Stated as things an author of a schema-to-text mapping can check cheaply:
    or you will attribute a protocol failure to a format.
 7. Treat punctuation as a detail and name things first. The mark between a label and its value carries a
    **slot**, not the relation: `Capital: Berlin` and `Capital Berlin` are one proposition, so the readable
-   rendering is the one whose name says what the value is (§5.2 - and NObj takes the label from a schema
-   property's `name` for exactly that reason). Of the bytes a serializer does control, the only contrast
+   rendering is the one whose name says what the value is (§5.2 - and the NObj writer takes that label
+   from a schema property's `name` under `full` and from the canonical key under `core-0.1`, which is a
+   re-readability trade rather than a default, §2.1). Of the bytes a serializer does control, the only contrast
    that repeated in the same direction at every tier is ASCII `:` inside CJK content: 3.6 pp at 1B,
    inside noise at 2B, closed at 4B, with the full-width rendering also 1.1% cheaper. Keep the gap after
    the separator (deleting the space after `：` costs a Chinese 1B 8.3 pp _while saving 7.8% of its

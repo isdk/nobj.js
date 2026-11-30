@@ -104,3 +104,10 @@
   所以 P2 改成"随**实测能力**关闭"，§6 把"参数曲线"明确列为数据不许可的主张；
   `formats-by-scale` 的 spread/mean 行只对表里那六个臂算，读者可从行内复算。
   正文摘要改过之后必须重跑 `npx tsx paper/build-arxiv.mts`（≤1999 字符是构建期强制的）。
+  同日再补：**标题换掉正文术语**（旧的 `a bundle` / `reader tolerance` 只有读过 §5 才懂），现在标题只说
+  测了什么、哪两个方向；记号名按判断仍不进标题，但**进摘要第二句**（`NObj`），`§2.1` 标题也改成
+  “三个面、一个选项域”。**NObj 不只是 reader**：`stringifyNObj`（写）/ `NObjParseNext`（读）/ `adjustNObjValue`，
+  共用 `NObjOptions`；§2.1 现在写明读侧结果落在 writer 面、阶梯落在 reader 面。
+  新增 `test/arms-vs-renderer.test.ts`（先测试后文档）：读侧那些臂是 `serialization-arms.mts` 渲染的，
+  与包 writer 只差一处——包把会重读成数字的字符串加引号（`0644` 对 `"0644"`），而那正是 hazard 臂故意制造的；
+  `core-0.1` 渲染写 canonical key（display name 是 `full` 特性）。摘要现在 1982/1999。

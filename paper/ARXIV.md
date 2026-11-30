@@ -6,11 +6,14 @@ files, not from being accepted at a venue.
 
 ## Metadata to paste
 
-- **Title**: as in `paper/paper.md` — "A format is a bundle, not one decision: label naming and wording
-  survive model scale, structure markers do not, and reader tolerance pays only on the write side". The
-  notation name is deliberately not in the title: the paper does not rank notations (§2.1), and a name in
-  the title invites reading it as another "new format beats JSON" entry, which its own tables refuse.
-  The name is in the abstract and in the Comments field below, which is where a prior-art search lands.
+- **Title**: as in `paper/paper.md` — "Field labels carry the meaning, structure marks do not: a
+  label-per-line contract measured both ways — what a small model reads, and what a tolerant parser
+  recovers". The notation name is deliberately not in the title: the paper does not rank notations
+  (§2.1), and a name in the title invites reading it as another "new format beats JSON" entry, which its
+  own tables refuse. The title used to carry internal vocabulary ("a bundle", "reader tolerance") that
+  only made sense after reading §5; it now says which two things were measured and in which direction.
+  The name is in the abstract's second sentence, in the §2.1 heading, and in the Comments field below,
+  which is where a prior-art search lands.
 - **Authors**: `Riceball LEE`, affiliation line `Independent Researcher` (arXiv accepts an affiliation
   of "Independent Researcher"; the country field is required — use the country of the submitting
   account). ORCID: link it if the submitting account has one; do not invent one.
