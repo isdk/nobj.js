@@ -937,7 +937,7 @@ the block.
 
 **In Chinese, the character that moves the most is not in a field line at all.** An ASCII colon in the
 field lines costs 3.6 pp (15/2, _p_<0.01) for +1.1% tokens. Changing one character on the line that
-*names the record* - `档案_1:` to `档案_1：`, with every byte inside the record untouched - costs
+_names the record_ - `档案_1:` to `档案_1：`, with every byte inside the record untouched - costs
 **6.9 pp** (26/1, _p_<0.01) at **zero** token cost; at depth 1 that line is the only line that differs
 anywhere in the block. A line that is scaffolding for the parser is not scaffolding for the model.
 
@@ -950,7 +950,7 @@ combinations cancel.
 
 **Scale reverses the direction, so there is no mark to adopt.** At 2B the full-width separator is the best
 English arm at +3.1 pp (1/12, _p_<0.01) where the 1B lost 0.3, and in Chinese it is +1.1 pp (0/4,
-_p_<0.05) where the 1B lost 6.9. What *does* replicate is the sensitivity: 4.4 and 6.9 pp at 1B from
+_p_<0.05) where the 1B lost 6.9. What _does_ replicate is the sensitivity: 4.4 and 6.9 pp at 1B from
 punctuation that the table shows costs nothing to send. The same mark's cost is not portable either - on
 the 1B vocabulary a trailing stop fuses with the newline and the prompt grows 0.2%, on the 2B vocabulary
 it is a separate token and the prompt grows 9.2% (519.8 to 567.8 tokens, Table `token-forms`).
@@ -960,7 +960,7 @@ full-width wrapper and 62.5 under a value-closing stop, while accuracy among ans
 72.5 to 68.9 and 75.6. What a single character changes in a 1B is whether it answers.
 
 Two honest limits on this table. The 1B Chinese block runs at 17.2-28.3 accuracy, so it prices which
-renderings a 1B can *use at all*, not how well it reads them; and the arms' signs are not comparable
+renderings a 1B can _use at all_, not how well it reads them; and the arms' signs are not comparable
 across tiers, which is why the table reports McNemar against each model's own baseline rather than a
 pooled "effect of full-width marks".
 
@@ -1316,6 +1316,7 @@ second implementation must do, so the ruling has to precede the code.
 ## A margin the siblings disagree about: the model reads it, the model copies it, and the reader loses the field
 
 ### reads it: 1B, lang=en, questions answered correctly (%)
+
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 88.9 | 0.0 | 180 | - | (reference) | 475.5 | +0.0% |
@@ -1325,6 +1326,7 @@ second implementation must do, so the ruling has to precede the code.
 | siblings alternate two spaces and a tab | 88.9 | 0.0 | 180 | +0.0 | n.s. | 502.5 | +5.7% |
 
 ### reads it: 1B, lang=zh, questions answered correctly (%)
+
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 16.1 | 75.0 | 180 | - | (reference) | 556.3 | +0.0% |
@@ -1334,6 +1336,7 @@ second implementation must do, so the ruling has to precede the code.
 | siblings alternate two spaces and a tab | 17.2 | 75.0 | 180 | +1.1 | n.s. | 559.3 | +0.5% |
 
 ### reads it: 2B, lang=en, questions answered correctly (%)
+
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 95.0 | 0.0 | 180 | - | (reference) | 520.0 | +0.0% |
@@ -1343,6 +1346,7 @@ second implementation must do, so the ruling has to precede the code.
 | siblings alternate two spaces and a tab | 94.4 | 0.0 | 180 | -0.6 | n.s. | 547.0 | +5.2% |
 
 ### reads it: 2B, lang=zh, questions answered correctly (%)
+
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 92.2 | 0.0 | 180 | - | (reference) | 607.3 | +0.0% |
@@ -1352,6 +1356,7 @@ second implementation must do, so the ruling has to precede the code.
 | siblings alternate two spaces and a tab | 90.0 | 0.0 | 180 | -2.2 | n.s. | 607.3 | +0.0% |
 
 ### copies it: 1B re-emits a 9-line block (4 documents per layout, greedy)
+
 | input layout | byte-exact copies (of 4) | ceiling: leaves the reader keeps from the block as shown % | leaves the reader keeps from the model reply % | reply minus ceiling (pp) | replies with a tab margin | replies that flatten the margin | replies that invent ragged margins |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | no margin anywhere (control) | 3 | 50.0 | 45.8 | -4.2 | 0 | 0 | 0 |
@@ -1363,6 +1368,7 @@ second implementation must do, so the ruling has to precede the code.
 | siblings alternate two spaces and a tab | 1 | 33.3 | 58.3 | +25.0 | 2 | 2 | 0 |
 
 ### copies it: 2B re-emits a 9-line block (4 documents per layout, greedy)
+
 | input layout | byte-exact copies (of 4) | ceiling: leaves the reader keeps from the block as shown % | leaves the reader keeps from the model reply % | reply minus ceiling (pp) | replies with a tab margin | replies that flatten the margin | replies that invent ragged margins |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | no margin anywhere (control) | 4 | 50.0 | 50.0 | +0.0 | 0 | 0 | 0 |
@@ -1374,6 +1380,7 @@ second implementation must do, so the ruling has to precede the code.
 | siblings alternate two spaces and a tab | 4 | 33.3 | 33.3 | +0.0 | 4 | 0 | 0 |
 
 ### and what the reader returns: the same document in both implementations (conformance probes, not judged)
+
 | case | the document | profile | nobj-ref returns | nobj-py returns |
 |:---|---:|---:|---:|---:|
 | ind-mix-005 | siblings where one is indented with a tab and the other with two spaces (probe, not judged) | core-0.1 | {"Outer":{"A":1}} | {"Outer":{"A":1},"B":"2"} |
@@ -1398,6 +1405,12 @@ Note: the probe document is pinned by `bench/model-write/indent-copy.test.mts`: 
 <!-- END TABLE indent-fidelity -->
 
 ## 6 Threats to validity — what these numbers do not support
+
+**A punctuation direction is a property of a model, not of a language.** The crossed design of Table
+`coherence` measures the same byte change at two adjacent tiers and gets opposite signs (+3.1 pp and
+−0.3 pp for one separator in English, +1.1 pp and −6.9 pp in Chinese). Read every punctuation cell as a
+paired comparison inside one model, which is how the tables state them; do not read a "full-width penalty"
+or an "ASCII benefit" across tiers.
 
 - **Tiers.** Three locally quantized checkpoints, all small. The capability-gating result is measured,
   not extrapolated: the largest checkpoint in the study is 4B, and what bounds the memorisation
@@ -1463,6 +1476,12 @@ Stated as things an author of a schema-to-text mapping can check cheaply:
    themselves: keep the gap after the separator (deleting the space after `：` costs a Chinese 1B 8.3 pp
    _while saving 7.8% of its tokens_), and know what a terminator at the end of a value line buys —
    nothing in English, up to 12.5 pp in Chinese, and all of that in the answer channel (Table `stop`).
+   Do not extend that into a mark-selection rule, though: a full-width mark inside English content costs a
+   1B nothing on its own (0.3 pp n.s.) and 4.4 pp as a whole block, one character on the line that names a
+   record costs 6.9 pp at zero token cost, and both of those cells reverse sign at 2B (+3.1 and +1.1). Two
+   rules survive that: keep one register for the whole block rather than mixing marks, and treat the
+   punctuation of your _structural_ lines (a record wrapper, a container header) as part of the treatment -
+   they are read, not just parsed. Re-measure on the tier you ship (Table `coherence`).
 8. Do not wrap a long value in quotes when the value can itself contain quotes: give it a block, or a
    delimiter that cannot occur inside it (Table `quoting`). And count degenerate output separately from
    parse failures — a looping reply loses every field at once, and a parse-rate table records it as one
