@@ -298,7 +298,10 @@ function formatScaleTable(): TableOut {
   rows.push(['**spread (max − min)**', ...tiers.flatMap((t) => [f1(t.cond.spread), '']), '', '', '', ''])
   return {
     name: 'formats-by-scale',
-    title: 'The format axis is capability-gated: 50 pp at 1B, 0 pp at 4B',
+    // the title quotes the spread, so the spread is computed here rather than typed into a headline
+    title: `The format axis is capability-gated: ${f1(tiers[0]!.cond.spread)} pp at 1B, ${f1(
+      tiers[tiers.length - 1]!.cond.spread
+    )} pp at 4B`,
     body: mdTable(
       [
         'format arm',
@@ -321,6 +324,7 @@ function formatScaleTable(): TableOut {
     ],
     notes: [
       '`noans%` = share of questions with no usable answer (answer line missing, or the model restated the question). `acc%` counts those as wrong; accuracy among answered questions is in the split table `answer-protocol`.',
+      'the 1B column is re-graded from the recorded replies by the scorer stamped at the foot of this table. The vectors the collector stored predate two scorer fixes - a gold value of `12` against the reply "the population is 12 million", and a spelled-out gold (`eleven`) against `11` - which had inflated this spread; re-grading is what `analyze.mts --rescore=1` does and no model was re-run.',
       'depth slope in pp per nesting level, depths 1/4/7, same facts per depth. Pairing is by question; greedy (protocol block) only.',
     ],
   }
@@ -1262,6 +1266,7 @@ function indentationTable(): TableOut | null {
           label,
           f1(c.acc),
           f1(c.noans),
+          f1(c.accAnswered),
           String(c.n),
           fmt === 'nobj' ? '—' : `${c.acc - ref.acc >= 0 ? '+' : ''}${(c.acc - ref.acc).toFixed(1)}`,
           vs,
@@ -1648,6 +1653,19 @@ const STOP_ARMS: Array<[string, string]> = [
   ['nobj_sep_wide', 'two spaces after separator'],
   ['nobj_ascii_tight', 'ASCII separator, no space (Chinese)'],
 ]
+/**
+ * In English two of these arms are BYTE-IDENTICAL to another arm by construction (the width contrast
+ * is Chinese-only). They are therefore also a determinism probe: whatever those two rows differ by is
+ * the serving stack, not the treatment. The labels say so, and the note prices the gap.
+ */
+const STOP_LABELS_EN: Record<string, string> = {
+  nobj_term_ascii: 'value `.` (bytes identical to the `.` row above)',
+  nobj_ascii_tight: 'no space after `:` (bytes identical to the row above)',
+}
+const STOP_IDENTICAL_PAIRS: Array<[string, string]> = [
+  ['nobj_term_fullstop', 'nobj_term_ascii'],
+  ['nobj_sep_tight', 'nobj_ascii_tight'],
+]
 const STOP_TOKENS: Record<string, string> = {
   '1B': 'bench/model-read/out/tokens-stop-1b.json',
   '2B': 'bench/model-read/out/tokens-stop-2b.json',
@@ -1707,7 +1725,10 @@ function stopTable(): TableOut | null {
     const cs = tokFor(model)?.filter((c) => c.lang === lang && c.fmt === fmt) ?? []
     return cs.length ? cs.reduce((a, c) => a + c.tokens, 0) / cs.length : null
   }
+  const labelOf = (fmt: string, lang: string) =>
+    lang === 'en' && STOP_LABELS_EN[fmt] ? STOP_LABELS_EN[fmt]! : STOP_ARMS.find(([f]) => f === fmt)![1]!
 
+  const jitter: number[] = []
   const blocks = STOP_FILES.map(({ lang, model, file }) => {
     const rows = readRows<Record<string, any>>([file]) as any[]
     const conds = conditions(rows, 'protocol', 'cs', 'nobj')
@@ -1716,36 +1737,42 @@ function stopTable(): TableOut | null {
     const ref = cellOf('nobj')!
     const t0 = meanTok(model, lang, 'nobj')
     const arms = STOP_ARMS.filter(([fmt]) => cellOf(fmt))
+    // two pairs of arms are byte-identical in English by construction: their gap is server noise, not treatment
+    if (lang === 'en')
+      for (const [a, b] of STOP_IDENTICAL_PAIRS)
+        if (cellOf(a) && cellOf(b)) jitter.push(Math.abs(cellOf(a)!.acc - cellOf(b)!.acc))
     const main = mdTable(
       [
         'what moves in the prompt',
         'acc%',
         'noans%',
+        'acc|ans% (answered only)',
         'n',
-        'Δ vs bare (pp)',
+        '\u0394 vs bare (pp)',
         'paired McNemar vs bare',
         'mean tokens',
-        'Δ tokens',
+        '\u0394 tokens',
       ],
-      arms.map(([fmt, label]) => {
+      arms.map(([fmt]) => {
         const c = cellOf(fmt)!
         const v = c.vsRef as { bOnly: number; cOnly: number; z: number | null; note: string } | null
         const tk = meanTok(model, lang, fmt)
         return [
-          label,
+          labelOf(fmt, lang),
           f1(c.acc),
           f1(c.noans),
+          f1(c.accAnswered),
           String(c.n),
-          fmt === 'nobj' ? '—' : `${c.acc - ref.acc >= 0 ? '+' : ''}${(c.acc - ref.acc).toFixed(1)}`,
+          fmt === 'nobj' ? '\u2014' : `${c.acc - ref.acc >= 0 ? '+' : ''}${(c.acc - ref.acc).toFixed(1)}`,
           !v ? '(reference)' : `${v.bOnly}/${v.cOnly} ${v.note ?? `z=${f2(v.z)}`}`,
-          tk === null ? '—' : f1(tk),
-          tk === null || t0 === null ? '—' : `${tk >= t0 ? '+' : ''}${(((tk - t0) / t0) * 100).toFixed(1)}%`,
+          tk === null ? '\u2014' : f1(tk),
+          tk === null || t0 === null ? '\u2014' : `${tk >= t0 ? '+' : ''}${(((tk - t0) / t0) * 100).toFixed(1)}%`,
         ]
       })
     )
     const depths = mdTable(
-      ['what moves in the prompt', 'd1', 'd4', 'd7', 'd7 − d1 (pp)'],
-      arms.map(([fmt, label]) => {
+      ['what moves in the prompt', 'd1', 'd4', 'd7', 'd7 \u2212 d1 (pp)'],
+      arms.map(([fmt]) => {
         const c = cellOf(fmt)!
         const at = (d: number) => {
           const b = c.byDepth.find((x: { depth: number }) => x.depth === d)
@@ -1754,23 +1781,18 @@ function stopTable(): TableOut | null {
         const a1 = at(1)
         const a7 = at(7)
         return [
-          label,
-          a1 === null ? '—' : f1(a1),
-          at(4) === null ? '—' : f1(at(4)!),
-          a7 === null ? '—' : f1(a7),
-          a1 === null || a7 === null ? '—' : `${a7 - a1 >= 0 ? '+' : ''}${(a7 - a1).toFixed(1)}`,
+          labelOf(fmt, lang),
+          a1 === null ? '\u2014' : f1(a1),
+          at(4) === null ? '\u2014' : f1(at(4)!),
+          a7 === null ? '\u2014' : f1(a7),
+          a1 === null || a7 === null ? '\u2014' : `${a7 - a1 >= 0 ? '+' : ''}${(a7 - a1).toFixed(1)}`,
         ]
       })
     )
-    return `_${model}, lang=${lang}: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
-
-${main}
-
-_depth profile of the same pass (question-level accuracy by payload depth)_
-
-${depths}`
+    return `_${model}, lang=${lang}: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_\n\n${main}\n\n_depth profile of the same pass (question-level accuracy by payload depth)_\n\n${depths}`
   })
 
+  const floor = jitter.length ? Math.max(...jitter) : null
   return {
     name: 'stop',
     title: 'Where a value stops and where it begins: what the reading prompt may put at the edge of a value',
@@ -1778,10 +1800,14 @@ ${depths}`
     sources: STOP_FILES.map((f) => ({ label: `${f.model} ${f.lang}`, file: f.file })),
     notes: [
       'arms are defined in `bench/model-read/serialization-arms.mts` and pinned by `serialization-arms.test.mts`: cut the arm\u2019s own mark off the end of every value line and the arm is the reference arm byte for byte, in both languages at depth 1/4/7; container lines always keep the reference bytes, so the treatment is a value edge and not a section marker',
-      'the mark and the gap are separate factors, and in Chinese they cross: full-width `：` vs ASCII `:` x a space vs none is a 2x2 (`nobj`, `nobj_ascii`, `nobj_sep_tight`, `nobj_ascii_tight`), which is what lets the paper say whether the register effect is the width of the mark or the gap behind it',
-      'scoring cannot manufacture these differences: `bench/lib/answer-score.mts` strips trailing `[.。;；,，]` from an answer before comparing, so a terminator in the prompt that merely leaked into the answer line would be scored identical to the bare arm',
+      'the mark and the gap are separate factors, and in Chinese they cross: full-width `\uff1a` vs ASCII `:` x a space vs none is a 2x2 (`nobj`, `nobj_ascii`, `nobj_sep_tight`, `nobj_ascii_tight`), which is what lets the paper say whether the register effect is the width of the mark or the gap behind it',
+      'scoring cannot manufacture these differences: `bench/lib/answer-score.mts` strips trailing terminator marks from an answer before comparing, because the model mirrors the mark it read (`Q1: \u67cf\u6797\uff01`); a terminator in the prompt that merely leaked into the answer line is scored identical to the bare arm',
       'the token columns come from the tokenizer of the model that ran the grid (`tokens-stop-*.json`), so a mark that costs accuracy while costing no tokens is visible as exactly that; Table `token-forms` shows what the tokenizer does at each edge',
-      'the `nobj_term_ascii` arm is byte-identical to `nobj_term_fullstop` in English: the width-mismatch contrast is Chinese-only, by construction, like the colon pair in Table `register`',
+      floor === null
+        ? 'the `nobj_term_ascii` arm is byte-identical to `nobj_term_fullstop` in English: the width-mismatch contrast is Chinese-only, by construction, like the colon pair in Table `register`'
+        : `the English block contains two pairs of arms that are BYTE-IDENTICAL by construction (the width contrast is Chinese-only). They differ by at most ${f1(floor)} pp: that is the serving stack's own run-to-run jitter, and it is the floor below which this design cannot resolve a punctuation effect - which is why the small English deltas are reported as n.s. rather than ranked`,
+      'the `!`/`\uff01` row in the 2B Chinese block reads 89.2 against a 91.1 baseline. The same recorded replies scored 69.2 before `bench/lib/answer-score.mts` learned to strip a terminator the model mirrored out of the prompt, because its substring fallback needs an expected value of at least 3 characters and a two-character CJK value never reaches it: a 21.9 pp gap that belonged to the scorer. The raw text is unchanged and `analyze.mts --rescore=1` reproduces this column from it.',
+      'the Chinese 1B blocks are dominated by the answer channel, not the comprehension channel: `noans%` (no usable answer - the model restates the questionnaire) moves 66.7 \u2192 50.0 with a trailing `\uff0c` and 66.7 \u2192 75.0 when the gap after `\uff1a` is removed, while accuracy AMONG ANSWERED questions stays inside 63.3\u201380.0 (n\u2248120 per arm, \u00b18.6). See \u00a75.4 and Table `answer-protocol`',
     ],
   }
 }
