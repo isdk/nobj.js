@@ -125,7 +125,12 @@ export function extractAnswers(text: string): Map<number, string> & { echoes: nu
   let echoes = 0
   const out = new Map<number, string>() as Map<number, string> & { echoes: number }
   for (const [i, list] of cands) {
-    const real = list.filter(x => !looksLikeQuestion(x))
+    // A reply can be the ANSWER SKELETON and nothing else: `Q1: Q2: Q3:` on one line, seen from
+    // MiniCPM5-1B on the relation corpus, where the single captured value is `Q2: Q3: ...`. The
+    // question markers are scaffolding, not content: strip them, and if nothing is left the model
+    // answered nothing. Counting that as an answer makes `noans%` lie about the answer channel.
+    const bare = list.map(x => x.replace(/\b[Qq]\s*\d{1,2}\s*([:.：）)]|$|\s)/g, ' ').trim())
+    const real = bare.filter(x => x !== '' && !looksLikeQuestion(x))
     if (real.length !== list.length) echoes++
     if (!real.length) continue // echo only -> treated as no answer at all
     const short = real.filter(x => x.length <= SHORT_ANSWER_MAX)
