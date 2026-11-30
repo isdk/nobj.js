@@ -332,3 +332,31 @@ Python `py/nobj_core.py` 取 `len(s) - len(s.lstrip(" "))`（**tab 记 0**，因
 - **路 C**：core-0.1 明文**禁止** tab 缩进（照 YAML），只允许空格；`full` 档把 tab 宽容作为可选行为。
 
 裁决前，这四条探针在报告里显示为 **open disagreement**，不计入 divergence。
+
+## I-39（未决）workspace 依赖下，provenance 里的**依赖版本号不指认代码**（截至 2026-12-01，从论文 §4 的核对里发现）
+
+**怎么发现的**：论文 §4 要公开披露“阶梯上沿调用 `@isdk/json-repair`”。核版本时撞上不一致：
+`bench/tolerance/out/ladder-*.json` 的 stamp 写 `"@isdk/json-repair": "0.1.2"`，而这些 run 的实现提交是
+`3a2ead0`（2026-11-29），依赖那边 2026-11-09/10 的两个修复（`59c6d36` 认识未加引号文档里声明的多词键、
+`bd99943` 不再忽略声明类型）已在树里；可 `0.1.2` 这个版本号的 npm 发布日是 2026-01-30。
+**stamp 指到的那份包复现不了这些行。**
+
+**根因**：`conformance/stamps.ts` 的 `implDeps()` 读 `node_modules/<name>/package.json` 的 `version`。
+workspace 依赖下那被 symlink 到本地包，而本地包的版本字段从 1 月一直到 2026-11-30 发 `0.1.3` 都没动
+（`v0.1.2..v0.1.3` 共 26 个提交）。**版本号没 bump ≠ 代码没变**：provenance 在“依赖”这个维度上印的是标签，
+不是身份。这一条就是 I-22 当年那句“依赖版本必须进 provenance”没做完的部分。
+
+**另一半缺口**：新鲜度闸门只看本包 `src/` 与套件包语料指纹；**依赖包的工作树脏不会被拦**。
+依赖未提交的改动能静默进入一个标记为 clean 的 run。
+
+**待裁决**（前两条会改变已有 run 的可比性，先写在这里再动实现）：
+
+- **路 A**：`implDeps()` 除版本外再记依赖的 **commit sha + 工作树是否 dirty**（workspace 内可直接解析；
+  外部依赖退化为 registry 的 `integrity` 字段）。代价：stamp 结构变 → 已记录的 run 要重新 derive 报告
+  （读同一批 jsonl，**不重跑模型**），`paper/gen-tables.mts` 里的注跟着重贴。
+- **路 B**：把依赖脏也计为 dirty（写 run / 报告即拒）。代价：跨包并行开发时会被频密挡住——但这正是
+  I-22 想要的效果。
+- **路 C**：只在文档里加一句“依赖版本不指认代码”的免责。代价：把可复现性推给读者，A 池的价值也跟着掉。
+
+裁决前，`ladder` 相关数字的外部复现条件是**装到 `@isdk/json-repair@0.1.3`**（npm 2026-11-30T23:19:07Z，
+GitHub 推送 2026-11-30T23:05:40Z），不是 stamp 上印的 `0.1.2`。

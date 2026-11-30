@@ -189,7 +189,9 @@ fact rather than of style:
 - **Writer and reader share one option surface, so a writer omission becomes a reader obligation.** The
   single place where the benchmark's renderer and the package writer differ — whether a value that would
   re-read as a number is quoted — has a cost on the other side of the pipe, and the hostile-construct
-  arm measures what the unquoted form does.
+  arm measures what the unquoted form does. The repair layer the ladder's upper rungs call is a sibling
+  package with its own switch set, published by the same authors on 2026-01-30 (§4 names it and §9,
+  entry 39 cites it), so the shape "tolerance is a switch set" is also not a claim of this paper.
 
 The instrument that made those numbers available is itself a transplant: pinning a syntax with a case
 corpus and a second implementation is old practice in data-interchange testing and in parser differential
@@ -339,6 +341,29 @@ that rescues no gold field on the test fixtures is rejected as decoration rather
 convenience of a complete-looking table. Two bracket rungs are included on purpose and are not
 formats we ship: strict JSON parsing, and a general-purpose JSON repair tool applied to the raw bytes
 without fence handling.
+
+One implementation fact belongs on the record, because it is part of what the ladder measures. The
+pseudo-JSON repair that the upper rungs turn on is not code written for this paper: it is
+`@isdk/json-repair` (MIT), reached through one mapping function so that the switches of §2 — not that
+library's defaults — decide what is tolerated (§9, entry 39). That library is by the same authors and was
+public ten months before this manuscript: the first commit, the `v0.1.1`/`v0.1.2` tags and the npm publishes
+of both fall on 2026-01-30; the fixes it received in November 2026 became public with a push of
+2026-11-30T23:05Z and were released as `0.1.3` fourteen minutes later. It already exposes tolerance as
+switch values — case- and separator-insensitive key matching against the declared names, a
+`conservative`/`aggressive` boundary strategy in which a declared multi-word key ends a value even when the
+document left that key unquoted, coercion to the declared type that keeps a leading zero, and keep-or-drop
+for undeclared keys. So the top rung of Table `ladder` measures the behaviour of a published library, not of
+an unexamined implementation; the dependency is stamped because a fix inside it once turned a ladder number
+over (ISSUES `I-22`). What those runs stamped is written down here rather than tidied away: their stamp
+reads `0.1.2`, because the dependency's version field had not moved since January even though the two fixes
+those runs used — a declared multi-word key as a value boundary in an unquoted document, a declared `string`
+type honoured where a number was written — had been committed on 2026-11-09 and 2026-11-10. The January
+package that stamp names would not reproduce those rows; what identifies them is the dependency's commit,
+which the provenance layer does not record. Recording that, and treating a dirty dependency tree as a dirty
+measurement tree, is the unfinished half of that ledger (`I-39`). What stays independent of it: the
+`core-0.1` profile never calls it, because the pseudo-JSON switch is off there and a test pins that, and the
+second implementation of the minimal profile is a separate Python reader that does not use any repair layer
+at all — which is why the core-tier rows are reproducible without the dependency installed.
 
 Fields are judged by one scorer, shared by every reader and every rung. Field identity is decided on
 a normalized label unless byte-exact identity is requested; both are reported, because the gap
@@ -1550,12 +1575,20 @@ used cannot be checked by a reader.
     Misinformation Detection._ arXiv 2610.04888. — a two-pass control that masks the entities a model
     could recall an answer from, with the wording and structure intact: the same shape as the no-message
     control in Table `controls`.
+39. _@isdk/json-repair_ 0.1.1 / 0.1.2 / 0.1.3, published by this paper's authors:
+    <https://github.com/isdk/json-repair.js> (first commit 2026-01-30) and npm publish times
+    2026-01-30T02:18:35Z, 2026-01-30T10:19:08Z and 2026-11-30T23:19:07Z, MIT-licensed.
+    — a **self-disclosure**, cited so the manuscript does not quietly claim what it already published:
+    schema-guided repair with key matching across case and separators, declared-key value boundaries
+    including unquoted multi-word keys, coercion to the declared type that keeps leading zeros, and
+    keep/remove for undeclared keys. §4 states which rung calls it and what stays independent of it.
 
 Identifiers, venues and titles were re-checked against arXiv, ACL Anthology, LREC proceedings and
 yaml.org on 2026-11-29 and, for entries 13-23, on 2026-11-30 (arXiv API, `id_list` lookup). Entries 24-38
 were checked on 2026-12-01, against the arXiv API (`id_list` and `search_query`), doi.org, ACL Anthology
 (including the article PDF for the entry 36 author list, which the search index had wrong for entry 35),
-docs.rs and the TD Commons abstract page; the full screen, its queries and its negative results are in
+docs.rs and the TD Commons abstract page; entry 39 was checked against the local repository's commit and
+tag dates and against the npm registry. The full screen, its queries and its negative results are in
 `PRIOR-ART-2026-12-01.md`. Two entries are index-verified rather than page-verified: entry 24 (the site
 returns 404 to non-browser clients, so the date and figures come from the site's own archive and category
 listings) and entry 26 (date from the index). Adjacent work whose identifier could not be re-verified is

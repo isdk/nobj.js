@@ -131,3 +131,26 @@
   **独立第二实现逐案 grading**、固定渲染只换标签且把占位臂与命名 spread 分开并在第二套 serving stack/第二
   家族复现、读写两侧作为同一选项面的两次测量。参考文献加到 **38 条**（新增 24–38），§2.1 措辞按此改窄
   （“instruction channel” 是别人的词，带编号引用）。专利文本检索新增 8 条编号；分类检索仍要 counsel。
+  **同日补：自家在先发布被漏了**——`@isdk/json-repair`（github `isdk/json-repair.js`）**2026-01-30**
+  就已公开（GitHub created 02:17Z；npm 0.1.1 02:18:35Z、0.1.2 10:19:08Z；MIT）：`keyMatching`（跨大小写/
+  分隔符的键名解析）、`stringCaptureStrategy`（声明的多词键即使未加引号也是值边界）、`coerceTypes`（保留前导零）、
+  `additionalProperties`。它是本邻域里“容错=开关”最早的**可证日期**，比 RS 分档修复 preprint 早十个月。
+  稿件此前**没披露阶梯依赖它**：`pseudoJson` 在 core 是 off、其他档是 repair，上沿档位走的正是它（run 的
+  provenance 里写的是 `0.1.2`，`I-22` 就是它翻转过测量）。§4 现在写明调用点、版本事实、以及哪些东西不依赖它
+  （core 与 Python 第二实现）；参考文献加 **entry 39** 自引。IP 后果：自己 2026-01-30 的公开即是在先技术——
+  美国宽限期到 **2027-01-30**，EP/CN 绝对新颖性下该部分已不可申请；可申请的只剩 json-repair 里没有的部分
+  （规范定义的一致性档位 + 独立第二实现逐案 grading + 固定布局读侧臂设计）。另开新项：`nobj.js` /
+  `nobj-conformance` 都未公开（org 的 54 个公开仓里没有，npm 也没有 `@isdk/nobj`），所以走 A 池就必须把
+  criteria 包一起发，否则 §2.1 的“别人可复跑”做不到。
+
+- **2026-12-01（同日再补：`0.1.3` 已发布，以及版本号不指认代码）**：owner 指出 `0.1.3` 已发。用
+  `npm view`（直连 `registry.npmjs.org`）复核：`0.1.3` 发布于 **2026-11-30T23:19:07Z**，`latest=0.1.3`。
+  本 screen 早先用 `curl` 走本地代理查 registry，拿到的是**镜像**的旧数据（`latest=0.1.2`、`0.1.3` tarball
+  404）——§9 记下这条工具误差。同一次复核确认 `@isdk/nobj` 与 `@isdk/nobj-conformance` 仍在 npm 上 404。
+  顺带查出真问题：`v0.1.2..v0.1.3` 共 **26** 个提交，其中 2026-11-09/10 两个修复（声明的多词键作值边界、
+  Schema 声明的类型不再被忽略）正是 `ladder` 那些 run 用的代码（run stamp 的实现提交 `3a2ead0`，2026-11-29），但
+  依赖版本号从 1 月到 11-30 都没 bump，所以 run 里印的 `0.1.2` 指的是**一月的 tarball**，复现不了这些行；
+  workspace 依赖下 `implDeps()` 读的是被 symlink 的本地 `package.json`，而 gate 不看依赖工作树是否 dirty。
+  记为 `conformance/ISSUES.md` 未决项 **I-39**（provenance 要记依赖的 commit 而非版本；依赖脏=测量脏），
+  §4 也照实写明。IP 侧：11 月那批内容自身公开日是 **2026-11-30**，自己的宽限期到 **2027-11-30**，同日起
+  它对别人也是在先技术。

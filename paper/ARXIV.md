@@ -95,6 +95,27 @@ the negative results are in `PRIOR-ART-2026-12-01.md`. Short form:
 - **Patent text screen additions**: US 2025/0284887, US 2024/0354710, US 2024/0248908, US 2025/0259000,
   US 12417214, US 2026/0310906, WO 2025/207839, US 6904562B1. None reads on a specification-defined
   tolerance profile graded by a second implementation; none of this replaces a classified class search.
+- **Our own earlier publication, which the first screen missed**: `github.com/isdk/json-repair.js` is
+  **public and was created 2026-01-30T02:17Z**, with npm `@isdk/json-repair@0.1.1` published at 02:18:35Z
+  the same day, MIT-licensed. Its public API already exposes tolerance as named switches (key matching
+  across case and separators, `conservative`/`aggressive` value boundaries where a declared multi-word key
+  cuts a value even unquoted, coercion to the declared type that keeps leading zeros, keep/remove for
+  undeclared keys). It is therefore the earliest dated statement of that apparatus in this neighbourhood,
+  and the manuscript now discloses that the upper rungs of the ladder call it — npm `0.1.1` and `0.1.2` on
+  2026-01-30, `0.1.3` on 2026-11-30T23:19:07Z, the 26 commits between them public since the push of
+  2026-11-30T23:05:40Z — while `core-0.1` and the Python second implementation never do.
+- **What the version stamp does not buy**: the ladder runs carry `@isdk/json-repair: 0.1.2`, because the
+  dependency's version field did not move between January and the `0.1.3` release, even though the fixes its
+  rows depend on landed on 2026-11-09/10. Under a workspace dependency the stamp reads the linked package's
+  version string, so it names a January tarball that would not reproduce those rows. Open ledger item
+  `I-39`: stamp the dependency's commit, not its version, and let a dirty dependency tree fail the gate.
+  Reproducing the ladder numbers from outside this monorepo now needs `0.1.3` installed, which npm has had
+  since 2026-11-30.
+- **New open item this creates**: `isdk/nobj.js` and the criteria package are **not** public (the org's 54
+  public repos do not include them, and `@isdk/nobj` has never reached npm). If the A-pool route is taken,
+  the criteria package — corpus, profiles, adjudicated cases, the second implementation — has to be
+  published with the paper, or §2.1's "someone else can re-take the rung and fail on it" is a promise the
+  artifact does not keep.
 
 Position that follows from this, for the owner's decision:
 
@@ -111,6 +132,13 @@ Position that follows from this, for the owner's decision:
   weak subject matter for a claim; its value here is defensive, and it only defends what is public.
 - **Therefore A-pool defensive publication is the recommendation**, and the two open items are the
   owner's one-line confirmation and, if filing is contemplated at all, a classified search by counsel.
+- **The clock already started on part of it.** Our own json-repair publication is dated 2026-01-30 by
+  GitHub and npm. Where an inventor's own disclosure carries a grace period, a filing that claims that
+  tolerance-switch content has to be on file by **2027-01-30**; in absolute-novelty practice (EP, CN) the
+  same publication is itself the bar. That leaves the fileable residue, if any, as what json-repair does
+  not contain — specification-defined conformance profiles graded case by case by an independently written
+  implementation, and the fixed-layout read-side arm design — and counsel has to confirm the January 2026
+  README and API pages do not anticipate that either.
 
 ## Pre-flight (all must pass, in this order)
 
