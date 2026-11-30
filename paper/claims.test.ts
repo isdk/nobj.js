@@ -270,6 +270,24 @@ const CLAIMS: Claim[] = [
     why: 'the jitter floor that the significance column of every grid is read against',
     design: true,
   },
+  {
+    text: 'the nearest neighbour to §5.5, and the reason the ladder claim is stated as per-rung',
+    tables: [],
+    why: 'literature proximity recorded in paper/PRIOR-ART-2026-12-01.md §2 (Research Square staged-repair preprint, posted 2026-11-05): an external document, not an arm measured here',
+    design: true,
+  },
+  {
+    text: 'the closest shipped statement of the rung semantics §5.5 assumes',
+    tables: [],
+    why: 'literature proximity to a live library option page, recorded in paper/PRIOR-ART-2026-12-01.md §2; no arm of this artifact is being ranked',
+    design: true,
+  },
+  {
+    text: "the closest methodological neighbour to §5.1's arm design",
+    tables: [],
+    why: 'literature proximity to a factorial text-to-SQL study, recorded in paper/PRIOR-ART-2026-12-01.md §5; it compares designs, not treatments measured here',
+    design: true,
+  },
 ]
 
 /** manuscript prose with the generated table blocks and fenced code removed */

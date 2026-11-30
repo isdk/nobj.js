@@ -66,6 +66,36 @@ Nearest non-patent art, which matters more for freedom to publish:
 - **arXiv 2603.22519 / 2610.38120** (LLMON), **arXiv 2603.03306** (TOON vs JSON) — the notation-design line.
 - **arXiv 2601.06151** (PromptPort) — strict-parse vs post-repair metrics, the closest thing to the ladder.
 
+### Second screen, 2026-12-01 — the position got narrower, on purpose
+
+A deeper pass over the four things §2.1 puts forward, fetching blocked pages through a local HTTP proxy
+and re-checking every identifier against the arXiv API. The queries, the per-item anticipation analysis and
+the negative results are in `PRIOR-ART-2026-12-01.md`. Short form:
+
+- **"Naming affects extraction" is at least two years old**: Instructor blog (2024-09-26), _SNAILS_
+  (SIGMOD 2025), a naming-schemes preprint (2025), and shipped tools whose product feature is renaming
+  every property into a chosen naming convention. Nothing in the manuscript may read as the discovery of
+  the effect.
+- **Tolerant reading of LLM JSON was defensive-published on 2025-10-15** (TD Commons
+  `dpubs_series/8721`), and **the staged form of the ladder on sub-2B models was posted 2026-11-05**
+  (DOI 10.21203/rs.3.rs-11641294/v1) — three weeks before this timestamp. Shipped readers already expose
+  tolerance as named switch values (`lightning-yaml` `strict`, `llm-output-parser` `ParseOptions`).
+- **The instrument is inherited**: _JEST_ (arXiv 2102.07498), _DiffSpec_ (arXiv 2410.04249), and
+  differential harnesses that let independently written parsers vote and journal their disagreements. §9
+  used to assert that tradition without identifiers; it carries them now.
+- **Decomposition and the answer-availability split have published neighbours**: arXiv 2608.20356 (a
+  factorial crossing of structure levels and schema semantics in text-to-SQL) and arXiv 2607.24268
+  (execution evidence — including whether an answer was exposed at all — scored as a layer below
+  correctness). The no-message control is a standard control; arXiv 2610.04888 does the same job by
+  masking entities while leaving wording and structure intact.
+- **Not found in this pass**: tolerance rungs as switch values of a written specification, graded case by
+  case by an independently written implementation; a fixed-rendering naming-arm set with the placeholder
+  arm separated from the naming spread, reproduced on a second serving stack and in a second model family;
+  the read side and the write side of one notation reported as two measurements of one option surface.
+- **Patent text screen additions**: US 2025/0284887, US 2024/0354710, US 2024/0248908, US 2025/0259000,
+  US 12417214, US 2026/0310906, WO 2025/207839, US 6904562B1. None reads on a specification-defined
+  tolerance profile graded by a second implementation; none of this replaces a classified class search.
+
 Position that follows from this, for the owner's decision:
 
 - The **notation is not the novel part** and is not presented as novel (§2.1 says the paper does not rank
@@ -74,10 +104,11 @@ Position that follows from this, for the owner's decision:
 - What the searched art does not contain is the measurement apparatus: the decomposition held at fixed
   layout, the leak control, the capability-gated crossover, and a tolerance ladder whose rungs are option
   values of a conformance package. §2.1 of the manuscript now states that position as a claim list — the
-  label and the contract as one instruction channel, tolerance as an option domain, writer and reader on
-  one option surface — and says in the same place which elements are inherited (line position,
-  indentation, field-name-once layouts) rather than claimed. A method of measurement is weak subject
-  matter for a claim; its value here is defensive, and it only defends what is public.
+  label and the contract as one channel whose naming is measured at the reading end, tolerance as an
+  option domain defined by a written specification, writer and reader on one option surface — and says in
+  the same place which elements are inherited (line position, indentation, field-name-once layouts, the
+  naming effect itself, tolerant reading, staged repair) rather than claimed. A method of measurement is
+  weak subject matter for a claim; its value here is defensive, and it only defends what is public.
 - **Therefore A-pool defensive publication is the recommendation**, and the two open items are the
   owner's one-line confirmation and, if filing is contemplated at all, a classified search by counsel.
 

@@ -164,16 +164,26 @@ indentation too (§9, entry 22). What is put in the public record is a coupling 
 normally owned by different people, together with the measurement that makes the coupling a matter of
 fact rather than of style:
 
-- **The label and the contract are one instruction channel.** Labels are words in the language the
-  content is written in, they carry no type, and only the contract decides whether `30` is an integer,
-  whether `no` is a boolean, and whether an empty value means absent. Both ends of that coupling are
-  measured: spelling the labels differently moves one fixed layout by **47.8 pp** at 0.8B and
-  **86.1 pp** at 1B (Tables `keyname-08b`, `keyname-1b`), and a grammar that emits the labels itself,
-  so the model never chose them, still pays the same channel — accuracy by slot **23.5** against 100.0
-  at 1B (Table `constrained`).
-- **Tolerance is an option domain, not a disposition.** Each rung of §5.5 is a named switch value, and
-  each profile is graded case by case by an implementation written from the profile text, so "one rung
-  looser" is a step someone else can re-take and fail on. That is what makes the write-side result a
+- **The label and the contract are one channel, and the channel is not this paper's discovery.** Field
+  names acting as instructions are long-standing practice (§9, entry 24), a measured design variable in
+  text-to-SQL since 2025 (§9, entry 25), and naming schemes are measured treatments elsewhere (§9,
+  entry 26); the phrase _instruction channel_ belongs to the constrained-decoding study and its
+  placement-side sibling (§9, entries 7 and 27). Labels here are words in the language the content is
+  written in, they carry no type, and only the contract decides whether `30` is an integer, whether `no`
+  is a boolean, and whether an empty value means absent. What is measured here is the reading end with
+  everything else in the rendering fixed: spelling the labels differently moves one fixed layout by
+  **47.8 pp** at 0.8B and **86.1 pp** at 1B (Tables `keyname-08b`, `keyname-1b`), and a grammar that
+  emits the labels itself, so the model never chose them, still pays the same channel — accuracy by slot
+  **23.5** against 100.0 at 1B (Table `constrained`).
+- **Tolerance is an option domain, not a disposition.** Tolerant reading of malformed LLM JSON was
+  defensive-published in 2025 (§9, entry 28), staged repair — tolerant lexer, then schema-guided
+  coercion, then validator feedback — is already measured on sub-2B models (§9, entry 29), and shipped
+  readers expose tolerance as named switch values today (§9, entries 30 and 31). What is added here is
+  that each rung of §5.5 is a switch value of a written specification, and each profile is graded case by
+  case by an implementation written from the profile text, so "one rung looser" is a step someone else
+  can re-take and fail on, with each rung's damage recorded case by case rather than averaged into one
+  validity rate — the objection a failure-taxonomy study raised against single rates the same month (§9,
+  entry 37). That is what makes the write-side result a
   number instead of an opinion: one rung moves seven of eight output groups at each of two models and
   worsens none.
 - **Writer and reader share one option surface, so a writer omission becomes a reader obligation.** The
@@ -182,10 +192,12 @@ fact rather than of style:
   arm measures what the unquoted form does.
 
 The instrument that made those numbers available is itself a transplant: pinning a syntax with a case
-corpus and a second implementation is old practice in data-interchange testing (§9, entries 9 and 12,
-and the YAML core-schema history behind §5.1). The twist is that the second implementation doubles as a
-probe for over-fitting to the reference code, which is how the unsettled disagreements this
-specification now carries (`I-11`, `I-32`, `I-38`) were found rather than argued about.
+corpus and a second implementation is old practice in data-interchange testing and in parser differential
+testing (§9, entries 9, 12, 32 and 33, and the YAML core-schema history behind §5.1), including harnesses
+that let independently written parsers vote and journal what they disagree on. The addition here is only
+that the second implementation doubles as a probe for over-fitting to the reference code, which is how the
+unsettled disagreements this specification now carries (`I-11`, `I-32`, `I-38`) were found rather than
+argued about.
 
 If those three items were merely the union of things already known, the bundle would move as one axis
 and there would be nothing to decompose. It does not: the marks retire at the top tier while the naming
@@ -271,7 +283,8 @@ separator, and the package additionally quotes a value that would re-read as a n
 The corpus is a country-dossier family (fifteen slots, including long note fields) with values
 deliberately set against world knowledge (the capital of France is Berlin in this corpus), so a
 correct answer requires reading. A leak control with no message given shows the corpus has no
-parametric answer to copy (Table `controls`).
+parametric answer to copy (Table `controls`); the control itself is a standard one, the same job the
+no-context and entity-masking passes do in benchmark-leakage and fact-checking work (§9, entry 38).
 
 ### 3.2 Models, decoding, scoring
 
@@ -288,7 +301,9 @@ collected in the same pass and both are reported, because they can rank arms dif
 
 Scoring is programmatic — no LLM judge. It normalizes whitespace/case, understands numeric and
 boolean equivalence and spelled numerals in both languages, and distinguishes **no usable answer**
-(the answer line is missing, or the model restated the question) from a wrong answer. That split is
+(the answer line is missing, or the model restated the question) from a wrong answer — the same
+separation of execution evidence from correctness that a published two-layer evaluation argues for (§9,
+entry 35). That split is
 not cosmetic: in one language arm it turns a five-fold apparent "format gap" into a small comprehension
 gap plus a large answer-protocol failure (Table `answer-protocol`). Every stored row keeps the raw
 reply, so a scorer fix is replayed offline over recorded bytes rather than paid for again in GPU time.
@@ -1187,7 +1202,7 @@ Chinese). Read every punctuation cell as a
 paired comparison inside one model, which is how the tables state them; do not read a "full-width penalty"
 or an "ASCII benefit" across tiers.
 
-- **Tiers.** Three locally quantized checkpoints, all small. The capability-gating result is measured,
+- **Tiers.** Four locally quantized checkpoints, all small. The capability-gating result is measured,
   not extrapolated: the largest checkpoint in the study is 4B, and what bounds the memorisation
   explanation is the no-message control (Table `controls`), not a bigger model. The practical
   consequence is scoped to the small/local tier where most of this reader-tolerance work is needed.
@@ -1335,7 +1350,12 @@ context-engineering studies report that format does _not_ move aggregate accurac
 metrics for wrapper/format sensitivity now exist ([Format Sensitivity Index, arXiv 2607.09665]). Our
 contribution to this line is not another format ranking but the decomposition plus the tier
 conditioning: we show which sub-treatment of a format bundle survives scaling and which disappears,
-and we hold the bundle's layout fixed while varying labels, which format rankings cannot do.
+and we hold the bundle's layout fixed while varying labels, which format rankings cannot do. Asking that
+decomposition question with a factorial design is not new either — structure levels crossed with schema
+semantics levels in text-to-SQL is exactly that ([Disentangling Structure and Semantics, arXiv
+2608.20356]) — but its arms are schema text inside a prompt rather than a rendering at the read boundary,
+and its outcome is one execution score rather than a naming spread that has to reproduce on a second
+serving stack.
 
 A recent family of papers puts the same aggregate observation under one word — a _format tax_ or
 _structure tax_ paid for asking for structure at all ([Structure Tax, arXiv 2610.12056]; [The Format
@@ -1351,10 +1371,21 @@ failures at the model-harness boundary are a documented bug class in deployed ag
 reason a tolerance ladder exists at all; that split is already a published pair of metrics — strict
 parsing against post-canonicalization scoring, with a learned verifier and an abstention policy on top
 ([PromptPort, arXiv 2601.06151]) — and the ladder here is the deterministic, specification-defined
-version of it: rungs one at a time, no verifier, no model in the read path. The nearest write-side
+version of it: rungs one at a time, no verifier, no model in the read path. Two nearer neighbours belong
+in that sentence: relaxed parsing of malformed LLM JSON was published as a defensive publication
+([TD Commons, dpubs_series/8721, 2025-10-15]), and the staged form of the same ladder — tolerant lexer,
+schema-guided coercion, validator feedback, on models from 360M to 1.5B — is measured in a 2026 preprint
+([Self-Healing JSON Generation in Small Language Models, DOI 10.21203/rs.3.rs-11641294/v1]) whose
+conditions are pipeline stages of one pipeline scored as one validity rate. The per-rung, per-case form,
+priced against a written profile and against an independently written grader, is where this ladder sits
+apart; a failure taxonomy published that same month argues against single validity rates on the same
+grounds ([Why Does Structured Output Fail?, arXiv 2610.33949]). The nearest write-side
 neighbour reports schema-constrained agents whose output parses and is still semantically wrong
 ([When JSON Is Not Enough, arXiv 2607.18261]), which is the hazard our schema-less JSON-mode row
-measures at 1B. There is also an active notation-design line — an LLM-native markup language and a
+measures at 1B. That gap now has a controlled study of its own — a validity check that stays perfect
+while the extracted content drifts into another representation ([The Validity–Fidelity Gap, Findings of
+AACL 2026, `2026.findings-aacl.107`]) — and that is the failure mode the criteria report counts case by
+case instead of as a rate. There is also an active notation-design line — an LLM-native markup language and a
 post-training companion ([LLMON, arXiv 2603.22519]; [Post-Training LLMs with LLMON, arXiv 2610.38120]),
 and a columnar notation that declares each field name once and puts the hierarchy in indentation
 ([ONTO, arXiv 2604.17512]), which is structurally the nearest published neighbour to the notation §2.1
@@ -1382,8 +1413,12 @@ The hostile-construct arm rests on documented specification behaviour rather tha
 1.1 → 1.2 core-schema change (bare `yes`/`no`/`on` stop being booleans; octal requires a `0o`
 prefix), and the long tail of parser disagreement about it ([YAML 1.2.2 change log]; [go-yaml #214]).
 Conformance corpora for data-interchange syntax are an old and effective tradition (JSON test suites
-for browsers, W3C/JSON Schema test collections); the criteria package here follows that pattern, with
-the twist that its second implementation is used as a probe for over-fitting to the reference code.
+for browsers, W3C/JSON Schema test collections), and differential testing against a second
+implementation is standard practice for parsers and protocols — including work that tests the
+specification alongside the engines ([JEST, arXiv 2102.07498]) and work that drives the comparison from
+the specification text itself ([DiffSpec, arXiv 2410.04249]). The criteria package here follows that
+pattern; the addition is that its second implementation is also used as a probe for over-fitting to the
+reference code.
 
 ### References
 
@@ -1464,11 +1499,67 @@ used cannot be checked by a reader.
     2601.06151. — strict-parsing and post-repair scores published as a pair (its ROS/CSS), the shape §5.5
     prices one deterministic rung at a time; its repair layer uses a learned verifier, which the ladder
     deliberately does not.
+24. J. Liu. _Bad Schemas could break your LLM Structured Outputs._ Instructor blog, 2024-09-26. — field
+    naming as an ordinary tuning knob, reported years before this artifact; the reason §2.1 claims the
+    measurement of the naming channel and never the effect itself.
+25. K. Luoma, A. Kumar. _SNAILS: Schema Naming Assessments for Improved LLM-Based SQL Inference._ SIGMOD 2025. — schema identifier "naturalness" as a measured, statistically significant design variable; the
+    oldest naming-as-treatment evidence in the screen.
+26. _Variable Naming Impact on AI Code Completion: An Empirical Study._ Preprint, DOI
+    10.21203/rs.3.rs-7180885/v1, 2025. — naming schemes (descriptive, minimal, obfuscated, case
+    conventions) measured as treatments against one model; the same design idea in a different task.
+27. S.-Y. Lin. _Your Prompt Is Not the Only Prompt: How Much Do LLMs Weight Structured-Output Schema
+    Descriptions?_ arXiv 2608.08254. — the schema described as a second instruction channel, and prompts
+    and schemas argued to be one instruction surface; the placement-side companion to entry 7.
+28. F. Fang. _A Relaxed Parsing Method for Correcting Malformed JavaScript Object Notation from Language
+    Models._ Technical Disclosure Commons, Defensive Publications Series 8721, 2025-10-15. — a tolerant
+    reader for LLM output already defensive-published before this manuscript; the reason the reader side
+    of §5.5 is framed as measurement, not as technique.
+29. A. Abdelrahman. _Self-Healing JSON Generation in Small Language Models: A Systematic Evaluation of
+    Syntax Repair, Schema Coercion, and Validator Feedback._ Preprint, DOI 10.21203/rs.3.rs-11641294/v1,
+    2026-11. — the staged ladder on 360M–1.5B models, scored as cumulative pipeline stages against schema
+    validity; the nearest neighbour to §5.5, and the reason the ladder claim is stated as per-rung
+    specification options with per-case harm accounting.
+30. _lightning-yaml_ `ParseOptions.strict`, live API documentation. — tolerance as a documented boolean on
+    a spec-anchored parser, with the semantics that a lenient mode accepts more input without changing how
+    valid input is read; the closest shipped statement of the rung semantics §5.5 assumes.
+31. `llm-output-parser` 0.2.0 `ParseOptions` (`allow_code_fences`, `strip_think_tags`,
+    `max_repair_attempts`), docs.rs. — tolerance switches as a public reader surface; defaults rather than
+    profiles, and unmeasured.
+32. J. Park, S. An, D. Youn, S. Ryu, et al. _JEST: N+1-Version Differential Testing of Both JavaScript
+    Engines and Specification._ arXiv 2102.07498; ICSE 2021. — the specification tested alongside its
+    implementations, which is the tradition the criteria package inherits.
+33. N. Rao, E. Gilbert, et al. _DiffSpec: Differential Testing with LLMs using Natural Language
+    Specifications and Code Artifacts._ arXiv 2410.04249. — driving a differential comparison from the
+    specification text, which is how the second implementation of §5.5 was written.
+34. D. Y. Su, S. Y. Su, Q. Sun, et al. _Disentangling Structure and Semantics: How Schema Representation
+    Affects LLM-Based SQL Generation._ arXiv 2608.20356. — a factorial crossing of structure and schema
+    semantics, motivated by prior work studying each axis alone: the decomposition question asked in
+    another setting, and the closest methodological neighbour to §5.1's arm design.
+35. Z. Yang, Y. Hou, et al. _Accuracy Hides How Language Models Fail: Measuring Failure States Under
+    Matched Output Budgets._ arXiv 2607.24268. — execution evidence (termination, answer exposure,
+    parseability) scored as a layer below correctness; the published form of the `noans%` against
+    `acc|ans` split §3.3 and §5.4 rely on.
+36. G. Srinath Seetha Ram, A. Vasudevan, R. Elavazhagan. _The Validity–Fidelity Gap: A Controlled Study of
+    Representation Drift in Structured Extraction Under Redundant Contexts._ Findings of AACL 2026
+    (`2026.findings-aacl.107`). — a validity check that stays perfect while content degrades; the
+    controlled version of the write-side hazard §5.7 measures with its schema-less JSON-mode row.
+37. A. Verma, et al. _Why Does Structured Output Fail? An Empirical Study of Prompt-Enforced Pydantic
+    Schemas Across Nine LLMs._ arXiv 2610.33949. — the case against summarising reliability as one
+    validity rate, which is the case the per-case ladder report makes structurally.
+38. K.-H. Wu Lu, Y. A. Setiawan, et al. _No Hindsight for LLM Fact-Checkers: Measuring Leakage Channels in
+    Misinformation Detection._ arXiv 2610.04888. — a two-pass control that masks the entities a model
+    could recall an answer from, with the wording and structure intact: the same shape as the no-message
+    control in Table `controls`.
 
 Identifiers, venues and titles were re-checked against arXiv, ACL Anthology, LREC proceedings and
-yaml.org on 2026-11-29 and, for entries 13-23, on 2026-11-30 (arXiv API, `id_list` lookup). Adjacent
-work whose identifier could not be re-verified is not cited, including one item in the project's own
-reading notes.
+yaml.org on 2026-11-29 and, for entries 13-23, on 2026-11-30 (arXiv API, `id_list` lookup). Entries 24-38
+were checked on 2026-12-01, against the arXiv API (`id_list` and `search_query`), doi.org, ACL Anthology
+(including the article PDF for the entry 36 author list, which the search index had wrong for entry 35),
+docs.rs and the TD Commons abstract page; the full screen, its queries and its negative results are in
+`PRIOR-ART-2026-12-01.md`. Two entries are index-verified rather than page-verified: entry 24 (the site
+returns 404 to non-browser clients, so the date and figures come from the site's own archive and category
+listings) and entry 26 (date from the index). Adjacent work whose identifier could not be re-verified is
+not cited, including one item in the project's own reading notes.
 
 ## Appendix A — Run manifest
 
