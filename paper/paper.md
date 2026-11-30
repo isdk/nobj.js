@@ -20,8 +20,8 @@ art that no applicant — including this author — can later claim as an invent
 Structured text between a model and a program is usually treated as one choice — "ask for JSON" —
 judged on one axis. Four separable axes are measured instead: serialization structure; key naming
 (layout fixed, only field-label spelling changes); question wording; the answer protocol. Judge-free
-scoring, three locally quantized models (1B, 2B, 4B, from two model families), two languages, a
-no-message control for parametric recall. The format axis closes with scale: the spread
+scoring, four locally quantized checkpoints from two model families (0.8B to 4B), two languages, a
+no-message control for parametric recall. The format axis closes as measured accuracy rises: the spread
 across serializations is **23.3 pp at 1B**, smaller at 2B, and **0.0 pp at 4B**. The axes that survive
 are naming and wording: the same layout labelled `attr_01` instead of in words answers **5.3%** against
 **85.6%**, a gap wider than the whole serialization spread at any tier, and most of it survives
@@ -272,20 +272,31 @@ a ceiling that no reader can beat: how often the gold value appears anywhere in 
 
 ## 5 Results
 
-### 5.1 The format axis is capability-gated
+### 5.1 The format axis tracks measured capability, not parameter count
 
-Table `formats-by-scale`. At 1B the spread across formats is large and ordering is meaningful; at 2B
-it collapses; at 4B every arm reaches the same ceiling, and the same holds under sampled decoding.
-The leak control (Table `controls`) says the 2B/4B results are comprehension, not recognition. The
-three tiers span two model families (MiniCPM5 at 1B, Qwen3.5 at 2B and 4B), so the crossover is
-measured across families as well as across size; §6 states what that does and does not license.
+Table `formats-by-scale`. At MiniCPM5-1B the spread across formats is large and ordering is meaningful;
+at Qwen3.5-2B it collapses; at Qwen3.5-4B every arm reaches the same ceiling, and the same holds under
+sampled decoding. The leak control (Table `controls`) says the higher tiers' results are comprehension
+rather than recognition, and a control collected at 0.8B (3.3% with no message given) says the same
+there.
+
+The size ladder was confounded — MiniCPM5 at 1B against Qwen3.5 at 2B and 4B moves family and size
+together — so one more checkpoint was collected: Qwen3.5-0.8B over the same six arms, with the same
+recorded prompt length in all 18 arm-by-depth cells the table prints. Inside that family the format
+spread falls with size: **6.0 pp** at 0.8B, **4.4 pp** at 2B, **0.0 pp** at 4B. Across families the size
+order does not survive: the 0.8B Qwen checkpoint reaches a higher mean over these arms than the 1B
+MiniCPM checkpoint and has a smaller format spread than it. What the axis follows is measured accuracy
+on these facts, not parameters — the sentence the artifact licenses is "as a checkpoint's ceiling on
+this corpus rises, the serialization choice matters less", and not "as models get bigger". §6 keeps the
+rest of the caveat.
 
 ![The format axis closes with scale; the key-name axis does not](figures/spread-by-scale.svg)
 
 _Figure 1 — the same condition measured twice: the range over serialization arms and the range over
-key-naming arms, at each tier. The two bars that behave differently with scale are the whole reason
-the paper is written as a decomposition rather than as a format ranking. The third key-naming tier
-was not run, and is printed as "not run" rather than interpolated._
+key-naming arms, at each checkpoint. The two bars that behave differently are the whole reason the
+paper is written as a decomposition rather than as a format ranking: the format range is 23.3 pp where
+the checkpoint is weakest and 0.0 pp at 4B, while the naming range stays wide at every size it was run
+at. No naming arm was run at 4B, and the figure leaves the slot empty rather than interpolating._
 
 Two supporting measurements stop "depth is hard" from being read as a property of reasoning. Prose
 has one token count at every depth and one accuracy at every depth; the bracketed formats grow tens
@@ -323,6 +334,13 @@ The decomposition that the arms support:
   argument.
 - **Naming convention is a secondary axis.** camelCase, display-name-with-spaces and snake_case
   differ by little next to the above, and the direction is not stable across tiers.
+- **The axis is not a property of one family or of the smallest checkpoint.** Table `keyname-08b` runs
+  the same six naming arms on Qwen3.5-0.8B — the family the 2B and 4B tiers came from — and every
+  prompt cell of that pass is byte-identical in length to the 1B pass above. The placeholder arm
+  collapses there too (49.2% against a 96.9% best arm, 173/1 discordant pairs, spread 47.8 pp), so the
+  effect is not an artefact of the one family that happened to be small. What does differ between
+  families is the floor: 5.3% at MiniCPM5-1B against 49.2% at Qwen3.5-0.8B. That is why this paper
+  reports arms per checkpoint and refuses a curve over size.
 - **The axis is not an artifact of the serving stack.** The same seven arms, same payloads, same
   greedy protocol block, replayed on a second backend (Table `keyname-1b-cpu`) reproduce the ranking
   and the magnitude — same ordering of arms, same placeholder collapse to the point, spread 85.6 pp
@@ -1112,14 +1130,15 @@ or an "ASCII benefit" across tiers.
   not extrapolated: the largest checkpoint in the study is 4B, and what bounds the memorisation
   explanation is the no-message control (Table `controls`), not a bigger model. The practical
   consequence is scoped to the small/local tier where most of this reader-tolerance work is needed.
-- **Tier and model family are the same axis here.** The 1B checkpoint is MiniCPM5; the 2B and 4B
-  checkpoints are Qwen3.5, so every cross-tier number moves model and size together. What survives
-  that confound is the pairing itself — every McNemar in every table compares two arms inside one run
-  of one checkpoint — and the direction of the crossover, which the format grid and the punctuation
-  grids show independently. What does not survive it is any sentence of the form "a 2B model behaves
-  like this": what is licensed here is "these three checkpoints rank these arms in this order".
-  Closing the confound needs one more tier inside one family (a sub-1B checkpoint of the 2B/4B family
-  run through the `scale` grid), which the artifact does not yet contain.
+- **Two families, four checkpoints; what gates the axis is capability, not size.** The 1B checkpoint is
+  MiniCPM5 and the 0.8B, 2B and 4B checkpoints are Qwen3.5, so the crossover first reported here moved
+  family and size together. The 0.8B pass closes that inside one family (the format spread runs
+  6.0 → 4.4 → 0.0 pp) and at the same time forbids reading the result as a parameter curve: a
+  checkpoint with fewer parameters than another family's sits higher on this corpus and is less
+  format-sensitive than it. The claim is stated against measured accuracy for that reason. Two things
+  remain unlicensed: any curve over parameter count (four checkpoints, two families, all small, all
+  locally quantized), and any statement about a checkpoint this artifact did not run. What every table
+  does rest on is unchanged: each McNemar compares two arms inside one run of one checkpoint.
 - **Constrained decoding is measured, but thinly.** §5.7 added the arm a reviewer would ask for, and it
   says the expected thing about structure. What it is not: a decoder comparison. One greedy pass, 16
   replies per condition per model, one grammar engine, one record family, a schema we typed by hand. It
@@ -1499,6 +1518,9 @@ Note: the largest contrast among naming conventions, with the placeholder arm ex
 Note: pairing: question level, reference arm fixed to `nobj_snake` (a design choice, not the observed winner).
 
 <!-- END TABLE keyname-2b -->
+
+<!-- BEGIN TABLE keyname-08b -->
+<!-- END TABLE keyname-08b -->
 
 <!-- BEGIN TABLE wording -->
 

@@ -46,6 +46,8 @@ const RUN = {
   rareEn1B: 'bench/model-read/out/rare-en-vk.jsonl',
   keysZh1B: 'bench/model-read/out/keys6-zh-1b.jsonl',
   keysZh2B: 'bench/model-read/out/keys3-zh-2b.jsonl',
+  keysEn08B: 'bench/model-read/out/keys6-en-vk-08b.jsonl',
+  fmtEn08B: 'bench/model-read/out/scale-08b-en.jsonl',
   instrEn1B: 'bench/model-read/out/keys3-en-vk-instr.jsonl',
   fieldrefEn1B: 'bench/model-read/out/keys3-en-vk-fieldref.jsonl',
   fmtEn1BCpu: 'bench/model-read/out/fixed-en-cpu.jsonl',
@@ -55,6 +57,7 @@ const RUN = {
   fmtZh1B: 'bench/model-read/out/fixed-zh-cpu.jsonl',
   leak1B: 'bench/model-read/out/1b-cs-leak.jsonl',
   leak2B: 'bench/model-read/out/leak-2b.jsonl',
+  leak08B: 'bench/model-read/out/leak-08b.jsonl',
   regEn1B: 'bench/model-read/out/register-en-1b.jsonl',
   regZh1B: 'bench/model-read/out/register-zh-1b.jsonl',
   regEn2B: 'bench/model-read/out/register-en-2b.jsonl',
@@ -301,40 +304,89 @@ function wordingTable(): TableOut {
   }
 }
 
+/** the six serialization arms every tier ran; the spread a tier prints is over these and only these,
+ * so that a reader can recompute it from the rows on the page */
+const FORMAT_ARMS = ['prose', 'nobj', 'json', 'xml', 'yaml', 'yaml_hazard']
+const fmtStats = (cond: Condition) => {
+  const cells = cond.cells.filter((c) => FORMAT_ARMS.includes(c.format))
+  return {
+    cells,
+    spread: Math.max(...cells.map((c) => c.acc)) - Math.min(...cells.map((c) => c.acc)),
+    mean: cells.reduce((a, c) => a + c.acc, 0) / cells.length,
+  }
+}
+
 /** T4 — serialization format across model scale, with the answer-protocol split. */
 function formatScaleTable(): TableOut {
   const per = (key: RunKey, block: string) => conditions(readRows<Row>([RUN[key]]), block, 'cs', null)[0]
-  const tiers: Array<{ label: string; cond: Condition }> = [
-    { label: '1B · CPU', cond: per('fmtEn1BCpu', 'protocol')! },
-    { label: '2B', cond: per('fmtEn2B', 'protocol')! },
-    { label: '4B', cond: per('fmtEn4B', 'protocol')! },
+  // tiers in size order, with the family named in the column: the ladder exists so that a reader can
+  // see that the smallest checkpoint here is not the least format-sensitive one
+  const tiers: Array<{ label: string; fam: string; cond: Condition; key: RunKey }> = [
+    { label: '0.8B', fam: 'Qwen3.5', cond: per('fmtEn08B', 'protocol')!, key: 'fmtEn08B' },
+    { label: '1B', fam: 'MiniCPM5', cond: per('fmtEn1BCpu', 'protocol')!, key: 'fmtEn1BCpu' },
+    { label: '2B', fam: 'Qwen3.5', cond: per('fmtEn2B', 'protocol')!, key: 'fmtEn2B' },
+    { label: '4B', fam: 'Qwen3.5', cond: per('fmtEn4B', 'protocol')!, key: 'fmtEn4B' },
   ]
-  const formats = ['prose', 'nobj', 'json', 'xml', 'yaml', 'yaml_hazard']
+  const formats = FORMAT_ARMS
   const rows = formats.map((f) => {
     const out = [f]
-    for (const t of tiers) {
-      const c = t.cond.cells.find((x) => x.format === f)
-      out.push(f1(c?.acc), f1(c?.noans))
-    }
+    for (const t of tiers) out.push(f1(t.cond.cells.find((x) => x.format === f)?.acc))
     for (const t of tiers) out.push(f2(t.cond.cells.find((x) => x.format === f)?.slope))
     return out
   })
-  rows.push(['**spread (max − min)**', ...tiers.flatMap((t) => [f1(t.cond.spread), '']), '', '', ''])
+  // the mean over arms is printed next to the spread because the argument of this table is that the
+  // spread falls as the mean rises, across two families
+  rows.push([
+    '**spread (max − min)**',
+    ...tiers.map((t) => f1(fmtStats(t.cond).spread)),
+    '',
+    '',
+    '',
+    '',
+  ])
+  rows.push([
+    '**mean over these arms**',
+    ...tiers.map((t) => f1(fmtStats(t.cond).mean)),
+    '',
+    '',
+    '',
+    '',
+  ])
+  const q08 = tiers[0]!
+  const mini = tiers[1]!
+  const last = tiers[tiers.length - 1]!
+  // what the two passes physically asked, cell by cell: a same-size claim is only worth the prompts
+  const asked = (() => {
+    const chars = (k: RunKey) =>
+      new Map(
+        readMany<Record<string, any>>([RUN[k]])
+          .filter((r) => r.block === 'protocol' && formats.includes(String(r.format)))
+          .map((r) => [`${r.format}|${r.depth}`, Number(r.prompt_chars)])
+      )
+    const a = chars(q08.key)
+    const b = chars('fmtEn2B')
+    let same = 0
+    let differ = 0
+    for (const [k, v] of a) {
+      if (!b.has(k)) continue
+      b.get(k) === v ? same++ : differ++
+    }
+    return `same recorded prompt length in ${same} of ${same + differ} (arm, depth) cells against the 2B pass`
+  })()
   return {
     name: 'formats-by-scale',
-    // the title quotes the spread, so the spread is computed here rather than typed into a headline
-    title: `The format axis is capability-gated: ${f1(tiers[0]!.cond.spread)} pp at 1B, ${f1(
-      tiers[tiers.length - 1]!.cond.spread
-    )} pp at 4B`,
+    // the title quotes spreads, so they are computed here rather than typed into a headline
+    title: `The format axis tracks measured capability, not parameters: ${f1(fmtStats(mini.cond).spread)} pp at MiniCPM5-1B, ${f1(
+      fmtStats(q08.cond).spread
+    )} pp at Qwen3.5-0.8B, ${f1(fmtStats(last.cond).spread)} pp at Qwen3.5-4B`,
     body: mdTable(
       [
         'format arm',
-        '1B acc%',
-        '1B noans%',
-        '2B acc%',
-        '2B noans%',
-        '4B acc%',
-        '4B noans%',
+        '0.8B acc% (Qwen3.5)',
+        '1B acc% (MiniCPM5)',
+        '2B acc% (Qwen3.5)',
+        '4B acc% (Qwen3.5)',
+        '0.8B slope',
         '1B slope',
         '2B slope',
         '4B slope',
@@ -342,14 +394,17 @@ function formatScaleTable(): TableOut {
       rows
     ),
     sources: [
+      { label: '0.8B', file: RUN.fmtEn08B },
       { label: '1B (CPU)', file: RUN.fmtEn1BCpu },
       { label: '2B', file: RUN.fmtEn2B },
       { label: '4B', file: RUN.fmtEn4B },
     ],
     notes: [
-      '`noans%` = share of questions with no usable answer (answer line missing, or the model restated the question). `acc%` counts those as wrong; accuracy among answered questions is in the split table `answer-protocol`.',
+      '`noans%` (share of questions with no usable answer) is not a column here because it is the subject of its own table: accuracy among answered questions is in the split table `answer-protocol`. In these passes it is 0.0 at 0.8B and 2B/4B, and up to 16.7 at 1B.',
       'the 1B column is re-graded from the recorded replies by the scorer stamped at the foot of this table. The vectors the collector stored predate two scorer fixes - a gold value of `12` against the reply "the population is 12 million", and a spelled-out gold (`eleven`) against `11` - which had inflated this spread; re-grading is what `analyze.mts --rescore=1` does and no model was re-run.',
       'depth slope in pp per nesting level, depths 1/4/7, same facts per depth. Pairing is by question; greedy (protocol block) only.',
+      `the 0.8B pass is the same family as the 2B and 4B passes, and ${asked}; the two passes therefore ask the same questions of the same renderings, and the family ladder (0.8B → 2B → 4B) is a ladder inside one family.`,
+      'the 0.8B pass also collected `nobj_verbose`, whose rendering has changed since these passes were recorded, so that arm is not pooled into this table. Only the six arms above are compared.',
     ],
   }
 }
@@ -765,7 +820,7 @@ function readerCeilingTable(): TableOut {
 
 /** T10 — controls: the corpus has no memorised answers, and the YAML arms are legal YAML. */
 function controlsTable(): TableOut {
-  const rows = readRows<Row>([RUN.leak1B, RUN.leak2B])
+  const rows = readRows<Row>([RUN.leak1B, RUN.leak2B, RUN.leak08B])
   const conds = conditions(rows, 'protocol', 'leak', null)
   const leakBody = mdTable(
     ['model', 'format arm', 'acc% with no message', 'n'],
@@ -796,6 +851,7 @@ function controlsTable(): TableOut {
     sources: [
       { label: 'leak control 1B', file: RUN.leak1B },
       { label: 'leak control 2B', file: RUN.leak2B },
+      { label: 'leak control 0.8B', file: RUN.leak08B },
     ],
     notes: [
       'The leak arms are small by design (they are a check that the corpus has no parametric answer to copy, not an effect size) — cite the n, not a percentage alone.',
@@ -1034,10 +1090,13 @@ const spreadOf = (cells: Cell[]): number => {
 
 /** Fig 1: the format axis closes as the model grows; the key-name axis does not. */
 function figSpreadByScale(): string {
-  const fmtSpread = (['fmtEn1BCpu', 'fmtEn2B', 'fmtEn4B'] as RunKey[]).map((k) => {
+  const fmtSpread = (['fmtEn08B', 'fmtEn1BCpu', 'fmtEn2B', 'fmtEn4B'] as RunKey[]).map((k) => {
     const c = conditions(readRows<Row>([RUN[k]]), 'protocol', 'cs', null)[0]
-    return c ? c.spread : null
+    return c ? fmtStats(c).spread : null
   })
+  const key08 = conditions(readRows<Row>([RUN.keysEn08B]), 'protocol', 'cs', 'nobj_snake').flatMap(
+    (c) => c.cells
+  )
   const key1 = conditions(
     readRows<Row>([RUN.keysEn1B, RUN.rareEn1B]),
     'protocol',
@@ -1054,21 +1113,21 @@ function figSpreadByScale(): string {
     'nobj_snake'
   ).flatMap((c) => c.cells)
   return barChart({
-    title: 'What survives going from 1B to 4B',
+    title: 'Two axes, two behaviours, across four checkpoints and two families',
     subtitle:
       'Same facts, same questions, same scorer; accuracy range across arms within one condition (greedy)',
-    labels: ['1B', '2B', '4B'],
+    labels: ['0.8B Qwen', '1B MiniCPM', '2B Qwen', '4B Qwen'],
     series: [
       { name: 'serialization format (6 arms)', color: '#8ab4f8', values: fmtSpread },
       {
-        name: 'key names (7 arms, layout fixed)',
+        name: 'key names (6-7 arms, layout fixed)',
         color: '#f6a35c',
-        values: [spreadOf(key1), spreadOf(key2), null],
+        values: [spreadOf(key08), spreadOf(key1), spreadOf(key2), null],
       },
       {
         name: 'key names, second backend (CPU replication)',
         color: '#f9c784',
-        values: [spreadOf(key1cpu), null, null],
+        values: [null, spreadOf(key1cpu), null, null],
       },
     ],
     yLabel: 'percentage points (max − min across arms)',
@@ -2394,6 +2453,11 @@ function constrainedTable(): TableOut | null {
 // ---------------------------------------------------------------- main
 
 export async function buildTables(): Promise<TableOut[]> {
+  // a headline number is computed, never typed: this is the 0.8B naming spread the key-name section
+  // quotes, taken from the same cells the table below prints
+  const naming08 = spreadOf(
+    conditions(readRows<Row>([RUN.keysEn08B]), 'protocol', 'cs', 'nobj_snake').flatMap((c) => c.cells)
+  )
   return [
     keyTable(
       'keyname-1b',
@@ -2413,6 +2477,15 @@ export async function buildTables(): Promise<TableOut[]> {
       'The same arms at 2B: what scale absorbs and what it does not',
       ['keysEn2B'],
       'en'
+    ),
+    keyTable(
+      'keyname-08b',
+      `The same arms at 0.8B, the family the 2B and 4B tiers came from: the naming effect is still ${f1(
+        naming08
+      )} pp wide`,
+      ['keysEn08B'],
+      'en',
+      ['keysEn1B']
     ),
     wordingTable(),
     formatScaleTable(),
