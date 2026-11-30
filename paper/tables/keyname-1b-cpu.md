@@ -14,5 +14,6 @@
 
 Sources: run = `bench/model-read/out/keys1b-en-cpu.jsonl` (sha `0a26a74b4c40`)<br>run = `bench/model-read/out/keys1b-en-cpu-rare.jsonl` (sha `4e6d4c0c4d60`)
 Note: spread (max − min) = 85.6 pp; unit of observation = one answered question; depths 1/4/7, 8 payloads, 15 questions each.
+Note: the largest contrast among naming conventions, with the placeholder arm excluded, is `abbrev` against `snake`: 15.0 pp; the placeholder arm is reported separately in the rows above.
 Note: pairing: question level, reference arm fixed to `nobj_snake` (a design choice, not the observed winner).
 Note: replication check against the other pass: the rendered prompt has the same recorded length in 168 of 168 (arm, depth, payload) cells and differs in 0. The two passes therefore differ in the serving stack, not in what was asked.

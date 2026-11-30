@@ -1,4 +1,4 @@
-## Question wording moves the score more than key names do
+## Question wording moves the score further than any naming convention does
 
 | key-name arm | natural (baseline) acc% | + per-question instruction acc% (Δpp) | paired McNemar | field-reference wording acc% (Δpp) | paired McNemar |
 |:---|---:|---:|---:|---:|---:|

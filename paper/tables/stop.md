@@ -2,7 +2,7 @@
 
 _1B, lang=en: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
 
-| what moves in the prompt | acc% | noans% | acc|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
+| what moves in the prompt | acc% | noans% | acc\|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|
 | bare `Key: value` | 92.2 | 0.0 | 92.2 | 360 | — | (reference) | 475.1 | +0.0% |
 | value ends `.` | 91.4 | 0.0 | 91.4 | 360 | -0.8 | 7/4 n.s. | 476.1 | +0.2% |
@@ -32,7 +32,7 @@ _depth profile of the same pass (question-level accuracy by payload depth)_
 
 _1B, lang=zh: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
 
-| what moves in the prompt | acc% | noans% | acc|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
+| what moves in the prompt | acc% | noans% | acc\|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|
 | bare `键： value` | 24.2 | 66.7 | 72.5 | 360 | — | (reference) | 556.8 | +0.0% |
 | value ends `。` | 28.1 | 62.5 | 74.8 | 360 | +3.9 | 0/14 p<0.01 | 557.8 | +0.2% |
@@ -62,7 +62,7 @@ _depth profile of the same pass (question-level accuracy by payload depth)_
 
 _2B, lang=en: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
 
-| what moves in the prompt | acc% | noans% | acc|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
+| what moves in the prompt | acc% | noans% | acc\|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|
 | bare `Key: value` | 94.7 | 0.0 | 94.7 | 360 | — | (reference) | 519.8 | +0.0% |
 | value ends `.` | 93.6 | 0.0 | 93.6 | 360 | -1.1 | 6/2 n.s. | 567.8 | +9.2% |
@@ -92,7 +92,7 @@ _depth profile of the same pass (question-level accuracy by payload depth)_
 
 _2B, lang=zh: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
 
-| what moves in the prompt | acc% | noans% | acc|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
+| what moves in the prompt | acc% | noans% | acc\|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|
 | bare `键： value` | 91.1 | 0.0 | 91.1 | 360 | — | (reference) | 606.9 | +0.0% |
 | value ends `。` | 90.0 | 0.0 | 90.0 | 360 | -1.1 | 5/1 n.s. | 654.9 | +7.9% |
@@ -122,7 +122,7 @@ _depth profile of the same pass (question-level accuracy by payload depth)_
 
 _4B, lang=en: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
 
-| what moves in the prompt | acc% | noans% | acc|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
+| what moves in the prompt | acc% | noans% | acc\|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|
 | bare `Key: value` | 100.0 | 0.0 | 100.0 | 360 | — | (reference) | 519.8 | +0.0% |
 | value ends `.` | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 567.8 | +9.2% |
@@ -152,7 +152,7 @@ _depth profile of the same pass (question-level accuracy by payload depth)_
 
 _4B, lang=zh: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
 
-| what moves in the prompt | acc% | noans% | acc|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
+| what moves in the prompt | acc% | noans% | acc\|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|
 | bare `键： value` | 90.8 | 0.0 | 90.8 | 360 | — | (reference) | 606.9 | +0.0% |
 | value ends `。` | 91.1 | 0.0 | 91.1 | 360 | +0.3 | 0/1 n.s. | 654.9 | +7.9% |

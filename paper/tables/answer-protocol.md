@@ -2,7 +2,7 @@
 
 _MiniCPM5-1B-Q4_K_M, lang=zh, spread 28.6 pp_
 
-| key-name arm | acc% | noans% | acc|ans | n | McNemar vs best |
+| key-name arm | acc% | noans% | acc\|ans | n | McNemar vs best |
 |:---|---:|---:|---:|---:|---:|
 | `display` | 24.7 | 66.7 | 74.2 | 360 | 75/15 z=6.32 p<0.01 |
 | `cjkstack` | 20.3 | 70.8 | 69.5 | 360 | 85/9 z=7.84 p<0.01 |
@@ -13,7 +13,7 @@ _MiniCPM5-1B-Q4_K_M, lang=zh, spread 28.6 pp_
 
 _Qwen3.5-2B-Q4_K_M, lang=zh, spread 44.4 pp_
 
-| key-name arm | acc% | noans% | acc|ans | n | McNemar vs best |
+| key-name arm | acc% | noans% | acc\|ans | n | McNemar vs best |
 |:---|---:|---:|---:|---:|---:|
 | `display` | 91.9 | 0.0 | 91.9 | 360 | (reference) |
 | `verbose` | 82.2 | 0.0 | 82.2 | 360 | 39/4 z=5.34 p<0.01 |

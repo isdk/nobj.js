@@ -14,4 +14,5 @@
 
 Sources: run = `bench/model-read/out/keys6-en-vk.jsonl` (sha `c5f9ec2384cd`)<br>run = `bench/model-read/out/rare-en-vk.jsonl` (sha `4fbd6bc5237e`)
 Note: spread (max − min) = 86.1 pp; unit of observation = one answered question; depths 1/4/7, 8 payloads, 15 questions each.
+Note: the largest contrast among naming conventions, with the placeholder arm excluded, is `abbrev` against `snake`: 16.4 pp; the placeholder arm is reported separately in the rows above.
 Note: pairing: question level, reference arm fixed to `nobj_snake` (a design choice, not the observed winner).
