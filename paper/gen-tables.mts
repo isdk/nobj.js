@@ -1732,7 +1732,7 @@ function tokenFormsTable(): TableOut | null {
 function punctuationTable(): TableOut | null {
   const pass = (file: string) => {
     if (!existsSync(file)) return null
-    const cells = conditions(readRows<Record<string, any>>([file]), 'protocol', 'cs', 'nobj').flatMap((c) => c.cells)
+    const cells = conditions(readRows<Record<string, any>>([file]) as any[], 'protocol', 'cs', 'nobj').flatMap((c) => c.cells)
     return new Map(cells.map((c) => [c.format, c]))
   }
   const TIERS: Array<{ model: string; lang: 'en' | 'zh' }> = [
