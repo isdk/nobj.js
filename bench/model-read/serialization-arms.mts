@@ -50,6 +50,10 @@ export type FormatName =
   | 'nobj_x_ascii'
   | 'nobj_x_cross'
   | 'nobj_wrap_fw'
+  | 'rel_nomark'
+  | 'rel_copula'
+  | 'rel_comma'
+  | 'rel_explicit'
   | 'prose'
 // REGISTER arms: identical keys, identical values, identical order, identical nesting — only the
 // punctuation of the line differs. This is the hypothesis that "what matters is how close the layout
@@ -96,6 +100,26 @@ export const GAP_ARMS: FormatName[] = ['nobj_sep_tight', 'nobj_sep_wide', 'nobj_
  * register versus one whose marks disagree with each other. In each language one of these arms collapses
  * onto an arm already run, which is a free measurement of the serving stack's own jitter.
  */
+/**
+ * RELATION arms. The coherence grid moves a mark that carries NOTHING: `Capital: Berlin`,
+ * `Capital： Berlin。` and `Capital Berlin` are the same proposition, so that grid can only measure
+ * register priming. These arms run on a payload where the mark IS the relation - the label and the
+ * value are both names, and which one manages which is stated nowhere except by what sits between them.
+ * The ladder goes from "the mark is the only cue" to "no mark is needed":
+ *
+ *   nomark    `Ada Grace`        no device at all: the direction is gone, only adjacency remains
+ *   comma     `Ada, Grace`       apposition: an identity reading competes with the role reading, and in
+ *                                NObj a bare `,` also ENDS the value, so this arm is deliberately not a
+ *                                legal NObj serialization - it measures what a device the grammar
+ *                                forbids would have bought
+ *   copula    `Ada is Grace` / `陈静是李伟`  a sentence, not a field: identity competes again, and the
+ *                                Chinese form carries no spaces at all, which is how it is written
+ *   explicit  `Ada's manager: Grace` / `陈静 的经理： 李伟`  CONTROL: the relation is spelled out in the
+ *                                label, so comprehension - not the device - is the ceiling
+ *
+ * Everything else (people, order, records, nesting, questions, gold answers) is identical across arms.
+ */
+export const RELATION_ARMS: FormatName[] = ['rel_nomark', 'rel_copula', 'rel_comma', 'rel_explicit']
 export const COHERENCE_ARMS: FormatName[] = [
   'nobj_x_cross',
   'nobj_wrap_fw',
@@ -235,6 +259,7 @@ function keyOf(f: Fact, fmt: FormatName, lang: Lang): string {
     REGISTER.includes(fmt) ||
     TERMINATOR_ARMS.includes(fmt) ||
     COHERENCE_ARMS.includes(fmt) ||
+    RELATION_ARMS.includes(fmt) ||
     (fmt.startsWith('nobj_') && INDENT.includes(fmt))
   )
     ? cap(f.display)
@@ -528,6 +553,33 @@ export function render(item: PayloadItem, fmt: FormatName, lang: Lang = 'en'): s
         item,
         (l) => `${IND.repeat(l.level)}${keyOf(l.fact, fmt, lang)}${sep}${l.value}`,
         (lv) => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}${lang === 'zh' ? '：' : ':'}`,
+        () => null
+      )
+    }
+
+    case 'rel_nomark':
+    case 'rel_copula':
+    case 'rel_comma':
+    case 'rel_explicit': {
+      // the device between a name and the name that manages it. Container lines keep the baseline's
+      // separator: a record header is not the treatment, the relation is.
+      const sep = lang === 'zh' ? '：' : ':'
+      const dev = (k: string, v: string) =>
+        fmt === 'rel_nomark'
+          ? `${k} ${v}`
+          : fmt === 'rel_comma'
+            ? `${k}, ${v}`
+            : fmt === 'rel_copula'
+              ? lang === 'zh'
+                ? `${k}是${v}`
+                : `${k} is ${v}`
+              : lang === 'zh'
+                ? `${k} 的经理${sep} ${v}`
+                : `${k}'s manager${sep} ${v}`
+      return walk(
+        item,
+        (l) => `${IND.repeat(l.level)}${dev(keyOf(l.fact, fmt, lang), String(l.value))}`,
+        (lv) => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}${sep}`,
         () => null
       )
     }

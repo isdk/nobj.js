@@ -13,7 +13,8 @@
  */
 import { answerOf, buildItems, QUESTIONS_ZH, type PayloadItem } from './corpus-synthetic.mts'
 import { bindQuestions, buildRecordSets, renderSet } from './corpus-near-miss-records.mts'
-import { buildCS, useCommonsenseKeyMaps, type QStyle } from './corpus-commonsense-records.mts'
+import { buildCS, type CSRecordSet, useCommonsenseKeyMaps, type QStyle } from './corpus-commonsense-records.mts'
+import { buildRelations } from './corpus-relations.mts'
 import { renderSet as renderCS } from './record-set-arms-commonsense.mts'
 import { FORMATS, questions, render, type FormatName, type Lang } from './serialization-arms.mts'
 import { provenance } from '../lib/gguf-metadata.mts'
@@ -44,7 +45,7 @@ interface Cfg {
   smoke: boolean
   /** flat, no decoys: the tier's unstructured reading floor, measured before the contrast */
   floor: boolean
-  corpus: 'synthetic' | 'cs'
+  corpus: 'synthetic' | 'cs' | 'rel'
   qstyle: QStyle
   /** no message at all: measures how much of the accuracy is prior knowledge, not reading */
   leak: boolean
@@ -72,7 +73,7 @@ function readCfg(): Cfg {
     maxTokens: numFlag('max-tokens', 800),
     smoke: hasFlag('smoke'),
     floor: hasFlag('floor'),
-    corpus: flag('corpus', 'synthetic') as 'synthetic' | 'cs',
+    corpus: flag('corpus', 'synthetic') as 'synthetic' | 'cs' | 'rel',
     qstyle: flag('qstyle', 'natural') as QStyle,
     leak: hasFlag('leak'),
     blocks: listFlag('blocks', ['protocol']) as SamplingBlock[],
@@ -81,7 +82,14 @@ function readCfg(): Cfg {
   }
 }
 
-function systemPrompt(lang: Lang): string {
+function systemPrompt(lang: Lang, corpus: Cfg['corpus'] = 'synthetic'): string {
+  // The relation corpus must NOT describe the row convention: "each line gives a person and then that
+  // person's manager" would make the device between the two names redundant, and the device is the
+  // treatment. The question carries the relation type; the line has to carry its direction.
+  if (corpus === 'rel')
+    return lang === 'zh'
+      ? '你将看到一条列出若干人物的消息。然后回答后面的问题。每个问题一行，严格按 `Q<编号>: <值>` 的格式作答。不要解释，不要复述消息。'
+      : 'You will be given a message that lists people. Then answer the questions. Reply with one line per question, exactly `Q<n>: <value>`. Do not explain and do not restate the message.'
   return lang === 'zh'
     ? '你将看到一条描述若干订单记录的消息。然后回答后面的问题。每个问题一行，严格按 `Q<编号>: <值>` 的格式作答。不要解释，不要复述消息。'
     : 'You will be given a message describing one or more order records. Then answer the questions. Reply with one line per question, exactly `Q<n>: <value>`. Do not explain and do not restate the message.'
@@ -148,7 +156,14 @@ async function runGrid(cfg: Cfg, model: string, rows: Row[], client: ReturnType<
       // (pseudo-replication, see ISSUES)
       const item = buildItems(i + 1, depth, undefined, cfg.facts)[i]
       const set = cfg.records > 1 ? buildRecordSets(i + 1, depth, cfg.records - 1, cfg.facts)[i] : null
-      const cs = cfg.corpus === 'cs' ? buildCS(i + 1, depth, cfg.records - 1, cfg.lang, cfg.qstyle)[i] : null
+      // the relation corpus is one small set per prompt: the treatment is a device between two names,
+      // and depth/nesting would only add a second variable to it
+      const cs: CSRecordSet | null =
+        cfg.corpus === 'cs'
+          ? buildCS(i + 1, depth, cfg.records - 1, cfg.lang, cfg.qstyle)[i] ?? null
+          : cfg.corpus === 'rel'
+            ? buildRelations(cfg.records, cfg.lang)
+            : null
       const qa = cs ? cs.questions.map(x => ({ q: x.q, expected: x.expected })) : qaOf(item, set, cfg.lang)
       const expected = qa.map(x => x.expected)
 
@@ -168,13 +183,13 @@ async function runGrid(cfg: Cfg, model: string, rows: Row[], client: ReturnType<
               ...qa.map((x, k) => `Q${k + 1}: ${x.q}`),
             ].join('\n')
             if (cfg.smoke) {
-              console.log(`--- prompt (${fmt}, depth ${depth}) ---\n${systemPrompt(cfg.lang)}\n\n${qtext}\n--- end ---\n`)
+              console.log(`--- prompt (${fmt}, depth ${depth}) ---\n${systemPrompt(cfg.lang, cfg.corpus)}\n\n${qtext}\n--- end ---\n`)
               continue
             }
             const t0 = Date.now()
             const r = await client.chat({
               model,
-              messages: [{ role: 'system', content: systemPrompt(cfg.lang) }, { role: 'user', content: qtext }],
+              messages: [{ role: 'system', content: systemPrompt(cfg.lang, cfg.corpus) }, { role: 'user', content: qtext }],
               max_tokens: cfg.maxTokens,
               stream: false,
               ...NO_THINK,
@@ -186,7 +201,7 @@ async function runGrid(cfg: Cfg, model: string, rows: Row[], client: ReturnType<
               ts: new Date().toISOString(),
               model,
               lang: cfg.lang,
-              arm: cfg.leak ? 'leak' : cs ? 'cs' : set ? 'bind' : 'single',
+              arm: cfg.leak ? 'leak' : cs ? (cfg.corpus === 'rel' ? 'rel' : 'cs') : set ? 'bind' : 'single',
               corpus: cfg.corpus,
               qstyle: cs ? cfg.qstyle : undefined,
               questions: qa.map(x => x.q), // audit: what was actually asked

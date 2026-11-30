@@ -13,6 +13,9 @@ export interface CSRecordSet {
   questions: { q: string; expected: string; factKey: string }[]
   containerLabel: (i: number, lang: Lang) => string
   entity: { en: string; zh: string }
+  /** which mark the record header carries; 'ascii' is what every pass recorded before the header axis
+   *  was measured, so it stays the default and only new corpora opt out */
+  wrapperMark?: 'ascii' | 'lang'
 }
 
 function asFact(f: CSFact): Fact {

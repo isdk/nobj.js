@@ -34,6 +34,12 @@ function indent(s: string, pad: string): string {
     .join('\n')
 }
 
+/** the mark on the line that names a record: the ASCII header every pass was collected with, unless the
+ *  corpus says the header is part of its own treatment */
+function headerMark(rs: CSRecordSet, lang: Lang): string {
+  return rs.wrapperMark === 'lang' ? (lang === 'zh' ? '：' : ':') : ':'
+}
+
 export function renderSet(rs: CSRecordSet, fmt: FormatName, lang: Lang = 'en'): string {
   const cont = containersFor(rs.depth).map((c) => (lang === 'zh' ? (CONT_ZH[c] ?? c) : c))
   const parts = rs.records.map((leaves, k) =>
@@ -89,7 +95,12 @@ export function renderSet(rs: CSRecordSet, fmt: FormatName, lang: Lang = 'en'): 
     case 'nobj_sep_tight':
     case 'nobj_sep_wide':
     case 'nobj_ascii_tight':
-      return parts.map((p, k) => `${rs.containerLabel(k, lang)}:\n${indent(p, indentUnit(fmt))}`).join('\n')
+      return parts.map((p, k) => `${rs.containerLabel(k, lang)}${headerMark(rs, lang)}\n${indent(p, indentUnit(fmt))}`).join('\n')
+    case 'rel_nomark':
+    case 'rel_copula':
+    case 'rel_comma':
+    case 'rel_explicit':
+      return parts.map((p, k) => `${rs.containerLabel(k, lang)}${headerMark(rs, lang)}\n${indent(p, indentUnit(fmt))}`).join('\n')
     case 'nobj_sep_fw':
     case 'nobj_term_fw':
     case 'nobj_x_fw':
