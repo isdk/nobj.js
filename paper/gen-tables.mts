@@ -1718,122 +1718,6 @@ function tokenFormsTable(): TableOut | null {
   }
 }
 
-/**
- * The punctuation axis in one table, for the body of the paper.
- *
- * The full grids (`stop`, `coherence`, `token-forms`) are 10 arms x 3 tiers x 2 languages x a depth
- * profile each, which is more detail than the claim deserves: on the fact-table payload the mark carries
- * no information (`Capital: Berlin` and `Capital Berlin` are one proposition), so what these arms price
- * is which conventions a tier still depends on, not whether a mark helps a model understand. One row per
- * contrast, one column per tier and language, every cell a paired comparison against that model's own
- * baseline: the shape that matters - large at 1B, inside noise at 2B, closed at 4B, and a sign that
- * reverses - is visible in six columns instead of sixty rows.
- */
-function punctuationTable(): TableOut | null {
-  const pass = (file: string) => {
-    if (!existsSync(file)) return null
-    const cells = conditions(readRows<Record<string, any>>([file]) as any[], 'protocol', 'cs', 'nobj').flatMap((c) => c.cells)
-    return new Map(cells.map((c) => [c.format, c]))
-  }
-  const TIERS: Array<{ model: string; lang: 'en' | 'zh' }> = [
-    { model: '1B', lang: 'en' },
-    { model: '1B', lang: 'zh' },
-    { model: '2B', lang: 'en' },
-    { model: '2B', lang: 'zh' },
-    { model: '4B', lang: 'en' },
-    { model: '4B', lang: 'zh' },
-  ]
-  const srcOf = (model: string, lang: string, grid: 'stop' | 'coher') => {
-    if (grid === 'stop') return STOP_FILES.find((f) => f.model === model && f.lang === lang)?.file ?? null
-    // pass B is the one with the wrapper and crossed-diagonal arms, so the summary reads from it
-    return COHER_GRID.find((f) => f.model === model && f.lang === lang)?.b ?? null
-  }
-  const stopCache = new Map<string, Map<string, any> | null>()
-  const coherCache = new Map<string, Map<string, any> | null>()
-  const cellsOf = (kind: 'stop' | 'coher', model: string, lang: string) => {
-    const file = srcOf(model, lang, kind)
-    if (!file) return null
-    const cache = kind === 'stop' ? stopCache : coherCache
-    if (!cache.has(file)) cache.set(file, pass(file))
-    return cache.get(file) ?? null
-  }
-  const ROWS: Array<{ label: string; fmt: string; grid: 'stop' | 'coher'; identicalEn?: string }> = [
-    { label: 'every value line closed with a stop', fmt: 'nobj_term_fullstop', grid: 'stop' },
-    { label: 'no space after the separator', fmt: 'nobj_sep_tight', grid: 'stop' },
-    { label: 'two spaces after the separator', fmt: 'nobj_sep_wide', grid: 'stop' },
-    {
-      label: 'one character on the line that names the record',
-      fmt: 'nobj_wrap_fw',
-      grid: 'coher',
-    },
-    {
-      label: 'the whole block in the other script\u2019s marks',
-      fmt: 'nobj_x_fw',
-      grid: 'coher',
-    },
-    {
-      label: 'ASCII `:` in the field lines of CJK content',
-      fmt: 'nobj_ascii',
-      grid: 'coher',
-      identicalEn: 'same bytes',
-    },
-  ]
-  const cell = (
-    r: (typeof ROWS)[number],
-    model: string,
-    lang: 'en' | 'zh'
-  ): string => {
-    const cs = cellsOf(r.grid, model, lang)
-    if (!cs) return '\u2014'
-    if (lang === 'en' && r.identicalEn) return r.identicalEn
-    const c = cs.get(r.fmt)
-    const ref = cs.get('nobj')
-    if (!c || !ref) return '\u2014'
-    const v = c.vsRef as { bOnly: number; cOnly: number; z: number | null; note: string } | null
-    const d = c.acc - ref.acc
-    const sig = !v ? 'n.s.' : /p</.test(v.note ?? '') ? v.note : 'n.s.'
-    return `${d >= 0 ? '+' : '\u2212'}${Math.abs(d).toFixed(1)} ${sig}`
-  }
-  const body = mdTable(
-    ['what changes in the reading prompt', ...TIERS.map((t) => `${t.model} ${t.lang}`)],
-    ROWS.map((r) => [r.label, ...TIERS.map((t) => cell(r, t.model, t.lang))])
-  )
-  // the spread of each pass, so "the axis closes with scale" is a number and not a phrase
-  const spread = (kind: 'stop' | 'coher', model: string, lang: 'en' | 'zh', arms: string[]) => {
-    const cs = cellsOf(kind, model, lang)
-    if (!cs) return null
-    const got = arms.map((a) => cs.get(a)?.acc).filter((x): x is number => typeof x === 'number')
-    return got.length > 1 ? Math.max(...got) - Math.min(...got) : null
-  }
-  const row = (kind: 'stop' | 'coher', label: string, arms: string[]) => {
-    const vals = TIERS.map((t) => {
-      const s = spread(kind, t.model, t.lang, arms)
-      return s === null ? '\u2014' : s.toFixed(1)
-    })
-    return [label, ...vals]
-  }
-  const full = [
-    row('stop', '_range across the 10 value-edge arms (pp)_', [...STOP_ARMS.map((a) => a.fmt), 'nobj']),
-    row('coher', '_range across the 10 register-coherence arms (pp)_', COHER_ARMS.map((a) => a.fmt)),
-  ]
-  if (full.some((r) => r.slice(1).every((v) => v === '\u2014'))) return null
-  return {
-    name: 'punctuation',
-    title: 'The punctuation of a reading prompt, priced once per contrast: large at 1B, gone at 4B, and a sign that reverses',
-    body: `${body}\n\n${mdTable(['range across the arms of the pass', ...TIERS.map((t) => `${t.model} ${t.lang}`)], full)}\n\n_Negative means the change costs accuracy. Every cell is a paired McNemar against that model\u2019s own baseline in the same pass; \u2014 means the pass has no such arm or the two arms are the same bytes._`,
-    sources: [
-      ...STOP_FILES.map((f) => ({ label: `stop ${f.model} ${f.lang}`, file: f.file })),
-      ...COHER_GRID.map((f) => ({ label: `coherence ${f.model} ${f.lang}`, file: f.b })),
-    ],
-    notes: [
-      'the full grids behind these 30 cells are Tables `stop`, `coherence` and `token-forms`; the arms are pinned in `bench/model-read/serialization-arms.test.mts` so that cutting an arm\u2019s own mark out returns the baseline byte for byte',
-      'a byte-identical pair inside one pass differs by 0.0\u20130.3 pp, which is the floor under every cell here: smaller contrasts are reported as n.s., not ranked',
-      'in the Chinese blocks at 1B most of the movement is the answer channel: `noans%` (no usable answer at all) moves 66.7 \u2192 75.0 while accuracy among answered questions stays inside 63.3\u201380.0',
-      'this table changed nothing in the writer: NOBJ emits ASCII `:` and a space, and no separator option was added. The one contrast that repeats in the same direction at every tier is the last row, and it is worth a few points at 1B, inside noise at 2B, and closed at 4B, while other rows of the same pass move the other way at the same tier',
-    ],
-  }
-}
-
 function stopTable(): TableOut | null {
   const files = STOP_FILES.filter((f) => existsSync(f.file))
   if (files.length < STOP_FILES.length) return null
@@ -1990,6 +1874,122 @@ const COHER_IDENTICAL: Record<string, Array<[string, string]>> = {
     ['nobj_term_ascii', 'nobj_x_ascii'],
   ],
   zh: [['nobj_term_fw', 'nobj_x_fw']],
+}
+
+/**
+ * The punctuation axis in one table, for the body of the paper.
+ *
+ * The full grids (`stop`, `coherence`, `token-forms`) are 10 arms x 3 tiers x 2 languages x a depth
+ * profile each, which is more detail than the claim deserves: on the fact-table payload the mark carries
+ * no information (`Capital: Berlin` and `Capital Berlin` are one proposition), so what these arms price
+ * is which conventions a tier still depends on, not whether a mark helps a model understand. One row per
+ * contrast, one column per tier and language, every cell a paired comparison against that model's own
+ * baseline: the shape that matters - large at 1B, inside noise at 2B, closed at 4B, and a sign that
+ * reverses - is visible in six columns instead of sixty rows.
+ */
+function punctuationTable(): TableOut | null {
+  const pass = (file: string) => {
+    if (!existsSync(file)) return null
+    const cells = conditions(readRows<Record<string, any>>([file]) as any[], 'protocol', 'cs', 'nobj').flatMap((c) => c.cells)
+    return new Map(cells.map((c) => [c.format, c]))
+  }
+  const TIERS: Array<{ model: string; lang: 'en' | 'zh' }> = [
+    { model: '1B', lang: 'en' },
+    { model: '1B', lang: 'zh' },
+    { model: '2B', lang: 'en' },
+    { model: '2B', lang: 'zh' },
+    { model: '4B', lang: 'en' },
+    { model: '4B', lang: 'zh' },
+  ]
+  const srcOf = (model: string, lang: string, grid: 'stop' | 'coher') => {
+    if (grid === 'stop') return STOP_FILES.find((f) => f.model === model && f.lang === lang)?.file ?? null
+    // pass B is the one with the wrapper and crossed-diagonal arms, so the summary reads from it
+    return COHER_GRID.find((f) => f.model === model && f.lang === lang)?.b ?? null
+  }
+  const stopCache = new Map<string, Map<string, any> | null>()
+  const coherCache = new Map<string, Map<string, any> | null>()
+  const cellsOf = (kind: 'stop' | 'coher', model: string, lang: string) => {
+    const file = srcOf(model, lang, kind)
+    if (!file) return null
+    const cache = kind === 'stop' ? stopCache : coherCache
+    if (!cache.has(file)) cache.set(file, pass(file))
+    return cache.get(file) ?? null
+  }
+  const ROWS: Array<{ label: string; fmt: string; grid: 'stop' | 'coher'; identicalEn?: string }> = [
+    { label: 'every value line closed with a stop', fmt: 'nobj_term_fullstop', grid: 'stop' },
+    { label: 'no space after the separator', fmt: 'nobj_sep_tight', grid: 'stop' },
+    { label: 'two spaces after the separator', fmt: 'nobj_sep_wide', grid: 'stop' },
+    {
+      label: 'one character on the line that names the record',
+      fmt: 'nobj_wrap_fw',
+      grid: 'coher',
+    },
+    {
+      label: 'the whole block in the other script\u2019s marks',
+      fmt: 'nobj_x_fw',
+      grid: 'coher',
+    },
+    {
+      label: 'ASCII `:` in the field lines of CJK content',
+      fmt: 'nobj_ascii',
+      grid: 'coher',
+      identicalEn: 'same bytes',
+    },
+  ]
+  const cell = (
+    r: (typeof ROWS)[number],
+    model: string,
+    lang: 'en' | 'zh'
+  ): string => {
+    const cs = cellsOf(r.grid, model, lang)
+    if (!cs) return '\u2014'
+    if (lang === 'en' && r.identicalEn) return r.identicalEn
+    const c = cs.get(r.fmt)
+    const ref = cs.get('nobj')
+    if (!c || !ref) return '\u2014'
+    const v = c.vsRef as { bOnly: number; cOnly: number; z: number | null; note: string } | null
+    const d = c.acc - ref.acc
+    const sig = !v ? 'n.s.' : /p</.test(v.note ?? '') ? v.note : 'n.s.'
+    return `${d >= 0 ? '+' : '\u2212'}${Math.abs(d).toFixed(1)} ${sig}`
+  }
+  const body = mdTable(
+    ['what changes in the reading prompt', ...TIERS.map((t) => `${t.model} ${t.lang}`)],
+    ROWS.map((r) => [r.label, ...TIERS.map((t) => cell(r, t.model, t.lang))])
+  )
+  // the spread of each pass, so "the axis closes with scale" is a number and not a phrase
+  const spread = (kind: 'stop' | 'coher', model: string, lang: 'en' | 'zh', arms: string[]) => {
+    const cs = cellsOf(kind, model, lang)
+    if (!cs) return null
+    const got = arms.map((a) => cs.get(a)?.acc).filter((x): x is number => typeof x === 'number')
+    return got.length > 1 ? Math.max(...got) - Math.min(...got) : null
+  }
+  const row = (kind: 'stop' | 'coher', label: string, arms: string[]) => {
+    const vals = TIERS.map((t) => {
+      const s = spread(kind, t.model, t.lang, arms)
+      return s === null ? '\u2014' : s.toFixed(1)
+    })
+    return [label, ...vals]
+  }
+  const full = [
+    row('stop', '_range across the 10 value-edge arms (pp)_', [...STOP_ARMS.map((a) => a.fmt), 'nobj']),
+    row('coher', '_range across the 10 register-coherence arms (pp)_', COHER_ARMS.map((a) => a.fmt)),
+  ]
+  if (full.some((r) => r.slice(1).every((v) => v === '\u2014'))) return null
+  return {
+    name: 'punctuation',
+    title: 'The punctuation of a reading prompt, priced once per contrast: large at 1B, gone at 4B, and a sign that reverses',
+    body: `${body}\n\n${mdTable(['range across the arms of the pass', ...TIERS.map((t) => `${t.model} ${t.lang}`)], full)}\n\n_Negative means the change costs accuracy. Every cell is a paired McNemar against that model\u2019s own baseline in the same pass; \u2014 means the pass has no such arm or the two arms are the same bytes._`,
+    sources: [
+      ...STOP_FILES.map((f) => ({ label: `stop ${f.model} ${f.lang}`, file: f.file })),
+      ...COHER_GRID.map((f) => ({ label: `coherence ${f.model} ${f.lang}`, file: f.b })),
+    ],
+    notes: [
+      'the full grids behind these 30 cells are Tables `stop`, `coherence` and `token-forms`; the arms are pinned in `bench/model-read/serialization-arms.test.mts` so that cutting an arm\u2019s own mark out returns the baseline byte for byte',
+      'a byte-identical pair inside one pass differs by 0.0\u20130.3 pp, which is the floor under every cell here: smaller contrasts are reported as n.s., not ranked',
+      'in the Chinese blocks at 1B most of the movement is the answer channel: `noans%` (no usable answer at all) moves 66.7 \u2192 75.0 while accuracy among answered questions stays inside 63.3\u201380.0',
+      'this table changed nothing in the writer: NOBJ emits ASCII `:` and a space, and no separator option was added. The one contrast that repeats in the same direction at every tier is the last row, and it is worth a few points at 1B, inside noise at 2B, and closed at 4B, while other rows of the same pass move the other way at the same tier',
+    ],
+  }
 }
 
 function coherenceTable(): TableOut | null {
