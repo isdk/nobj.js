@@ -41,6 +41,9 @@ const PROBES: Probe[] = [
   { lang: 'en', arm: 'term_space', line: 'Capital: Berlin  \n', value: 'Berlin' },
   { lang: 'en', arm: 'sep_tight', line: 'Capital:Berlin\n', value: 'Berlin' },
   { lang: 'en', arm: 'sep_wide', line: 'Capital:  Berlin\n', value: 'Berlin' },
+  { lang: 'en', arm: 'sep_fw (crossed)', line: 'Capital\uff1a Berlin\n', value: 'Berlin' },
+  { lang: 'en', arm: 'term_fw (crossed)', line: 'Capital: Berlin\u3002\n', value: 'Berlin' },
+  { lang: 'en', arm: 'x_fw (coherent)', line: 'Capital\uff1a Berlin\u3002\n', value: 'Berlin' },
   { lang: 'zh', arm: 'nobj (baseline)', line: '首都： 柏林\n', value: '柏林' },
   { lang: 'zh', arm: 'sep_tight', line: '首都：柏林\n', value: '柏林' },
   { lang: 'zh', arm: 'ascii', line: '首都: 柏林\n', value: '柏林' },
@@ -49,6 +52,8 @@ const PROBES: Probe[] = [
   { lang: 'zh', arm: 'term_fullstop', line: '首都： 柏林。\n', value: '柏林' },
   { lang: 'zh', arm: 'term_ascii', line: '首都： 柏林.\n', value: '柏林' },
   { lang: 'zh', arm: 'term_space', line: '首都： 柏林  \n', value: '柏林' },
+  { lang: 'zh', arm: 'x_ascii (coherent)', line: '首都: 柏林.\n', value: '柏林' },
+  { lang: 'zh', arm: 'x_ascii_tight', line: '首都:柏林.\n', value: '柏林' },
 ]
 
 async function tokenize(text: string): Promise<number[]> {
