@@ -2,20 +2,20 @@
 
 | model | decode block | format arm | acc% | noans% | acc|ans | n |
 |:---|---:|---:|---:|---:|---:|---:|
-| MiniCPM5-1B-fixed | protocol | `json` | 69.4 | 0.0 | 69.4 | 180 |
+| MiniCPM5-1B-fixed | protocol | `json` | 83.9 | 8.3 | 91.5 | 180 |
 | MiniCPM5-1B-fixed | protocol | `nobj` | 88.9 | 0.0 | 88.9 | 180 |
-| MiniCPM5-1B-fixed | protocol | `nobj_snake` | 42.2 | 0.0 | 42.2 | 180 |
+| MiniCPM5-1B-fixed | protocol | `nobj_snake` | 84.4 | 0.0 | 84.4 | 180 |
 | MiniCPM5-1B-fixed | protocol | `prose` | 92.2 | 0.0 | 92.2 | 180 |
-| MiniCPM5-1B-fixed | protocol | `xml` | 61.7 | 0.0 | 61.7 | 180 |
-| MiniCPM5-1B-fixed | protocol | `yaml` | 56.7 | 0.0 | 56.7 | 180 |
-| MiniCPM5-1B-fixed | protocol | `yaml_hazard` | 68.3 | 0.0 | 68.3 | 180 |
-| MiniCPM5-1B-fixed | replicate | `json` | 65.3 | 0.0 | 65.3 | 360 |
-| MiniCPM5-1B-fixed | replicate | `nobj` | 74.2 | 0.0 | 74.2 | 360 |
-| MiniCPM5-1B-fixed | replicate | `nobj_snake` | 34.7 | 0.0 | 34.7 | 360 |
+| MiniCPM5-1B-fixed | protocol | `xml` | 68.9 | 16.7 | 82.7 | 180 |
+| MiniCPM5-1B-fixed | protocol | `yaml` | 82.8 | 0.0 | 82.8 | 180 |
+| MiniCPM5-1B-fixed | protocol | `yaml_hazard` | 89.4 | 0.0 | 89.4 | 180 |
+| MiniCPM5-1B-fixed | replicate | `json` | 83.6 | 4.2 | 87.2 | 360 |
+| MiniCPM5-1B-fixed | replicate | `nobj` | 74.2 | 12.5 | 84.8 | 360 |
+| MiniCPM5-1B-fixed | replicate | `nobj_snake` | 69.2 | 16.7 | 83.0 | 360 |
 | MiniCPM5-1B-fixed | replicate | `prose` | 89.2 | 0.0 | 89.2 | 360 |
-| MiniCPM5-1B-fixed | replicate | `xml` | 40.8 | 0.0 | 40.8 | 360 |
-| MiniCPM5-1B-fixed | replicate | `yaml` | 52.2 | 0.0 | 52.2 | 360 |
-| MiniCPM5-1B-fixed | replicate | `yaml_hazard` | 64.2 | 0.0 | 64.2 | 360 |
+| MiniCPM5-1B-fixed | replicate | `xml` | 66.4 | 20.8 | 83.9 | 360 |
+| MiniCPM5-1B-fixed | replicate | `yaml` | 65.0 | 16.7 | 78.0 | 360 |
+| MiniCPM5-1B-fixed | replicate | `yaml_hazard` | 74.4 | 12.5 | 85.1 | 360 |
 | Qwen3.5-2B-Q4_K_M | protocol | `json` | 97.8 | 0.0 | 97.8 | 135 |
 | Qwen3.5-2B-Q4_K_M | protocol | `nobj` | 94.8 | 0.0 | 94.8 | 135 |
 | Qwen3.5-2B-Q4_K_M | protocol | `nobj_snake` | 97.0 | 0.0 | 97.0 | 135 |

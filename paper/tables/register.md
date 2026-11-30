@@ -24,10 +24,10 @@ _1B, lang=zh, same keys, same values, same order, same questions_
 
 | arm (punctuation of the line) | acc% | noans% | n | Δ vs bare labels (pp) | paired McNemar vs bare labels | mean tokens (this model’s tokenizer) | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| bare `Key: value` | 24.4 | 0.0 | 360 | — | (reference) | 556.8 | +0.0% |
-| `bullet` | 24.7 | 0.0 | 360 | +0.3 | z=1.00 n.s. | 604.8 | +8.6% |
-| `bold` | 25.3 | 0.0 | 360 | +0.8 | z=1.73 p<0.10 | 574.8 | +3.2% |
-| `ascii` | 20.6 | 0.0 | 360 | -3.9 | z=3.50 p<0.01 | 562.8 | +1.1% |
+| bare `Key: value` | 24.4 | 66.7 | 360 | — | (reference) | 556.8 | +0.0% |
+| `bullet` | 24.7 | 66.7 | 360 | +0.3 | z=1.00 n.s. | 604.8 | +8.6% |
+| `bold` | 25.3 | 66.7 | 360 | +0.8 | z=1.73 p<0.10 | 574.8 | +3.2% |
+| `ascii` | 20.6 | 70.8 | 360 | -3.9 | z=3.50 p<0.01 | 562.8 | +1.1% |
 
 _2B, lang=zh, same keys, same values, same order, same questions_
 

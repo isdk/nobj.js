@@ -612,7 +612,7 @@ the floor under every number in this section: contrasts smaller than it are repo
 
 **A terminator at the end of a value line is close to free in English and worth up to 12.5 pp in
 Chinese.** English 1B: `.`/`,`/`;` land within 0.8 pp of bare `Key: value` (n.s.), and `!` costs 3.1 pp
-(_p_<0.01). Chinese 1B: `。` +3.9 pp, ASCII `.` +4.1 pp, `，` +12.5 pp (1/46 discordant pairs, _p_<0.01),
+(_p_<0.01). Chinese 1B: `。` +3.9 pp, ASCII `.` +4.2 pp, `，` +12.5 pp (1/46 discordant pairs, _p_<0.01),
 each at +0.2% of the tokens.
 
 **The gain is in the answer channel, not in comprehension.** The Chinese 1B baseline leaves 66.7% of its
@@ -623,7 +623,7 @@ the record; it changes whether the 1B enters the answer channel at all. The Engl
 `noans%` 0.0 - there is nothing to fix - and its terminator arms are inert.
 
 **The gap behind the separator is a second factor, and it points the other way.** Deleting the space
-after the separator costs the Chinese 1B 8.4 pp (`：柏林`, 32/2 discordant) and 7.8 pp with an ASCII
+after the separator costs the Chinese 1B 8.3 pp (`：柏林`, 32/2 discordant) and 7.8 pp with an ASCII
 colon, while *saving* 7.8% of the tokens; keeping the gap is the best cell of the 2×2 of mark width
 (`：` vs `:`) and gap (space vs none). In English the same deletion is n.s. (−0.6 pp) and saves 3.2%.
 
@@ -1349,7 +1349,7 @@ Stated as things an author of a schema-to-text mapping can check cheaply:
    is the one register choice that repeated across two tiers — 3.9 pp at 1B, 1.4 pp at 2B — and is worth
    0.0 pp at 4B (Table `register`); bullet and emphasis markers move accuracy by ≤1.9 pp at any tier and
    change the token count far more than they change the score. Then check the two edges of the value
-   themselves: keep the gap after the separator (deleting the space after `：` costs a Chinese 1B 8.4 pp
+   themselves: keep the gap after the separator (deleting the space after `：` costs a Chinese 1B 8.3 pp
    _while saving 7.8% of its tokens_), and know what a terminator at the end of a value line buys —
    nothing in English, up to 12.5 pp in Chinese, and all of that in the answer channel (Table `stop`).
 8. Do not wrap a long value in quotes when the value can itself contain quotes: give it a block, or a
@@ -1496,7 +1496,7 @@ blocks, payload count, fingerprint, and whether it carries capture-time provenan
 
 <!-- BEGIN TABLE formats-by-scale -->
 
-## The format axis is capability-gated: 50 pp at 1B, 0 pp at 4B
+## The format axis is capability-gated: 23.3 pp at 1B, 0.0 pp at 4B
 
 | format arm | 1B acc% | 1B noans% | 2B acc% | 2B noans% | 4B acc% | 4B noans% | 1B slope | 2B slope | 4B slope |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -1512,6 +1512,7 @@ blocks, payload count, fingerprint, and whether it carries capture-time provenan
 
 Sources: 1B (CPU) = `bench/model-read/out/fixed-en-cpu.jsonl` (sha `06cb8dbb6c90`)<br>2B = `bench/model-read/out/scale-2b-en.jsonl` (sha `53750c52164c`)<br>4B = `bench/model-read/out/scale-4b-en.jsonl` (sha `6587298d8e90`)
 Note: `noans%` = share of questions with no usable answer (answer line missing, or the model restated the question). `acc%` counts those as wrong; accuracy among answered questions is in the split table `answer-protocol`.
+Note: the 1B column is re-graded from the recorded replies by the scorer stamped at the foot of this table. The vectors the collector stored predate two scorer fixes - a gold value of `12` against the reply "the population is 12 million", and a spelled-out gold (`eleven`) against `11` - which had inflated this spread; re-grading is what `analyze.mts --rescore=1` does and no model was re-run.
 Note: depth slope in pp per nesting level, depths 1/4/7, same facts per depth. Pairing is by question; greedy (protocol block) only.
 
 <!-- END TABLE formats-by-scale -->

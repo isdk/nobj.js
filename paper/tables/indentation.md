@@ -4,13 +4,13 @@ _1B, lang=en, same keys, same values, same order, same nesting, same line punctu
 
 | margin unit | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| flush left (no margin) | 90.0 | 0.0 | 180 | +1.1 | n.s. | 432.5 | -9.0% |
-| 1 space per level | 90.0 | 0.0 | 180 | +1.1 | n.s. | 448.5 | -5.7% |
-| 2 spaces per level (reference) | 88.9 | 0.0 | 180 | — | (reference) | 475.5 | +0.0% |
-| 4 spaces per level | 89.4 | 0.0 | 180 | +0.6 | n.s. | 475.5 | +0.0% |
-| one tab per level | 88.3 | 0.0 | 180 | -0.6 | n.s. | 514.5 | +8.2% |
-| YAML, 2-space margin | 83.3 | 0.0 | 180 | -5.6 | p<0.05 | 446.5 | -6.1% |
-| YAML, 4-space margin | 83.3 | 0.0 | 180 | -5.6 | p<0.05 | 446.5 | -6.1% |
+| flush left (no margin) | 90.0 | 0.0 | 90.0 | 180 | +1.1 | n.s. | 432.5 | -9.0% |
+| 1 space per level | 90.0 | 0.0 | 90.0 | 180 | +1.1 | n.s. | 448.5 | -5.7% |
+| 2 spaces per level (reference) | 88.9 | 0.0 | 88.9 | 180 | — | (reference) | 475.5 | +0.0% |
+| 4 spaces per level | 89.4 | 0.0 | 89.4 | 180 | +0.6 | n.s. | 475.5 | +0.0% |
+| one tab per level | 88.3 | 0.0 | 88.3 | 180 | -0.6 | n.s. | 514.5 | +8.2% |
+| YAML, 2-space margin | 83.3 | 0.0 | 83.3 | 180 | -5.6 | p<0.05 | 446.5 | -6.1% |
+| YAML, 4-space margin | 83.3 | 0.0 | 83.3 | 180 | -5.6 | p<0.05 | 446.5 | -6.1% |
 
 _depth profile of the same pass (question-level accuracy by payload depth)_
 
@@ -28,13 +28,13 @@ _2B, lang=en, same keys, same values, same order, same nesting, same line punctu
 
 | margin unit | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| flush left (no margin) | 96.1 | 0.0 | 180 | +1.1 | n.s. | 466.0 | -10.4% |
-| 1 space per level | 95.0 | 0.0 | 180 | +0.0 | n.s. | 493.0 | -5.2% |
-| 2 spaces per level (reference) | 95.0 | 0.0 | 180 | — | (reference) | 520.0 | +0.0% |
-| 4 spaces per level | 96.1 | 0.0 | 180 | +1.1 | n.s. | 520.0 | +0.0% |
-| one tab per level | 94.4 | 0.0 | 180 | -0.6 | n.s. | 554.0 | +6.5% |
-| YAML, 2-space margin | 96.7 | 0.0 | 180 | +1.7 | n.s. | 480.0 | -7.7% |
-| YAML, 4-space margin | 97.8 | 0.0 | 180 | +2.8 | p<0.05 | 480.0 | -7.7% |
+| flush left (no margin) | 96.1 | 0.0 | 96.1 | 180 | +1.1 | n.s. | 466.0 | -10.4% |
+| 1 space per level | 95.0 | 0.0 | 95.0 | 180 | +0.0 | n.s. | 493.0 | -5.2% |
+| 2 spaces per level (reference) | 95.0 | 0.0 | 95.0 | 180 | — | (reference) | 520.0 | +0.0% |
+| 4 spaces per level | 96.1 | 0.0 | 96.1 | 180 | +1.1 | n.s. | 520.0 | +0.0% |
+| one tab per level | 94.4 | 0.0 | 94.4 | 180 | -0.6 | n.s. | 554.0 | +6.5% |
+| YAML, 2-space margin | 96.7 | 0.0 | 96.7 | 180 | +1.7 | n.s. | 480.0 | -7.7% |
+| YAML, 4-space margin | 97.8 | 0.0 | 97.8 | 180 | +2.8 | p<0.05 | 480.0 | -7.7% |
 
 _depth profile of the same pass (question-level accuracy by payload depth)_
 
@@ -52,13 +52,13 @@ _4B, lang=en, same keys, same values, same order, same nesting, same line punctu
 
 | margin unit | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| flush left (no margin) | 100.0 | 0.0 | 180 | +0.0 | no discordant pairs | 466.0 | -10.4% |
-| 1 space per level | 100.0 | 0.0 | 180 | +0.0 | no discordant pairs | 493.0 | -5.2% |
-| 2 spaces per level (reference) | 100.0 | 0.0 | 180 | — | (reference) | 520.0 | +0.0% |
-| 4 spaces per level | 100.0 | 0.0 | 180 | +0.0 | no discordant pairs | 520.0 | +0.0% |
-| one tab per level | 100.0 | 0.0 | 180 | +0.0 | no discordant pairs | 554.0 | +6.5% |
-| YAML, 2-space margin | 100.0 | 0.0 | 180 | +0.0 | no discordant pairs | 480.0 | -7.7% |
-| YAML, 4-space margin | 100.0 | 0.0 | 180 | +0.0 | no discordant pairs | 480.0 | -7.7% |
+| flush left (no margin) | 100.0 | 0.0 | 100.0 | 180 | +0.0 | no discordant pairs | 466.0 | -10.4% |
+| 1 space per level | 100.0 | 0.0 | 100.0 | 180 | +0.0 | no discordant pairs | 493.0 | -5.2% |
+| 2 spaces per level (reference) | 100.0 | 0.0 | 100.0 | 180 | — | (reference) | 520.0 | +0.0% |
+| 4 spaces per level | 100.0 | 0.0 | 100.0 | 180 | +0.0 | no discordant pairs | 520.0 | +0.0% |
+| one tab per level | 100.0 | 0.0 | 100.0 | 180 | +0.0 | no discordant pairs | 554.0 | +6.5% |
+| YAML, 2-space margin | 100.0 | 0.0 | 100.0 | 180 | +0.0 | no discordant pairs | 480.0 | -7.7% |
+| YAML, 4-space margin | 100.0 | 0.0 | 100.0 | 180 | +0.0 | no discordant pairs | 480.0 | -7.7% |
 
 _depth profile of the same pass (question-level accuracy by payload depth)_
 
@@ -76,13 +76,13 @@ _1B, lang=zh, same keys, same values, same order, same nesting, same line punctu
 
 | margin unit | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| flush left (no margin) | 5.6 | 0.0 | 180 | -10.6 | p<0.01 | 455.3 | -18.2% |
-| 1 space per level | 15.6 | 0.0 | 180 | -0.6 | n.s. | 529.3 | -4.9% |
-| 2 spaces per level (reference) | 16.1 | 0.0 | 180 | — | (reference) | 556.3 | +0.0% |
-| 4 spaces per level | 15.6 | 0.0 | 180 | -0.6 | n.s. | 556.3 | +0.0% |
-| one tab per level | 15.6 | 0.0 | 180 | -0.6 | n.s. | 542.3 | -2.5% |
-| YAML, 2-space margin | 10.0 | 0.0 | 180 | -6.1 | p<0.01 | 555.3 | -0.2% |
-| YAML, 4-space margin | 9.4 | 0.0 | 180 | -6.7 | p<0.01 | 555.3 | -0.2% |
+| flush left (no margin) | 5.6 | 91.7 | 66.7 | 180 | -10.6 | p<0.01 | 455.3 | -18.2% |
+| 1 space per level | 15.6 | 75.0 | 62.2 | 180 | -0.6 | n.s. | 529.3 | -4.9% |
+| 2 spaces per level (reference) | 16.1 | 75.0 | 64.4 | 180 | — | (reference) | 556.3 | +0.0% |
+| 4 spaces per level | 15.6 | 75.0 | 62.2 | 180 | -0.6 | n.s. | 556.3 | +0.0% |
+| one tab per level | 15.6 | 75.0 | 62.2 | 180 | -0.6 | n.s. | 542.3 | -2.5% |
+| YAML, 2-space margin | 10.0 | 83.3 | 60.0 | 180 | -6.1 | p<0.01 | 555.3 | -0.2% |
+| YAML, 4-space margin | 9.4 | 83.3 | 56.7 | 180 | -6.7 | p<0.01 | 555.3 | -0.2% |
 
 _depth profile of the same pass (question-level accuracy by payload depth)_
 
@@ -100,13 +100,13 @@ _2B, lang=zh, same keys, same values, same order, same nesting, same line punctu
 
 | margin unit | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| flush left (no margin) | 88.3 | 0.0 | 180 | -3.9 | p<0.01 | 493.3 | -18.8% |
-| 1 space per level | 89.4 | 0.0 | 180 | -2.8 | p<0.10 | 580.3 | -4.4% |
-| 2 spaces per level (reference) | 92.2 | 0.0 | 180 | — | (reference) | 607.3 | +0.0% |
-| 4 spaces per level | 91.7 | 0.0 | 180 | -0.6 | n.s. | 607.3 | +0.0% |
-| one tab per level | 91.1 | 0.0 | 180 | -1.1 | n.s. | 580.3 | -4.4% |
-| YAML, 2-space margin | 90.6 | 0.0 | 180 | -1.7 | n.s. | 598.3 | -1.5% |
-| YAML, 4-space margin | 90.6 | 0.0 | 180 | -1.7 | n.s. | 598.3 | -1.5% |
+| flush left (no margin) | 88.3 | 0.0 | 88.3 | 180 | -3.9 | p<0.01 | 493.3 | -18.8% |
+| 1 space per level | 89.4 | 0.0 | 89.4 | 180 | -2.8 | p<0.10 | 580.3 | -4.4% |
+| 2 spaces per level (reference) | 92.2 | 0.0 | 92.2 | 180 | — | (reference) | 607.3 | +0.0% |
+| 4 spaces per level | 91.7 | 0.0 | 91.7 | 180 | -0.6 | n.s. | 607.3 | +0.0% |
+| one tab per level | 91.1 | 0.0 | 91.1 | 180 | -1.1 | n.s. | 580.3 | -4.4% |
+| YAML, 2-space margin | 90.6 | 0.0 | 90.6 | 180 | -1.7 | n.s. | 598.3 | -1.5% |
+| YAML, 4-space margin | 90.6 | 0.0 | 90.6 | 180 | -1.7 | n.s. | 598.3 | -1.5% |
 
 _depth profile of the same pass (question-level accuracy by payload depth)_
 
