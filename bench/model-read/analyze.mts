@@ -120,6 +120,20 @@ function conditionOf(r: Row): string {
 /** `ref`: compare every arm against a FIXED reference format (default: the best-scoring one).
  * Needed for key-style questions where the reference is a design choice, not the observed winner. */
 export function conditions(rows: Row[], block: string, wantArm: string | null, ref: string | null = null): Condition[] {
+  // Score with the CURRENT scorer whenever the raw reply is on the row. A scorer fix is a rescore and
+  // never a re-run of the model, and this function is what `paper/gen-tables.mts` reads: if it trusted
+  // the stored `got` vector, a table could cite yesterday's score while the fingerprint stamped on it
+  // names today's scorer (the mirrored-terminator strip changed one arm by 21.9 pp).
+  for (const r of rows) {
+    if (r.raw && r.expected?.length) {
+      const g = grade(r.expected, r.raw)
+      r.got = g.hits
+      r.correct = g.correct
+      r.missing = g.missing
+      r.echoes = g.echoes ?? 0
+      r.answered = g.answered ?? 0
+    }
+  }
   const byCond = new Map<string, Row[]>()
   // the floor arm (arm='single') is a different payload (flat, no decoys); pooling it biases
   // whichever format is used for the floor probe
