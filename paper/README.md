@@ -12,7 +12,7 @@
 
 | 主张 | 一句话 | 证据（表 = `paper/tables/` 生成物） |
 |---|---|---|
-| **P1 效应可拆解** | "格式"是一捆处理：键名语义、问法、应答协议、结构标记各自的效应量不同，混成一个"格式排名"就不可复现 | `keyname-1b` `keyname-2b` `keyname-08b` `wording` `answer-protocol` `decode-blocks` |
+| **P1 效应可拆解** | "格式"是一捆处理，而且每一臂买的是不同通道：键名语义买的是**理解**（最大，0.8B/1B/2B 都宽），问法买的是**应答意愿**，边界标点买的是**应答通道**（`noans%`，不是理解），结构标记在高档位直接归零。混成一个"格式排名"就不可复现 | `keyname-1b` `keyname-2b` `keyname-08b` `wording` `answer-protocol` `stop` `punctuation` `decode-blocks` |
 | **P2 效应被能力门控** | 格式维度随**实测能力**塌缩（同家族 Qwen3.5：0.8B 5.9 → 2B 4.4 → 4B 恰好为 0，有泄漏对照）；跨家族时参数最小的检查点反而更不敏感，所以不写成"规模"；键名维度在每个测过的检查点都宽 | `formats-by-scale` `keyname-2b` `keyname-08b` `representation-cost` `controls` |
 | **P3 宽容度可定价** | 对模型输出每撤一档格式约束，字段级 gained/lost/changed 可测；档位就是规格里的选项域，不是修辞 | `ladder` `reader-bracket` `criteria` |
 

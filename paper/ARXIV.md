@@ -30,6 +30,51 @@ suite are released under Apache-2.0 and the text under CC BY 4.0.`
 - **Version record**: v1 is the release that establishes the disclosure date. Do not edit v1 after
   submission; improvements go in v2.
 
+## Prior art searched before the timestamp (2026-11-30)
+
+A search was run through a web index that reaches Google Patents, Patsnap and Justia. It is a
+first-pass screen, not a classified search: no CPC/IPC class sweep (G06F 40/…, G06N 3/…) was run, and
+that is what a patent attorney would need to do before a filing decision. What it did establish:
+
+Queries, verbatim:
+
+- `patent "structured data" serialization "field label" natural language large language model parse tolerant`
+- `patent LLM output parsing "schema keys" instructions structured text extraction claims`
+- `patent text-based data interchange format for language models indentation line position`
+
+Nearest patent-family hits, and why none of them reads on the disclosure:
+
+- **US 2024/0311652** _Markup Language for Generative Model Prompting_ — a markup language for prompts.
+  Nearest in subject; the disclosure here is a measurement of sub-treatments of any such language, not
+  the language.
+- **US 12346649** _Systems and methods for using a text-based document format to provide context for a
+  large language model_ — format-as-context plus fine-tuning. No line-position notation, no fine-tuning
+  or training in this artifact.
+- **US 11194833** _Interchange data format system and method_ — index/compression based interchange.
+  Pre-LLM framing; no model-side measurement.
+- **US 2024/0220727** _Information extraction and image re-ordering using prompt learning_ — schema-key
+  semantic similarity for extraction. Different mechanism (vector similarity), same neighbourhood.
+
+Nearest non-patent art, which matters more for freedom to publish:
+
+- **arXiv 2604.17512** _ONTO_ (published 2026-04-19) declares each field name once and puts the hierarchy
+  in indentation: it **predates this paper**, so the notation idea is not new and nothing here may be
+  presented as inventing label-per-line, indentation-carried structure. The paper now cites it (§9).
+- **arXiv 2603.22519 / 2610.38120** (LLMON), **arXiv 2603.03306** (TOON vs JSON) — the notation-design line.
+- **arXiv 2601.06151** (PromptPort) — strict-parse vs post-repair metrics, the closest thing to the ladder.
+
+Position that follows from this, for the owner's decision:
+
+- The **notation is not the novel part** and is not presented as novel (§2.1 says the paper does not rank
+  notations). Naming it in the paper is still what makes the disclosure useful as prior art: a search for
+  the name lands on a dated description of the contract and of the measurements.
+- What the searched art does not contain is the measurement apparatus: the decomposition held at fixed
+  layout, the leak control, the capability-gated crossover, and a tolerance ladder whose rungs are option
+  values of a conformance package. A method of measurement is weak subject matter for a claim; its value
+  here is defensive, and it only defends what is public.
+- **Therefore A-pool defensive publication is the recommendation**, and the two open items are the
+  owner's one-line confirmation and, if filing is contemplated at all, a classified search by counsel.
+
 ## Pre-flight (all must pass, in this order)
 
 ```bash

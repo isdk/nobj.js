@@ -1285,12 +1285,21 @@ that the tax is not one number: the bundle separates into parts that retire at d
 part that survives — field naming — is not the part those papers price. On the reader side, parsing
 failures at the model-harness boundary are a documented bug class in deployed agents
 ([agent-reactive bugs at the model-harness boundary, arXiv 2607.15684]), which is the engineering
-reason a tolerance ladder exists at all; the nearest write-side neighbour reports schema-constrained
-agents whose output parses and is still semantically wrong ([When JSON Is Not Enough, arXiv
-2607.18261]), which is the hazard our schema-less JSON-mode row measures at 1B. There is also an active
-notation-design line — an LLM-native markup language and a post-training companion ([LLMON, arXiv
-2603.22519]; [Post-Training LLMs with LLMON, arXiv 2610.38120]). This paper deliberately does not join
-it: no table here ranks notations (§2.1), and nothing here trains a model.
+reason a tolerance ladder exists at all; that split is already a published pair of metrics — strict
+parsing against post-canonicalization scoring, with a learned verifier and an abstention policy on top
+([PromptPort, arXiv 2601.06151]) — and the ladder here is the deterministic, specification-defined
+version of it: rungs one at a time, no verifier, no model in the read path. The nearest write-side
+neighbour reports schema-constrained agents whose output parses and is still semantically wrong
+([When JSON Is Not Enough, arXiv 2607.18261]), which is the hazard our schema-less JSON-mode row
+measures at 1B. There is also an active notation-design line — an LLM-native markup language and a
+post-training companion ([LLMON, arXiv 2603.22519]; [Post-Training LLMs with LLMON, arXiv 2610.38120]),
+and a columnar notation that declares each field name once and puts the hierarchy in indentation
+([ONTO, arXiv 2604.17512]), which is structurally the nearest published neighbour to the notation §2.1
+names. That line prices tokens and asserts comprehension holds; this paper measures comprehension one
+sub-treatment at a time and finds the assertion is exactly what has to be earned: one layout moves
+**47.8 pp** across its naming arms at a single checkpoint (Table `keyname-08b`), and two of those arms
+have the same token count and still differ (Table `representation-cost`). This paper deliberately does
+not join the design line: no table here ranks notations (§2.1), and nothing here trains a model.
 
 Schema keys as carriers of instruction, and constrained decoding as a compliance mechanism, are
 active: schema-key wording acts as an instruction channel under constrained decoding
@@ -1377,16 +1386,24 @@ used cannot be checked by a reader.
     parsing failures at the boundary are a reported bug class in deployed systems; the engineering
     motivation for pricing tolerance instead of assuming it.
 19. Y. Li. _When JSON Is Not Enough: Semantic Reliability of Schema-Constrained LLM Ordering Agents._
-    arXiv 2607.18261. — output that parses and is still wrong; the closest published statement of the
-    schema-less JSON-mode hazard measured in §5.7.
+    arXiv 2607.18261. — output that parses and is still wrong; the published statement of the
+    schema-less JSON-mode hazard that §5.7 measures.
 20. M. Hind, B. Shbita, B. Wu, et al. _LLMON: An LLM-Native Markup Language to Leverage Structure and
     Semantics at the LLM Interface._ arXiv 2603.22519.
 21. B. Shbita, M. Hind, C. DeLuca, et al. _Post-Training Large Language Models with LLMON._ arXiv
     2610.38120. — together, the notation-design and training line §2.1 states this paper does not enter:
     no arm here proposes a notation for its own sake, and no arm changes weights.
+22. H. Deekeswar. _ONTO: A Token-Efficient Columnar Notation for LLM Input Optimization._ arXiv
+    2604.17512. — a notation that declares field names once and carries hierarchy in indentation, which
+    is where a reader will look for the comparison with §2.1; its evaluation is token count plus an
+    aggregate accuracy check, which is the pairing this paper argues is not enough to rank anything.
+23. V. Kotte. _PromptPort: A Reliability Layer for Cross-Model Structured Extraction._ arXiv
+    2601.06151. — strict-parsing and post-repair scores published as a pair (its ROS/CSS), the shape §5.5
+    prices one deterministic rung at a time; its repair layer uses a learned verifier, which the ladder
+    deliberately does not.
 
 Identifiers, venues and titles were re-checked against arXiv, ACL Anthology, LREC proceedings and
-yaml.org on 2026-11-29 and, for entries 13-21, on 2026-11-30 (arXiv API, `id_list` lookup). Adjacent
+yaml.org on 2026-11-29 and, for entries 13-23, on 2026-11-30 (arXiv API, `id_list` lookup). Adjacent
 work whose identifier could not be re-verified is not cited, including one item in the project's own
 reading notes.
 

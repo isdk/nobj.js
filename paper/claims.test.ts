@@ -40,7 +40,7 @@ interface Claim {
  * arm at one tier, while "costs less than the naming spread" is a claim whose ends have to be named.
  */
 const MARKERS =
-  /\b(more than|less than|fewer than|greater than|larger than|smaller than|wider than|higher than|lower than|better than|worse than|outranks|at most|no more than|up to|largest|biggest|single worst|combined|twice|tens of|retires earlier|falls with|does not survive|sits higher)\b/i
+  /\b(more than|less than|fewer than|greater than|larger than|smaller than|wider than|higher than|lower than|better than|worse than|nearest|closest|outranks|at most|no more than|up to|largest|biggest|single worst|combined|twice|tens of|retires earlier|falls with|does not survive|sits higher)\b/i
 
 const CLAIMS: Claim[] = [
   {
@@ -115,6 +115,28 @@ const CLAIMS: Claim[] = [
     text: 'the format spread runs 5.9 → 4.4 → 0.0 pp',
     tables: ['formats-by-scale'],
     why: '§6 restates the same-family ladder that Table formats-by-scale prints',
+  },
+  {
+    text: 'one layout moves **47.8 pp** across its naming arms at a single checkpoint',
+    tables: ['keyname-08b'],
+    why: 'the size of the naming axis quoted at the notation-design literature; it is the spread of that table, not a model effect',
+  },
+  {
+    text: 'two of those arms have the same token count and still differ',
+    tables: ['representation-cost', 'keyname-1b'],
+    why: 'the token-budget explanation is excluded by construction in the rare/verbose pair, not by argument',
+  },
+  {
+    text: 'which is structurally the nearest published neighbour to the notation §2.1 names',
+    tables: [],
+    why: 'a statement about literature proximity (ONTO: field names once, hierarchy in indentation), not about an arm measured here',
+    design: true,
+  },
+  {
+    text: 'nearest write-side neighbour reports schema-constrained agents whose output parses',
+    tables: [],
+    why: 'proximity to published work, not a treatment contrast in this artifact',
+    design: true,
   },
   {
     text: 'format swings the score by tens of points',
