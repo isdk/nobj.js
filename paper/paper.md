@@ -624,7 +624,7 @@ the record; it changes whether the 1B enters the answer channel at all. The Engl
 
 **The gap behind the separator is a second factor, and it points the other way.** Deleting the space
 after the separator costs the Chinese 1B 8.3 pp (`：柏林`, 32/2 discordant) and 7.8 pp with an ASCII
-colon, while *saving* 7.8% of the tokens; keeping the gap is the best cell of the 2×2 of mark width
+colon, while _saving_ 7.8% of the tokens; keeping the gap is the best cell of the 2×2 of mark width
 (`：` vs `:`) and gap (space vs none). In English the same deletion is n.s. (−0.6 pp) and saves 3.2%.
 
 **Token counts are not the currency here.** Table `token-forms` asks the serving tokenizer what each edge
@@ -1205,6 +1205,7 @@ second implementation must do, so the ruling has to precede the code.
 ## A margin the siblings disagree about: the model reads it, the model copies it, and the reader loses the field
 
 ### reads it: 1B, lang=en, questions answered correctly (%)
+
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 88.9 | 0.0 | 180 | - | (reference) | 475.5 | +0.0% |
@@ -1214,6 +1215,7 @@ second implementation must do, so the ruling has to precede the code.
 | siblings alternate two spaces and a tab | 88.9 | 0.0 | 180 | +0.0 | n.s. | 502.5 | +5.7% |
 
 ### reads it: 1B, lang=zh, questions answered correctly (%)
+
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 16.1 | 75.0 | 180 | - | (reference) | 556.3 | +0.0% |
@@ -1223,6 +1225,7 @@ second implementation must do, so the ruling has to precede the code.
 | siblings alternate two spaces and a tab | 17.2 | 75.0 | 180 | +1.1 | n.s. | 559.3 | +0.5% |
 
 ### reads it: 2B, lang=en, questions answered correctly (%)
+
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 95.0 | 0.0 | 180 | - | (reference) | 520.0 | +0.0% |
@@ -1232,6 +1235,7 @@ second implementation must do, so the ruling has to precede the code.
 | siblings alternate two spaces and a tab | 94.4 | 0.0 | 180 | -0.6 | n.s. | 547.0 | +5.2% |
 
 ### reads it: 2B, lang=zh, questions answered correctly (%)
+
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 92.2 | 0.0 | 180 | - | (reference) | 607.3 | +0.0% |
@@ -1241,6 +1245,7 @@ second implementation must do, so the ruling has to precede the code.
 | siblings alternate two spaces and a tab | 90.0 | 0.0 | 180 | -2.2 | n.s. | 607.3 | +0.0% |
 
 ### copies it: 1B re-emits a 9-line block (4 documents per layout, greedy)
+
 | input layout | byte-exact copies (of 4) | ceiling: leaves the reader keeps from the block as shown % | leaves the reader keeps from the model reply % | reply minus ceiling (pp) | replies with a tab margin | replies that flatten the margin | replies that invent ragged margins |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | no margin anywhere (control) | 3 | 50.0 | 45.8 | -4.2 | 0 | 0 | 0 |
@@ -1252,6 +1257,7 @@ second implementation must do, so the ruling has to precede the code.
 | siblings alternate two spaces and a tab | 1 | 33.3 | 58.3 | +25.0 | 2 | 2 | 0 |
 
 ### copies it: 2B re-emits a 9-line block (4 documents per layout, greedy)
+
 | input layout | byte-exact copies (of 4) | ceiling: leaves the reader keeps from the block as shown % | leaves the reader keeps from the model reply % | reply minus ceiling (pp) | replies with a tab margin | replies that flatten the margin | replies that invent ragged margins |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | no margin anywhere (control) | 4 | 50.0 | 50.0 | +0.0 | 0 | 0 | 0 |
@@ -1263,6 +1269,7 @@ second implementation must do, so the ruling has to precede the code.
 | siblings alternate two spaces and a tab | 4 | 33.3 | 33.3 | +0.0 | 4 | 0 | 0 |
 
 ### and what the reader returns: the same document in both implementations (conformance probes, not judged)
+
 | case | the document | profile | nobj-ref returns | nobj-py returns |
 |:---|---:|---:|---:|---:|
 | ind-mix-005 | siblings where one is indented with a tab and the other with two spaces (probe, not judged) | core-0.1 | {"Outer":{"A":1}} | {"Outer":{"A":1},"B":"2"} |
@@ -1357,14 +1364,14 @@ Stated as things an author of a schema-to-text mapping can check cheaply:
    parse failures — a looping reply loses every field at once, and a parse-rate table records it as one
    bad row.
 9. Do not treat a model as a layout-preserving copier, and do not trust a reader with an ambiguous
-    margin. Neither tier reproduces a bad document reliably, and the tier that reproduces the mixed
-    arm most reliably (4 of 4 byte-exact at 2B) is the one whose data comes back worst, because the
-    document itself yields only 33.3 of its leaves to the reader — while the 1B re-indents the same
-    block and recovers 58.3 (Table `indent-fidelity`). So: emit the margin from a renderer rather than
-    typing it; do not demand verbatim reproduction of a layout you have not validated; and if your
-    specification allows indentation, say what an indentation unit is and what "siblings disagree"
-    means, because two implementations of this one specification currently return a dropped field, a
-    top-level string and a lost parent object for the same bytes (`conformance/ISSUES.md` I-38).
+   margin. Neither tier reproduces a bad document reliably, and the tier that reproduces the mixed
+   arm most reliably (4 of 4 byte-exact at 2B) is the one whose data comes back worst, because the
+   document itself yields only 33.3 of its leaves to the reader — while the 1B re-indents the same
+   block and recovers 58.3 (Table `indent-fidelity`). So: emit the margin from a renderer rather than
+   typing it; do not demand verbatim reproduction of a layout you have not validated; and if your
+   specification allows indentation, say what an indentation unit is and what "siblings disagree"
+   means, because two implementations of this one specification currently return a dropped field, a
+   top-level string and a lost parent object for the same bytes (`conformance/ISSUES.md` I-38).
 10. Keep an indent; do not tune its width. 1, 2 and 4 spaces and a tab are interchangeable within noise
     at every tier we ran, while removing the margin is the treatment that hurts, and it hurts in the
     language where the label channel is already hardest — even though it saves up to 18.8% of the tokens
