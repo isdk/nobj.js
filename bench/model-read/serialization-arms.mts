@@ -44,6 +44,10 @@ export type FormatName =
   | 'nobj_sep_tight'
   | 'nobj_sep_wide'
   | 'nobj_ascii_tight'
+  | 'nobj_sep_fw'
+  | 'nobj_term_fw'
+  | 'nobj_x_fw'
+  | 'nobj_x_ascii'
   | 'prose'
 // REGISTER arms: identical keys, identical values, identical order, identical nesting — only the
 // punctuation of the line differs. This is the hypothesis that "what matters is how close the layout
@@ -81,10 +85,28 @@ export const TERMINATOR_ARMS: FormatName[] = [
 ]
 // arms whose difference from the baseline is the separator or the gap after it, not a mark at the end
 export const GAP_ARMS: FormatName[] = ['nobj_sep_tight', 'nobj_sep_wide', 'nobj_ascii_tight']
+/**
+ * COHERENCE arms: separator width x terminator width, crossed in BOTH languages. `nobj_ascii` can only
+ * say "ASCII colon hurts Chinese content"; it cannot say whether an ASCII mark is universally safe
+ * (every model saw a lot of English) or whether the right mark follows the language of the CONTENT.
+ * The mirror cell was never run: a full-width `：` inside English text. These arms change the register
+ * of the WHOLE block, record wrapper included - that is the treatment, a block that reads as one
+ * register versus one whose marks disagree with each other. In each language one of these arms collapses
+ * onto an arm already run, which is a free measurement of the serving stack's own jitter.
+ */
+export const COHERENCE_ARMS: FormatName[] = [
+  'nobj_sep_fw',
+  'nobj_term_fw',
+  'nobj_x_fw',
+  'nobj_x_ascii',
+]
 const GAP: Partial<Record<FormatName, { en: string; zh: string }>> = {
   nobj_sep_tight: { en: ':', zh: '：' },
   nobj_sep_wide: { en: ':  ', zh: '：  ' },
   nobj_ascii_tight: { en: ':', zh: ':' },
+  nobj_sep_fw: { en: '：', zh: '：' },
+  nobj_x_fw: { en: '：', zh: '：' },
+  nobj_x_ascii: { en: ':', zh: ':' },
 }
 const TERMINATOR: Partial<Record<FormatName, { en: string; zh: string }>> = {
   nobj_term_fullstop: { en: '.', zh: '。' },
@@ -95,6 +117,10 @@ const TERMINATOR: Partial<Record<FormatName, { en: string; zh: string }>> = {
   // ASCII `.` in Chinese: the mismatch. In English there is nothing to mismatch, and this arm is the
   // fullstop arm byte for byte — the contrast is Chinese-only, exactly like `nobj_ascii`.
   nobj_term_ascii: { en: '.', zh: '.' },
+  // and its mirror: a full-width terminator on an English value
+  nobj_term_fw: { en: '。', zh: '。' },
+  nobj_x_fw: { en: '。', zh: '。' },
+  nobj_x_ascii: { en: '.', zh: '.' },
 }
 /** the string an arm appends to each value line; '' for arms that do not terminate */
 export function terminatorMark(fmt: FormatName, lang: Lang): string {
@@ -196,7 +222,13 @@ function keyOf(f: Fact, fmt: FormatName, lang: Lang): string {
   if (fmt === 'nobj_snake') return f.key
   if (lang === 'zh') return f.displayZh
   // the indent arms deliberately keep the baseline's display keys: only the left margin may differ
-  return fmt === 'nobj' || REGISTER.includes(fmt) || TERMINATOR_ARMS.includes(fmt) || (fmt.startsWith('nobj_') && INDENT.includes(fmt))
+  return (
+    fmt === 'nobj' ||
+    REGISTER.includes(fmt) ||
+    TERMINATOR_ARMS.includes(fmt) ||
+    COHERENCE_ARMS.includes(fmt) ||
+    (fmt.startsWith('nobj_') && INDENT.includes(fmt))
+  )
     ? cap(f.display)
     : f.key
 }
@@ -488,6 +520,25 @@ export function render(item: PayloadItem, fmt: FormatName, lang: Lang = 'en'): s
         item,
         (l) => `${IND.repeat(l.level)}${keyOf(l.fact, fmt, lang)}${sep}${l.value}`,
         (lv) => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}${lang === 'zh' ? '：' : ':'}`,
+        () => null
+      )
+    }
+
+    case 'nobj_sep_fw':
+    case 'nobj_term_fw':
+    case 'nobj_x_fw':
+    case 'nobj_x_ascii': {
+      // the coherence grid: which WIDTH the separator has, and which WIDTH closes the value. The two
+      // factors cross in both directions, so the arms come in four cells: the baseline's own marks,
+      // the whole block in the other script's marks, and the two crossed shapes. Unlike the terminator
+      // arms above, container lines follow the separator here - a register that half-changes is not a
+      // register, it is a confound.
+      const sep = separatorOf(fmt, lang) ?? (lang === 'zh' ? '：' : ':')
+      const mark = terminatorMark(fmt, lang)
+      return walk(
+        item,
+        (l) => `${IND.repeat(l.level)}${keyOf(l.fact, fmt, lang)}${sep} ${l.value}${mark}`,
+        (lv) => `${IND.repeat(lv - 1)}${cname(item.containers[lv - 1], lang)}${sep}`,
         () => null
       )
     }

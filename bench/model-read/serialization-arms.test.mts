@@ -204,3 +204,71 @@ describe('terminator arms (where a value stops)', () => {
     }
   })
 })
+
+/**
+ * Register-COHERENCE arms. The claim under test is not "which mark is better" but "does the block read
+ * as one register": separator width x terminator width, crossed in both languages. It is what decides
+ * whether an ASCII colon is universally safe (every model saw plenty of English) or whether the right
+ * mark follows the language of the CONTENT (which is what `nobj_ascii` measured one-sidedly).
+ */
+describe('coherence arms (separator width x terminator width)', () => {
+  const setOf = (lang: Lang, depth = 4) => buildCS(3, depth, 0, lang)[0]!
+  /** baseline bytes with the separator rewritten and, optionally, a mark appended to VALUE lines only */
+  const rewrite = (base: string, sep: string, mark: string) =>
+    base
+      .split('\n')
+      .map((l) => {
+        if (!/[：:]\s+\S/.test(l)) return l.replace(/[：:]$/, sep)
+        return l.replace(/[：:] /, `${sep} `) + mark
+      })
+      .join('\n')
+
+  it('the marks are the ones the arm names say', () => {
+    expect(separatorOf('nobj_sep_fw', 'en')).toBe('：')
+    expect(separatorOf('nobj_x_ascii', 'zh')).toBe(':')
+    expect(terminatorMark('nobj_term_fw', 'en')).toBe('。')
+    expect(terminatorMark('nobj_x_ascii', 'zh')).toBe('.')
+  })
+
+  it('each arm is the baseline with its own separator and mark rewritten, nothing else', () => {
+    for (const lang of ['en', 'zh'] as Lang[]) {
+      for (const depth of [1, 4, 7]) {
+        const base = renderSet(buildCS(3, depth, 0, lang)[0]!, 'nobj', lang)
+        const cases: Array<[FormatName, string, string]> = [
+          ['nobj_sep_fw', separatorOf('nobj_sep_fw', lang)!, ''],
+          ['nobj_term_fw', lang === 'zh' ? '：' : ':', terminatorMark('nobj_term_fw', lang)],
+          ['nobj_x_fw', '：', '。'],
+          ['nobj_x_ascii', ':', '.'],
+        ]
+        for (const [arm, sep, mark] of cases)
+          expect(renderSet(setOf(lang, depth), arm, lang), `${String(arm)} d${depth} ${lang}`).toBe(
+            rewrite(base, sep, mark)
+          )
+      }
+    }
+  })
+
+  it('in one language each arm collapses onto an arm already run, which prices the server jitter', () => {
+    // Chinese already renders full-width: forcing full-width changes nothing there...
+    expect(render(ITEM, 'nobj_sep_fw', 'zh')).toBe(render(ITEM, 'nobj', 'zh'))
+    // ...and an ASCII separator plus an ASCII terminator is what the Chinese ASCII pair becomes, once
+    // the value is closed
+    expect(render(ITEM, 'nobj_x_ascii', 'zh')).not.toBe(render(ITEM, 'nobj_ascii', 'zh'))
+    // English is the mirror: ASCII is the baseline, so the coherent-ASCII arm is the ASCII terminator arm
+    expect(render(ITEM, 'nobj_x_ascii', 'en')).toBe(render(ITEM, 'nobj_term_ascii', 'en'))
+    // a full-width terminator on an English value is a crossed register, not the Chinese one
+    expect(render(ITEM, 'nobj_term_fw', 'zh')).toBe(render(ITEM, 'nobj_term_fullstop', 'zh'))
+    expect(render(ITEM, 'nobj_term_fw', 'en')).not.toBe(render(ITEM, 'nobj_term_fullstop', 'en'))
+    expect(render(ITEM, 'nobj_x_fw', 'en')).not.toBe(render(ITEM, 'nobj', 'en'))
+  })
+
+  it('the coherence grid is a 2x2 in both languages: bare, coherent, crossed', () => {
+    for (const lang of ['en', 'zh'] as Lang[]) {
+      const bare = render(ITEM, 'nobj', lang)
+      const coherent = lang === 'zh' ? bare : render(ITEM, 'nobj_sep_fw', lang)
+      const crossed = render(ITEM, 'nobj_x_ascii', lang)
+      expect(coherent === bare).toBe(lang === 'zh')
+      expect(crossed).not.toBe(bare)
+    }
+  })
+})
