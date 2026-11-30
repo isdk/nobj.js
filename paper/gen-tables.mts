@@ -1987,7 +1987,7 @@ function coherenceTable(): TableOut | null {
   return {
     name: 'coherence',
     title: 'Register coherence: the same block written with the other script\u2019s punctuation',
-    body: blocks.join('\\n\\n'),
+    body: blocks.join('\n\n'),
     sources,
     notes,
   }
