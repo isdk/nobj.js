@@ -1363,6 +1363,7 @@ second implementation must do, so the ruling has to precede the code.
 ## A margin the siblings disagree about: the model reads it, the model copies it, and the reader loses the field
 
 ### reads it: 1B, lang=en, questions answered correctly (%)
+
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 88.9 | 0.0 | 180 | - | (reference) | 475.5 | +0.0% |
