@@ -1,4 +1,4 @@
-## Question wording moves the score further than any naming convention does
+**Question wording moves the score further than any naming convention does**
 
 | key-name arm | natural (baseline) acc% | + per-question instruction acc% (Δpp) | paired McNemar | field-reference wording acc% (Δpp) | paired McNemar |
 |:---|---:|---:|---:|---:|---:|
@@ -10,6 +10,7 @@
 
 Sources: natural = `bench/model-read/out/keys6-en-vk.jsonl` (sha `c5f9ec2384cd`)<br>per-question instruction = `bench/model-read/out/keys3-en-vk-instr.jsonl` (sha `7f5b693f8630`)<br>field reference = `bench/model-read/out/keys3-en-vk-fieldref.jsonl` (sha `64c5a2f7c4ec`)
 Note: Three collections of the SAME design (1B, Vulkan, greedy, items 0–7, depths 1/4/7); the columns are not one factorial run, so the comparison is paired question-by-question across runs (`pairwise-compare.mts`), never a pooled mean.
+Note: the ranking in the title is a within-table comparison at one tier: the largest wording effect in this table is 37.8 pp, and the widest gap between the naming conventions shown here is 5.8 pp. The placeholder arm of Table `keyname-1b` is a naming convention too, and its spread belongs to that table, not to this claim.
 Note: `per-question instruction` = the natural question plus “Answer with the value only.” repeated on every question; `field reference` = asks for the value written in the declared field (which also repeats the instruction).
 Note: nobj: n=360 paired questions
 Note: nobj_snake: n=360 paired questions

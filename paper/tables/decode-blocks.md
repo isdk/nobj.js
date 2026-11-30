@@ -1,4 +1,4 @@
-## Greedy and sampled decode rank the same formats differently
+**Greedy and sampled decode rank the same formats differently**
 
 | model | decode block | format arm | acc% | noans% | acc\|ans | n |
 |:---|---:|---:|---:|---:|---:|---:|

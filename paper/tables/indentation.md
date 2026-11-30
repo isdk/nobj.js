@@ -1,4 +1,4 @@
-## How wide the left margin is costs nothing; whether there is one is not free - and the rendering that costs fewer tokens is the one that fails
+**How wide the left margin is costs nothing; whether there is one is not free - and the rendering that costs fewer tokens is the one that fails**
 
 _1B, lang=en, same keys, same values, same order, same nesting, same line punctuation_
 

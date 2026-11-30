@@ -1,4 +1,4 @@
-## Grammar-constrained writing: what a grammar takes away, and the two things it leaves alone
+**Grammar-constrained writing: what a grammar takes away, and the two things it leaves alone**
 
 _fields recovered by the reader ladder over the recorded bytes (key identity judged after scorer normalization); the two instructions with no grammar are the same 8 tasks and the same corpus_
 

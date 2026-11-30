@@ -1,4 +1,4 @@
-## Delimiter punctuation is load-bearing in a way label punctuation is not
+**Delimiter punctuation is load-bearing in a way label punctuation is not**
 
 _exact-copy score of the long value (% of gold tokens recovered by the production reader), same content in every row, only the delimiter and the instruction differ_
 

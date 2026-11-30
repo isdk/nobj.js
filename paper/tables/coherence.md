@@ -1,4 +1,4 @@
-## Register coherence: the same block written with the other script’s punctuation
+**Register coherence: the same block written with the other script’s punctuation**
 
 _1B, content in en: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
 

@@ -1,4 +1,4 @@
-## Two failure channels: comprehension (acc|ans) and answer protocol (noans)
+**Two failure channels: comprehension (acc|ans) and answer protocol (noans)**
 
 _MiniCPM5-1B-Q4_K_M, lang=zh, spread 28.6 pp_
 

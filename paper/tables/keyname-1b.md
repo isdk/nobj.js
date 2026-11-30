@@ -1,4 +1,4 @@
-## Key names carry the effect; structure markers do not (1B, English)
+**Key names carry the effect; structure markers do not (1B, English)**
 
 | key-name arm | keys as rendered (capital · currency · flag colours) | acc% [95%CI] | n | noans% | McNemar vs `nobj_snake` | depth slope pp/level |
 |:---|---:|---:|---:|---:|---:|---:|

@@ -1,4 +1,4 @@
-## Same recorded outputs, seven readers (nothing re-run)
+**Same recorded outputs, seven readers (nothing re-run)**
 
 | output group | reader | recall% | wrong% | miss% | fail% | extra fields | raw presence cap |
 |:---|---:|---:|---:|---:|---:|---:|---:|

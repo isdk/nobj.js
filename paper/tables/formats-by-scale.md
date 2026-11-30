@@ -1,4 +1,4 @@
-## The format axis is capability-gated: 23.3 pp at 1B, 0.0 pp at 4B
+**The format axis is capability-gated: 23.3 pp at 1B, 0.0 pp at 4B**
 
 | format arm | 1B acc% | 1B noans% | 2B acc% | 2B noans% | 4B acc% | 4B noans% | 1B slope | 2B slope | 4B slope |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|

@@ -1,7 +1,6 @@
-## A margin the siblings disagree about: the model reads it, the model copies it, and the reader loses the field
+**A margin the siblings disagree about: the model reads it, the model copies it, and the reader loses the field**
 
-### reads it: 1B, lang=en, questions answered correctly (%)
-
+**reads it: 1B, lang=en, questions answered correctly (%)**
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 88.9 | 0.0 | 180 | - | (reference) | 475.5 | +0.0% |
@@ -10,8 +9,7 @@
 | a child shallower than its parent | 88.9 | 0.0 | 180 | +0.0 | n.s. | 475.5 | +0.0% |
 | siblings alternate two spaces and a tab | 88.9 | 0.0 | 180 | +0.0 | n.s. | 502.5 | +5.7% |
 
-### reads it: 1B, lang=zh, questions answered correctly (%)
-
+**reads it: 1B, lang=zh, questions answered correctly (%)**
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 16.1 | 75.0 | 180 | - | (reference) | 556.3 | +0.0% |
@@ -20,8 +18,7 @@
 | a child shallower than its parent | 21.1 | 66.7 | 180 | +5.0 | p<0.05 | 556.3 | +0.0% |
 | siblings alternate two spaces and a tab | 17.2 | 75.0 | 180 | +1.1 | n.s. | 559.3 | +0.5% |
 
-### reads it: 2B, lang=en, questions answered correctly (%)
-
+**reads it: 2B, lang=en, questions answered correctly (%)**
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 95.0 | 0.0 | 180 | - | (reference) | 520.0 | +0.0% |
@@ -30,8 +27,7 @@
 | a child shallower than its parent | 95.6 | 0.0 | 180 | +0.6 | n.s. | 520.0 | +0.0% |
 | siblings alternate two spaces and a tab | 94.4 | 0.0 | 180 | -0.6 | n.s. | 547.0 | +5.2% |
 
-### reads it: 2B, lang=zh, questions answered correctly (%)
-
+**reads it: 2B, lang=zh, questions answered correctly (%)**
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 92.2 | 0.0 | 180 | - | (reference) | 607.3 | +0.0% |
@@ -40,8 +36,7 @@
 | a child shallower than its parent | 91.1 | 0.0 | 180 | -1.1 | n.s. | 607.3 | +0.0% |
 | siblings alternate two spaces and a tab | 90.0 | 0.0 | 180 | -2.2 | n.s. | 607.3 | +0.0% |
 
-### copies it: 1B re-emits a 9-line block (4 documents per layout, greedy)
-
+**copies it: 1B re-emits a 9-line block (4 documents per layout, greedy)**
 | input layout | byte-exact copies (of 4) | ceiling: leaves the reader keeps from the block as shown % | leaves the reader keeps from the model reply % | reply minus ceiling (pp) | replies with a tab margin | replies that flatten the margin | replies that invent ragged margins |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | no margin anywhere (control) | 3 | 50.0 | 45.8 | -4.2 | 0 | 0 | 0 |
@@ -52,8 +47,7 @@
 | one tab per level | 3 | 100.0 | 87.5 | -12.5 | 3 | 1 | 0 |
 | siblings alternate two spaces and a tab | 1 | 33.3 | 58.3 | +25.0 | 2 | 2 | 0 |
 
-### copies it: 2B re-emits a 9-line block (4 documents per layout, greedy)
-
+**copies it: 2B re-emits a 9-line block (4 documents per layout, greedy)**
 | input layout | byte-exact copies (of 4) | ceiling: leaves the reader keeps from the block as shown % | leaves the reader keeps from the model reply % | reply minus ceiling (pp) | replies with a tab margin | replies that flatten the margin | replies that invent ragged margins |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | no margin anywhere (control) | 4 | 50.0 | 50.0 | +0.0 | 0 | 0 | 0 |
@@ -64,8 +58,7 @@
 | one tab per level | 4 | 100.0 | 100.0 | +0.0 | 4 | 0 | 0 |
 | siblings alternate two spaces and a tab | 4 | 33.3 | 33.3 | +0.0 | 4 | 0 | 0 |
 
-### and what the reader returns: the same document in both implementations (conformance probes, not judged)
-
+**and what the reader returns: the same document in both implementations (conformance probes, not judged)**
 | case | the document | profile | nobj-ref returns | nobj-py returns |
 |:---|---:|---:|---:|---:|
 | ind-mix-005 | siblings where one is indented with a tab and the other with two spaces (probe, not judged) | core-0.1 | {"Outer":{"A":1}} | {"Outer":{"A":1},"B":"2"} |

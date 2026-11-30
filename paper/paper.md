@@ -462,7 +462,7 @@ what a grammar is responsible for; it is not a decoder benchmark.
 
 <!-- BEGIN TABLE constrained -->
 
-## Grammar-constrained writing: what a grammar takes away, and the two things it leaves alone
+**Grammar-constrained writing: what a grammar takes away, and the two things it leaves alone**
 
 _fields recovered by the reader ladder over the recorded bytes (key identity judged after scorer normalization); the two instructions with no grammar are the same 8 tasks and the same corpus_
 
@@ -578,7 +578,7 @@ score - by more than any label decoration in this table, and through a different
 
 <!-- BEGIN TABLE register -->
 
-## Punctuation inside a working layout is cheap; the layout family is not
+**Punctuation inside a working layout is cheap; the layout family is not**
 
 _1B, lang=en, same keys, same values, same order, same questions_
 
@@ -683,7 +683,7 @@ closed at every tier above the smallest.
 
 <!-- BEGIN TABLE punctuation -->
 
-## Punctuation of the reading prompt: one row per contrast, each paired against that model’s own baseline
+**Punctuation of the reading prompt: one row per contrast, each paired against that model’s own baseline**
 
 | what changes in the reading prompt | 1B en | 1B zh | 2B en | 2B zh | 4B en | 4B zh |
 |:---|---:|---:|---:|---:|---:|---:|
@@ -748,7 +748,7 @@ reason, and §6 states what a single-version write-side number can and cannot su
 
 <!-- BEGIN TABLE quoting -->
 
-## Delimiter punctuation is load-bearing in a way label punctuation is not
+**Delimiter punctuation is load-bearing in a way label punctuation is not**
 
 _exact-copy score of the long value (% of gold tokens recovered by the production reader), same content in every row, only the delimiter and the instruction differ_
 
@@ -812,7 +812,7 @@ ceiling in every arm; it is recorded as a warning about what "saturated" means, 
 
 <!-- BEGIN TABLE indentation -->
 
-## How wide the left margin is costs nothing; whether there is one is not free - and the rendering that costs fewer tokens is the one that fails
+**How wide the left margin is costs nothing; whether there is one is not free - and the rendering that costs fewer tokens is the one that fails**
 
 _1B, lang=en, same keys, same values, same order, same nesting, same line punctuation_
 
@@ -1001,10 +1001,9 @@ second implementation must do, so the ruling has to precede the code.
 
 <!-- BEGIN TABLE indent-fidelity -->
 
-## A margin the siblings disagree about: the model reads it, the model copies it, and the reader loses the field
+**A margin the siblings disagree about: the model reads it, the model copies it, and the reader loses the field**
 
-### reads it: 1B, lang=en, questions answered correctly (%)
-
+**reads it: 1B, lang=en, questions answered correctly (%)**
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 88.9 | 0.0 | 180 | - | (reference) | 475.5 | +0.0% |
@@ -1013,8 +1012,7 @@ second implementation must do, so the ruling has to precede the code.
 | a child shallower than its parent | 88.9 | 0.0 | 180 | +0.0 | n.s. | 475.5 | +0.0% |
 | siblings alternate two spaces and a tab | 88.9 | 0.0 | 180 | +0.0 | n.s. | 502.5 | +5.7% |
 
-### reads it: 1B, lang=zh, questions answered correctly (%)
-
+**reads it: 1B, lang=zh, questions answered correctly (%)**
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 16.1 | 75.0 | 180 | - | (reference) | 556.3 | +0.0% |
@@ -1023,8 +1021,7 @@ second implementation must do, so the ruling has to precede the code.
 | a child shallower than its parent | 21.1 | 66.7 | 180 | +5.0 | p<0.05 | 556.3 | +0.0% |
 | siblings alternate two spaces and a tab | 17.2 | 75.0 | 180 | +1.1 | n.s. | 559.3 | +0.5% |
 
-### reads it: 2B, lang=en, questions answered correctly (%)
-
+**reads it: 2B, lang=en, questions answered correctly (%)**
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 95.0 | 0.0 | 180 | - | (reference) | 520.0 | +0.0% |
@@ -1033,8 +1030,7 @@ second implementation must do, so the ruling has to precede the code.
 | a child shallower than its parent | 95.6 | 0.0 | 180 | +0.6 | n.s. | 520.0 | +0.0% |
 | siblings alternate two spaces and a tab | 94.4 | 0.0 | 180 | -0.6 | n.s. | 547.0 | +5.2% |
 
-### reads it: 2B, lang=zh, questions answered correctly (%)
-
+**reads it: 2B, lang=zh, questions answered correctly (%)**
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | 2 spaces at every level (reference) | 92.2 | 0.0 | 180 | - | (reference) | 607.3 | +0.0% |
@@ -1043,8 +1039,7 @@ second implementation must do, so the ruling has to precede the code.
 | a child shallower than its parent | 91.1 | 0.0 | 180 | -1.1 | n.s. | 607.3 | +0.0% |
 | siblings alternate two spaces and a tab | 90.0 | 0.0 | 180 | -2.2 | n.s. | 607.3 | +0.0% |
 
-### copies it: 1B re-emits a 9-line block (4 documents per layout, greedy)
-
+**copies it: 1B re-emits a 9-line block (4 documents per layout, greedy)**
 | input layout | byte-exact copies (of 4) | ceiling: leaves the reader keeps from the block as shown % | leaves the reader keeps from the model reply % | reply minus ceiling (pp) | replies with a tab margin | replies that flatten the margin | replies that invent ragged margins |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | no margin anywhere (control) | 3 | 50.0 | 45.8 | -4.2 | 0 | 0 | 0 |
@@ -1055,8 +1050,7 @@ second implementation must do, so the ruling has to precede the code.
 | one tab per level | 3 | 100.0 | 87.5 | -12.5 | 3 | 1 | 0 |
 | siblings alternate two spaces and a tab | 1 | 33.3 | 58.3 | +25.0 | 2 | 2 | 0 |
 
-### copies it: 2B re-emits a 9-line block (4 documents per layout, greedy)
-
+**copies it: 2B re-emits a 9-line block (4 documents per layout, greedy)**
 | input layout | byte-exact copies (of 4) | ceiling: leaves the reader keeps from the block as shown % | leaves the reader keeps from the model reply % | reply minus ceiling (pp) | replies with a tab margin | replies that flatten the margin | replies that invent ragged margins |
 |:---|---:|---:|---:|---:|---:|---:|---:|
 | no margin anywhere (control) | 4 | 50.0 | 50.0 | +0.0 | 0 | 0 | 0 |
@@ -1067,8 +1061,7 @@ second implementation must do, so the ruling has to precede the code.
 | one tab per level | 4 | 100.0 | 100.0 | +0.0 | 4 | 0 | 0 |
 | siblings alternate two spaces and a tab | 4 | 33.3 | 33.3 | +0.0 | 4 | 0 | 0 |
 
-### and what the reader returns: the same document in both implementations (conformance probes, not judged)
-
+**and what the reader returns: the same document in both implementations (conformance probes, not judged)**
 | case | the document | profile | nobj-ref returns | nobj-py returns |
 |:---|---:|---:|---:|---:|
 | ind-mix-005 | siblings where one is indented with a tab and the other with two spaces (probe, not judged) | core-0.1 | {"Outer":{"A":1}} | {"Outer":{"A":1},"B":"2"} |
@@ -1368,7 +1361,7 @@ blocks, payload count, fingerprint, and whether it carries capture-time provenan
 
 <!-- BEGIN TABLE formats-by-scale -->
 
-## The format axis is capability-gated: 23.3 pp at 1B, 0.0 pp at 4B
+**The format axis is capability-gated: 23.3 pp at 1B, 0.0 pp at 4B**
 
 | format arm | 1B acc% | 1B noans% | 2B acc% | 2B noans% | 4B acc% | 4B noans% | 1B slope | 2B slope | 4B slope |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -1391,7 +1384,7 @@ Note: depth slope in pp per nesting level, depths 1/4/7, same facts per depth. P
 
 <!-- BEGIN TABLE representation-cost -->
 
-## Representation overhead per arm, counted by the model’s own tokenizer
+**Representation overhead per arm, counted by the model’s own tokenizer**
 
 | arm (lang/format) | tokenizer | mean tokens | d1 | d7 | token growth d1→d7 | chars/token |
 |:---|---:|---:|---:|---:|---:|---:|
@@ -1425,7 +1418,7 @@ Note: Two collections measured the same `en/nobj` and `en/nobj_snake` arms; the 
 
 <!-- BEGIN TABLE keyname-1b -->
 
-## Key names carry the effect; structure markers do not (1B, English)
+**Key names carry the effect; structure markers do not (1B, English)**
 
 | key-name arm | keys as rendered (capital · currency · flag colours) | acc% [95%CI] | n | noans% | McNemar vs `nobj_snake` | depth slope pp/level |
 |:---|---:|---:|---:|---:|---:|---:|
@@ -1448,7 +1441,7 @@ Note: pairing: question level, reference arm fixed to `nobj_snake` (a design cho
 
 <!-- BEGIN TABLE keyname-1b-cpu -->
 
-## The same key-name arms replayed on a second inference backend (1B, English, CPU)
+**The same key-name arms replayed on a second inference backend (1B, English, CPU)**
 
 | key-name arm | keys as rendered (capital · currency · flag colours) | acc% [95%CI] | n | noans% | McNemar vs `nobj_snake` | depth slope pp/level |
 |:---|---:|---:|---:|---:|---:|---:|
@@ -1472,7 +1465,7 @@ Note: replication check against the other pass: the rendered prompt has the same
 
 <!-- BEGIN TABLE keyname-2b -->
 
-## The same arms at 2B: what scale absorbs and what it does not
+**The same arms at 2B: what scale absorbs and what it does not**
 
 | key-name arm | keys as rendered (capital · currency · flag colours) | acc% [95%CI] | n | noans% | McNemar vs `nobj_snake` | depth slope pp/level |
 |:---|---:|---:|---:|---:|---:|---:|
@@ -1495,7 +1488,7 @@ Note: pairing: question level, reference arm fixed to `nobj_snake` (a design cho
 
 <!-- BEGIN TABLE wording -->
 
-## Question wording moves the score further than any naming convention does
+**Question wording moves the score further than any naming convention does**
 
 | key-name arm | natural (baseline) acc% | + per-question instruction acc% (Δpp) | paired McNemar | field-reference wording acc% (Δpp) | paired McNemar |
 |:---|---:|---:|---:|---:|---:|
@@ -1507,6 +1500,7 @@ Note: pairing: question level, reference arm fixed to `nobj_snake` (a design cho
 
 Sources: natural = `bench/model-read/out/keys6-en-vk.jsonl` (sha `c5f9ec2384cd`)<br>per-question instruction = `bench/model-read/out/keys3-en-vk-instr.jsonl` (sha `7f5b693f8630`)<br>field reference = `bench/model-read/out/keys3-en-vk-fieldref.jsonl` (sha `64c5a2f7c4ec`)
 Note: Three collections of the SAME design (1B, Vulkan, greedy, items 0–7, depths 1/4/7); the columns are not one factorial run, so the comparison is paired question-by-question across runs (`pairwise-compare.mts`), never a pooled mean.
+Note: the ranking in the title is a within-table comparison at one tier: the largest wording effect in this table is 37.8 pp, and the widest gap between the naming conventions shown here is 5.8 pp. The placeholder arm of Table `keyname-1b` is a naming convention too, and its spread belongs to that table, not to this claim.
 Note: `per-question instruction` = the natural question plus “Answer with the value only.” repeated on every question; `field reference` = asks for the value written in the declared field (which also repeats the instruction).
 Note: nobj: n=360 paired questions
 Note: nobj_snake: n=360 paired questions
@@ -1516,7 +1510,7 @@ Note: nobj_verbose: n=360 paired questions
 
 <!-- BEGIN TABLE answer-protocol -->
 
-## Two failure channels: comprehension (acc|ans) and answer protocol (noans)
+**Two failure channels: comprehension (acc|ans) and answer protocol (noans)**
 
 _MiniCPM5-1B-Q4_K_M, lang=zh, spread 28.6 pp_
 
@@ -1546,7 +1540,7 @@ Note: The ranking by `acc%` and by `acc|ans` is not the same: at 1B the CJK disp
 
 <!-- BEGIN TABLE decode-blocks -->
 
-## Greedy and sampled decode rank the same formats differently
+**Greedy and sampled decode rank the same formats differently**
 
 | model | decode block | format arm | acc% | noans% | acc\|ans | n |
 |:---|---:|---:|---:|---:|---:|---:|
@@ -1606,7 +1600,7 @@ Note: `protocol` = temperature 0, top_p 1, seed 42. `replicate` = temperature 0.
 
 <!-- BEGIN TABLE reader-bracket -->
 
-## Same recorded outputs, seven readers (nothing re-run)
+**Same recorded outputs, seven readers (nothing re-run)**
 
 | output group | reader | recall% | wrong% | miss% | fail% | extra fields | raw presence cap |
 |:---|---:|---:|---:|---:|---:|---:|---:|
@@ -1677,7 +1671,7 @@ Note: `yaml`/`json_*` receive fence stripping as preprocessing (without it they 
 
 <!-- BEGIN TABLE reader-ceiling -->
 
-## On the read side, a forgiving extractor buys almost nothing
+**On the read side, a forgiving extractor buys almost nothing**
 
 | run (question wording) | arm | positional acc% | binding ceiling acc% | gap pp | answered facts |
 |:---|---:|---:|---:|---:|---:|
@@ -1710,7 +1704,7 @@ Note: The one large extraction artifact this project found on the read side was 
 
 <!-- BEGIN TABLE ladder-2b -->
 
-## The same ladder over a second model’s recorded replies (2B)
+**The same ladder over a second model’s recorded replies (2B)**
 
 _field recall % per tolerance rung (key identity judged after scorer normalization)_
 
@@ -1838,7 +1832,7 @@ Note: L6 (`boundaries: any-field-line`) measures a rule the specification has NO
 
 <!-- BEGIN TABLE ladder -->
 
-## Tolerance ladder: the same 1B recorded bytes re-read by 8 readers
+**Tolerance ladder: the same 1B recorded bytes re-read by 8 readers**
 
 _field recall % per tolerance rung (key identity judged after scorer normalization)_
 
@@ -1966,7 +1960,7 @@ Note: L6 (`boundaries: any-field-line`) measures a rule the specification has NO
 
 <!-- BEGIN TABLE criteria -->
 
-## The criteria package: what the tolerance rungs are defined on
+**The criteria package: what the tolerance rungs are defined on**
 
 | implementation | role | graded pass | graded fail | ungraded probe | skipped |
 |:---|---:|---:|---:|---:|---:|
@@ -1992,7 +1986,7 @@ Note: skipped reasons on the second implementation: {"requires profile 'full'":7
 
 <!-- BEGIN TABLE controls -->
 
-## Two controls that keep the read-side result from being an artifact
+**Two controls that keep the read-side result from being an artifact**
 
 _no message given (the model cannot have read the facts)_:
 
@@ -2030,7 +2024,7 @@ Note: The hazard arm uses anchors/aliases, `<<` merge keys, block scalars, `!!st
 
 <!-- BEGIN TABLE runs -->
 
-## Recorded runs cited by the manuscript
+**Recorded runs cited by the manuscript**
 
 | file | rows | model | lang | arm | qstyle | decode blocks | depths | payloads | constraint | sha12 | capture stamp | serving config |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -2114,7 +2108,7 @@ carries a `pass` column rather than a pooled estimate: the arms' signs are not c
 
 <!-- BEGIN TABLE stop -->
 
-## Where a value stops and where it begins: what the reading prompt may put at the edge of a value
+**Where a value stops and where it begins: what the reading prompt may put at the edge of a value**
 
 _1B, lang=en: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
 
@@ -2311,7 +2305,7 @@ Note: the Chinese 1B blocks are dominated by the answer channel, not the compreh
 
 <!-- BEGIN TABLE token-forms -->
 
-## What the tokenizer does at a value edge: same token count, different token
+**What the tokenizer does at a value edge: same token count, different token**
 
 _MiniCPM5-1B-Q4_K_M (the tokenizer of the model that ran the grid)_
 
@@ -2384,7 +2378,7 @@ Note: the Chinese tight separator DELETES a token (the space after `：` is its 
 
 <!-- BEGIN TABLE coherence -->
 
-## Register coherence: the same block written with the other script’s punctuation
+**Register coherence: the same block written with the other script’s punctuation**
 
 _1B, content in en: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
 

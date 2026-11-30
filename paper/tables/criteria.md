@@ -1,4 +1,4 @@
-## The criteria package: what the tolerance rungs are defined on
+**The criteria package: what the tolerance rungs are defined on**
 
 | implementation | role | graded pass | graded fail | ungraded probe | skipped |
 |:---|---:|---:|---:|---:|---:|

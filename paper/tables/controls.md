@@ -1,4 +1,4 @@
-## Two controls that keep the read-side result from being an artifact
+**Two controls that keep the read-side result from being an artifact**
 
 _no message given (the model cannot have read the facts)_:
 

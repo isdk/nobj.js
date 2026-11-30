@@ -1,4 +1,4 @@
-## Representation overhead per arm, counted by the model’s own tokenizer
+**Representation overhead per arm, counted by the model’s own tokenizer**
 
 | arm (lang/format) | tokenizer | mean tokens | d1 | d7 | token growth d1→d7 | chars/token |
 |:---|---:|---:|---:|---:|---:|---:|

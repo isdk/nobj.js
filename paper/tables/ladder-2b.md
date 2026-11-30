@@ -1,4 +1,4 @@
-## The same ladder over a second model’s recorded replies (2B)
+**The same ladder over a second model’s recorded replies (2B)**
 
 _field recall % per tolerance rung (key identity judged after scorer normalization)_
 

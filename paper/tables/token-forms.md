@@ -1,4 +1,4 @@
-## What the tokenizer does at a value edge: same token count, different token
+**What the tokenizer does at a value edge: same token count, different token**
 
 _MiniCPM5-1B-Q4_K_M (the tokenizer of the model that ran the grid)_
 

@@ -1,4 +1,4 @@
-## Tolerance ladder: the same 1B recorded bytes re-read by 8 readers
+**Tolerance ladder: the same 1B recorded bytes re-read by 8 readers**
 
 _field recall % per tolerance rung (key identity judged after scorer normalization)_
 

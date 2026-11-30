@@ -1,4 +1,4 @@
-## Punctuation of the reading prompt: one row per contrast, each paired against that model’s own baseline
+**Punctuation of the reading prompt: one row per contrast, each paired against that model’s own baseline**
 
 | what changes in the reading prompt | 1B en | 1B zh | 2B en | 2B zh | 4B en | 4B zh |
 |:---|---:|---:|---:|---:|---:|---:|

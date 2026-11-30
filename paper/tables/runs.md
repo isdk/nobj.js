@@ -1,4 +1,4 @@
-## Recorded runs cited by the manuscript
+**Recorded runs cited by the manuscript**
 
 | file | rows | model | lang | arm | qstyle | decode blocks | depths | payloads | constraint | sha12 | capture stamp | serving config |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|

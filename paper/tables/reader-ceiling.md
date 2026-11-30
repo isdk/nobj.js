@@ -1,4 +1,4 @@
-## On the read side, a forgiving extractor buys almost nothing
+**On the read side, a forgiving extractor buys almost nothing**
 
 | run (question wording) | arm | positional acc% | binding ceiling acc% | gap pp | answered facts |
 |:---|---:|---:|---:|---:|---:|
