@@ -18,26 +18,25 @@ art that no applicant — including this author — can later claim as an invent
 ## Abstract
 
 Structured text between a model and a program is usually treated as one choice — "ask for JSON" —
-and judged on one axis. Four separable axes are measured instead: serialization structure; key naming
+judged on one axis. Four separable axes are measured instead: serialization structure; key naming
 (layout fixed, only field-label spelling changes); question wording; the answer protocol. Judge-free
-scoring, three locally quantized models (1B, 2B, 4B), two languages, and a no-message control that
-bounds parametric recall. The format axis disappears with scale: the spread across serializations is
-**23.3 pp at 1B**, smaller at 2B, and **exactly 0.0 pp at 4B**, so a format study run on a capable
-model measures nothing. The axes that survive are naming and wording. A field labelled with a
-placeholder instead of a word costs more than every structural marker combined, and most of that
-penalty survives scaling; repeating an answer-format instruction after every question moves the score
-more than any label style does. Reading side: a forgiving extractor recovers almost nothing, because
-the value is absent from the reply rather than mis-extracted. Writing side: tolerance is priced by
-re-reading recorded replies with a ladder of readers whose rungs are option values in a conformance
-package — strict JSON recovers nothing, a declared-key line channel recovers most fields, a general
-JSON repair tool nothing. A grammar-constrained baseline marks the edge: it removes every structural
-failure priced here and leaves the rest, and at 1B a grammar emitting placeholder keys still
-mis-places values (accuracy by slot 23.5), an effect gone at 2B. Both headline effects replicate: key
-naming on a second inference backend (spread 85.6 pp against 86.1 pp), and the ladder's first rung on
-a second model (seven of eight output groups improve, none worsen). Everything else measured —
-structural markers, layout family, indentation, punctuation — moves the score by at most 8.3 pp, only
-at the smallest tier, and with signs that reverse between tiers. Every number is generated from
-recorded bytes by one command; the criteria package carries an independent second implementation.
+scoring, three locally quantized models (1B, 2B, 4B), two languages, a no-message control for parametric recall. The format axis disappears with scale: the spread across serializations is
+**23.3 pp at 1B**, smaller at 2B, and **0.0 pp at 4B** — a format study run on a capable model
+measures nothing. The axes that survive are naming and wording. A field labelled with a placeholder
+rather than a word costs more than every structural marker combined, and most of that penalty survives
+scaling; repeating an answer-format instruction after every question moves the score more than any
+label style. Reading side: a forgiving extractor recovers almost nothing, because the value is absent
+from the reply rather than mis-extracted. Writing side: tolerance is priced by re-reading recorded
+replies with a ladder of readers whose rungs are option values in a conformance package — strict JSON
+recovers nothing, a declared-key line channel most fields, a general JSON repair tool nothing. A
+grammar-constrained baseline removes every structural failure priced here and leaves the rest: at 1B a
+grammar emitting placeholder keys still mis-places values (accuracy by slot 23.5), gone at 2B. Both
+headline effects replicate: key naming on a second inference backend (spread 85.6 pp against 86.1 pp),
+and the ladder's first rung on a second model (seven of eight output groups improve, none worsen).
+Everything else measured — structural markers, layout family, indentation, punctuation — moves the
+score by at most 8.3 pp, only at the smallest tier, with signs that reverse between tiers. Every
+number is generated from recorded bytes by one command; the criteria package carries an independent
+second implementation.
 
 ## 1 Introduction
 
