@@ -1498,11 +1498,7 @@ function indentFidelityTable(): TableOut | null {
     name: 'indent-fidelity',
     title:
       'A margin the siblings disagree about: the model reads it, the model copies it, and the reader loses the field',
-    // prettier wants a blank line between a heading and the table that follows it; the splice has to
-    // agree with it or `npm run format` fails on a manuscript the generator just wrote
-    body: blocks
-      .join('\n\n')
-      .replace(/\n(### [^\n]*)\n/g, '\n$1\n\n'),
+    body: blocks.join('\n\n'),
     sources: [
       ...RAG_FILES.map((f) => ({ label: `read ${f.model} ${f.lang}`, file: RUN[f.file] })),
       { label: 'copy probe 1B', file: RUN.copy1B },
@@ -2241,8 +2237,20 @@ export async function buildTables(): Promise<TableOut[]> {
 }
 
 /** Render one table the way it appears in `paper/tables/<name>.md` and inside the manuscript. */
+/**
+ * Markdown the way prettier writes it: a blank line on both sides of a heading. A generator that emits
+ * `### heading` followed straight by a table produces a file prettier rewrites, and then `npm run format`
+ * fails on a manuscript the generator itself just spliced - a gate that fails on its own output is a gate
+ * nobody trusts.
+ */
+const mdSpacing = (s: string) =>
+  s
+    .trim()
+    .replace(/\n+(#{2,4} [^\n]*)\n+/g, '\n\n$1\n\n')
+    .replace(/^(#{2,4} [^\n]*)\n+/, '$1\n\n')
+
 export function renderTable(t: TableOut): string {
-  return [`## ${t.title}`, '', t.body, '', footer(t.title, t.sources, t.notes), ''].join('\n')
+  return [`## ${t.title}`, '', mdSpacing(t.body), '', footer(t.title, t.sources, t.notes), ''].join('\n')
 }
 
 /**
@@ -2263,7 +2271,7 @@ export function spliceManuscript(
     if (!re.test(md)) continue
     md = md.replace(
       re,
-      `<!-- BEGIN TABLE ${t.name} -->\n\n${byName.get(t.name)!.trimEnd()}\n\n<!-- END TABLE ${t.name} -->`
+      `<!-- BEGIN TABLE ${t.name} -->\n\n${mdSpacing(byName.get(t.name)!)}\n\n<!-- END TABLE ${t.name} -->`
     )
   }
   for (const m of md.matchAll(/<!-- BEGIN TABLE ([a-z0-9-]+) -->/g))
