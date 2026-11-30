@@ -12,7 +12,7 @@ _no message given (the model cannot have read the facts)_:
 | Qwen3.5-2B-Q4_K_M | `prose` | 0.0 [0.0±5.7] | 30 |
 | Qwen3.5-2B-Q4_K_M | `yaml` | 0.0 [0.0±5.7] | 30 |
 
-_the YAML arms really are YAML 1.2 (js-yaml), including the hazard arm_:
+_the YAML arms are YAML 1.2 (js-yaml), including the hazard arm_:
 
 | depth | arm | parse | top-level keys |
 |:---|---:|---:|---:|

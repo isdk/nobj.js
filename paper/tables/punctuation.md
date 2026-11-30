@@ -1,4 +1,4 @@
-## The punctuation of a reading prompt, priced once per contrast: large at 1B, gone at 4B, and a sign that reverses
+## Punctuation of the reading prompt: one row per contrast, each paired against that model’s own baseline
 
 | what changes in the reading prompt | 1B en | 1B zh | 2B en | 2B zh | 4B en | 4B zh |
 |:---|---:|---:|---:|---:|---:|---:|
@@ -22,4 +22,4 @@ Sources: stop 1B en = `bench/model-read/out/stop-en-1b.jsonl` (sha `aa65157b7cfa
 Note: the full grids behind these 30 cells are Tables `stop`, `coherence` and `token-forms`; the arms are pinned in `bench/model-read/serialization-arms.test.mts` so that cutting an arm’s own mark out returns the baseline byte for byte
 Note: a byte-identical pair inside one pass differs by 0.0–0.3 pp, which is the floor under every cell here: smaller contrasts are reported as n.s., not ranked
 Note: in the Chinese blocks at 1B most of the movement is the answer channel: `noans%` (no usable answer at all) moves 66.7 → 75.0 while accuracy among answered questions stays inside 63.3–80.0
-Note: this table changed nothing in the writer: NOBJ emits ASCII `:` and a space, and no separator option was added. The one contrast that repeats in the same direction at every tier is the last row, and it is worth a few points at 1B, inside noise at 2B, and closed at 4B, while other rows of the same pass move the other way at the same tier
+Note: the reference implementation emits ASCII `:` and a space and offers no separator option; the last row is the only contrast whose sign repeats across tiers, and other rows of the same pass move the other way at the same tier

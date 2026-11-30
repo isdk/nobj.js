@@ -630,7 +630,7 @@ closed at every tier above the smallest.
 
 <!-- BEGIN TABLE punctuation -->
 
-## The punctuation of a reading prompt, priced once per contrast: large at 1B, gone at 4B, and a sign that reverses
+## Punctuation of the reading prompt: one row per contrast, each paired against that model’s own baseline
 
 | what changes in the reading prompt | 1B en | 1B zh | 2B en | 2B zh | 4B en | 4B zh |
 |:---|---:|---:|---:|---:|---:|---:|
@@ -654,7 +654,7 @@ Sources: stop 1B en = `bench/model-read/out/stop-en-1b.jsonl` (sha `aa65157b7cfa
 Note: the full grids behind these 30 cells are Tables `stop`, `coherence` and `token-forms`; the arms are pinned in `bench/model-read/serialization-arms.test.mts` so that cutting an arm’s own mark out returns the baseline byte for byte
 Note: a byte-identical pair inside one pass differs by 0.0–0.3 pp, which is the floor under every cell here: smaller contrasts are reported as n.s., not ranked
 Note: in the Chinese blocks at 1B most of the movement is the answer channel: `noans%` (no usable answer at all) moves 66.7 → 75.0 while accuracy among answered questions stays inside 63.3–80.0
-Note: this table changed nothing in the writer: NOBJ emits ASCII `:` and a space, and no separator option was added. The one contrast that repeats in the same direction at every tier is the last row, and it is worth a few points at 1B, inside noise at 2B, and closed at 4B, while other rows of the same pass move the other way at the same tier
+Note: the reference implementation emits ASCII `:` and a space and offers no separator option; the last row is the only contrast whose sign repeats across tiers, and other rows of the same pass move the other way at the same tier
 
 <!-- END TABLE punctuation -->
 
@@ -1896,7 +1896,7 @@ _no message given (the model cannot have read the facts)_:
 | Qwen3.5-2B-Q4_K_M | `prose` | 0.0 [0.0±5.7] | 30 |
 | Qwen3.5-2B-Q4_K_M | `yaml` | 0.0 [0.0±5.7] | 30 |
 
-_the YAML arms really are YAML 1.2 (js-yaml), including the hazard arm_:
+_the YAML arms are YAML 1.2 (js-yaml), including the hazard arm_:
 
 | depth | arm | parse | top-level keys |
 |:---|---:|---:|---:|
@@ -1974,7 +1974,7 @@ Note: The hazard arm uses anchors/aliases, `<<` merge keys, block scalars, `!!st
 
 Sources: (no recorded run behind this table)
 Note: `serving config` = what the collector read off the serving process (`GET /props`): context size, model alias, build. Context size alone can move an accuracy number, so a run whose server is unknown is marked, not assumed. Runs recorded before that stamp existed show `— (not recorded)`, which is the honest reading of a file name like `fixed-en-cpu`.
-Note: this column also caught a collection error instead of merely documenting one: a probe file named for a larger model carried rows that a smaller model had answered, because that server still held the port. The rows were re-collected, and the probe collector now refuses to write anything when the model the serving process reports does not match the model the run claims (`bench/model-write/indent-copy.mts`), so the same mistake cannot reach a table again
+Note: this column caught a collection error: a probe file named for a larger model carried rows that a smaller model had answered, because that server still held the port. The rows were re-collected, and the probe collector now refuses to write anything when the model the serving process reports does not match the model the run claims (`bench/model-write/indent-copy.mts`), so the same mistake cannot reach a table again
 Note: `capture stamp` = whether the JSONL rows carry the `code` provenance object (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint). Rows recorded before that rule was introduced carry only the file sha plus the protocol document, and the manuscript says so rather than calling them reproducible.
 
 <!-- END TABLE runs -->
@@ -2190,7 +2190,7 @@ _depth profile of the same pass (question-level accuracy by payload depth)_
 
 Sources: 1B en = `bench/model-read/out/stop-en-1b.jsonl` (sha `aa65157b7cfa`)<br>1B zh = `bench/model-read/out/stop-zh-1b.jsonl` (sha `292a429e44c4`)<br>2B en = `bench/model-read/out/stop-en-2b.jsonl` (sha `253e2fea93c5`)<br>2B zh = `bench/model-read/out/stop-zh-2b.jsonl` (sha `83aca252bd96`)<br>4B en = `bench/model-read/out/stop-en-4b.jsonl` (sha `f0f6f5c7803a`)<br>4B zh = `bench/model-read/out/stop-zh-4b.jsonl` (sha `91a9175c6823`)
 Note: arms are defined in `bench/model-read/serialization-arms.mts` and pinned by `serialization-arms.test.mts`: cut the arm’s own mark off the end of every value line and the arm is the reference arm byte for byte, in both languages at depth 1/4/7; container lines always keep the reference bytes, so the treatment is a value edge and not a section marker
-Note: the mark and the gap are separate factors, and in Chinese they cross: full-width `：` vs ASCII `:` x a space vs none is a 2x2 (`nobj`, `nobj_ascii`, `nobj_sep_tight`, `nobj_ascii_tight`), which is what lets the paper say whether the register effect is the width of the mark or the gap behind it
+Note: the mark and the gap are separate factors, and in Chinese they cross: full-width `：` vs ASCII `:` x a space vs none is a 2x2 (`nobj`, `nobj_ascii`, `nobj_sep_tight`, `nobj_ascii_tight`), separating the width of the mark from the width of the gap behind it
 Note: scoring cannot manufacture these differences: `bench/lib/answer-score.mts` strips trailing terminator marks from an answer before comparing, because the model mirrors the mark it read (`Q1: 柏林！`); a terminator in the prompt that merely leaked into the answer line is scored identical to the bare arm
 Note: the token columns come from the tokenizer of the model that ran the grid (`tokens-stop-*.json`), so a mark that costs accuracy while costing no tokens is visible as exactly that; Table `token-forms` shows what the tokenizer does at each edge
 Note: the English block contains two pairs of arms that are BYTE-IDENTICAL by construction (the width contrast is Chinese-only). They differ by at most 0.3 pp: that is the serving stack's own run-to-run jitter, and it is the floor below which this design cannot resolve a punctuation effect - which is why the small English deltas are reported as n.s. rather than ranked
