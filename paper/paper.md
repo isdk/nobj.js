@@ -503,7 +503,7 @@ register.
 That puts the "give the model the register it was fine-tuned on" intuition on a scale, and marks where it
 holds: decorating a label inside a layout that keeps a label channel is worth at most 1.9 pp at 1B, while
 across layout families at the same tier the spread is 23.3 pp (Table `formats-by-scale`), delimiting a
-long value that has to come back through the model is worth up to 98.5 pp (Table `quoting`, §5.11), and
+long value that has to come back through the model is worth up to 98.5 pp (Table `quoting`, §5.10), and
 the edge of a value the model only reads is worth up to 12.5 pp (§5.9). The useful instruction is therefore asymmetric: choose
 the layout family for the tier, choose the punctuation for the language, and do not spend tuning budget on
 markdown cosmetics.
@@ -596,487 +596,51 @@ Note: the 4B blocks retire the axis rather than confirming it: English is at the
 
 <!-- END TABLE register -->
 
-### 5.9 Where a value stops, and where it begins: the edge of a value in the reading prompt
-
-Table `register` prices the punctuation of a label; Table `quoting` prices the delimiter that has to
-survive a value the model writes back. Neither is the question a prompt author faces, which is what to
-put at the end of a value line the model only **reads**. Ten arms: same payload, keys, values, order,
-depths and questions, and the treatment is one mark at the end of every value line, or the gap behind
-the separator. Each arm is pinned by construction (`serialization-arms.test.mts`): cut the arm's own mark
-off the end of every value line and the arm is the reference arm byte for byte, so the treatment is a
-value edge and not a section marker.
-
-Two pairs of arms in the English block are byte-identical by construction (the width contrast is
-Chinese-only), and they differ by **0.3 pp**. That is this serving stack's run-to-run jitter, and it is
-the floor under every number in this section: contrasts smaller than it are reported as n.s., not ranked.
-
-**A terminator at the end of a value line is close to free in English and worth up to 12.5 pp in
-Chinese.** English 1B: `.`/`,`/`;` land within 0.8 pp of bare `Key: value` (n.s.), and `!` costs 3.1 pp
-(_p_<0.01). Chinese 1B: `。` +3.9 pp, ASCII `.` +4.2 pp, `，` +12.5 pp (1/46 discordant pairs, _p_<0.01),
-each at +0.2% of the tokens.
-
-**The gain is in the answer channel, not in comprehension.** The Chinese 1B baseline leaves 66.7% of its
-questions with no usable answer at all - the model copies the questionnaire line by line and never
-answers (§5.4). `，` takes that to 50.0%, `。`/`.`/two trailing spaces to 62.5%, while accuracy **among
-answered questions** stays inside 63.3–80.0 (n≈120 per arm, ±8.6). The mark does not make a 1B understand
-the record; it changes whether the 1B enters the answer channel at all. The English baseline has
-`noans%` 0.0 - there is nothing to fix - and its terminator arms are inert.
-
-**The gap behind the separator is a second factor, and it points the other way.** Deleting the space
-after the separator costs the Chinese 1B 8.3 pp (`：柏林`, 32/2 discordant) and 7.8 pp with an ASCII
-colon, while _saving_ 7.8% of the tokens; keeping the gap is the best cell of the 2×2 of mark width
-(`：` vs `:`) and gap (space vs none). In English the same deletion is n.s. (−0.6 pp) and saves 3.2%.
-
-**Token counts are not the currency here.** Table `token-forms` asks the serving tokenizer what each edge
-physically becomes: two trailing spaces **fuse with the newline** into a single token (`··⏎`), so the arm
-that costs the English 1B 7.5 pp changes the token that ends the line and barely changes the count; the
-Chinese tight separator **deletes** a token, and it is the arm that fails. Same direction as the
-flush-left arm of Table `indentation`: the cheaper rendering is the one that fails.
-
-**Scale closes this axis by closing the channel.** At 2B the Chinese spread is 2.5 pp and nothing reaches
-_p_<0.05; at 4B Chinese it is 0.5 pp with no significant contrast; at 4B English every arm is 100.0, a
-ceiling and therefore uninformative by itself. In both of the closing passes `noans%` is 0.0: the channel
-the marks were moving has closed, which is why the axis retires before accuracy saturates - the same
-ordering as register (§5.8) and the reverse of the naming effect (Table `keyname-2b`).
-
-**One instrument lesson, reported because it moved a number by 21.9 pp.** The model **mirrors** the mark
-it read: after value lines ending in `！`, replies come back as `Q1: 柏林！`. The scorer strips trailing
-terminator marks before comparing - it already stripped `.`/`,`/`;`, and `!`/`?` were added while this
-axis was collected - and its substring fallback requires an expected value of at least 3 characters,
-which a two-character CJK value can never satisfy. Before the fix, the Chinese `！` arm looked like a
-collapse at 2B (69.2 vs 91.1, _z_=8.47) while the English arm moved 2.2 pp; after it, 89.2 vs 91.1 and
-n.s. A punctuation effect of that size in a small model is a property of the scorer until the scorer has
-been checked against the treatment.
-
-<!-- BEGIN TABLE stop -->
-
-## Where a value stops and where it begins: what the reading prompt may put at the edge of a value
-
-_1B, lang=en: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
-
-| what moves in the prompt | acc% | noans% | acc|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
-| bare `Key: value` | 92.2 | 0.0 | 92.2 | 360 | — | (reference) | 475.1 | +0.0% |
-| value ends `.` | 91.4 | 0.0 | 91.4 | 360 | -0.8 | 7/4 n.s. | 476.1 | +0.2% |
-| value ends `;` | 91.7 | 0.0 | 91.7 | 360 | -0.6 | 3/1 n.s. | 476.1 | +0.2% |
-| value ends `,` | 91.4 | 0.0 | 91.4 | 360 | -0.8 | 6/3 n.s. | 476.1 | +0.2% |
-| value ends `!` | 89.2 | 0.0 | 89.2 | 360 | -3.1 | 13/2 p<0.01 | 476.1 | +0.2% |
-| value ends `.` — the same bytes as the row above | 91.4 | 0.0 | 91.4 | 360 | -0.8 | 7/4 n.s. | 476.1 | +0.2% |
-| value then two spaces | 84.7 | 0.0 | 84.7 | 360 | -7.5 | 27/0 p<0.01 | 476.1 | +0.2% |
-| `:` then value, no space | 91.7 | 0.0 | 91.7 | 360 | -0.6 | 8/6 n.s. | 459.9 | -3.2% |
-| `:` then two spaces | 90.0 | 0.6 | 90.5 | 360 | -2.2 | 9/1 p<0.05 | 523.1 | +10.1% |
-| no space after `:` — the same bytes as the row above | 91.4 | 0.0 | 91.4 | 360 | -0.8 | 9/6 n.s. | 459.9 | -3.2% |
-
-_depth profile of the same pass (question-level accuracy by payload depth)_
-
-| what moves in the prompt | d1 | d4 | d7 | d7 − d1 (pp) |
-|:---|---:|---:|---:|---:|
-| bare `Key: value` | 94.2 | 90.8 | 91.7 | -2.5 |
-| value ends `.` | 95.0 | 90.0 | 89.2 | -5.8 |
-| value ends `;` | 94.2 | 89.2 | 91.7 | -2.5 |
-| value ends `,` | 92.5 | 88.3 | 93.3 | +0.8 |
-| value ends `!` | 88.3 | 90.0 | 89.2 | +0.8 |
-| value ends `.` — the same bytes as the row above | 95.0 | 90.0 | 89.2 | -5.8 |
-| value then two spaces | 86.7 | 83.3 | 84.2 | -2.5 |
-| `:` then value, no space | 93.3 | 93.3 | 88.3 | -5.0 |
-| `:` then two spaces | 90.8 | 90.8 | 88.3 | -2.5 |
-| no space after `:` — the same bytes as the row above | 93.3 | 92.5 | 88.3 | -5.0 |
-
-_1B, lang=zh: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
-
-| what moves in the prompt | acc% | noans% | acc|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
-| bare `键： value` | 24.2 | 66.7 | 72.5 | 360 | — | (reference) | 556.8 | +0.0% |
-| value ends `。` | 28.1 | 62.5 | 74.8 | 360 | +3.9 | 0/14 p<0.01 | 557.8 | +0.2% |
-| value ends `；` | 25.6 | 62.5 | 68.1 | 360 | +1.4 | 6/11 n.s. | 557.8 | +0.2% |
-| value ends `，` | 36.7 | 50.0 | 73.3 | 360 | +12.5 | 1/46 p<0.01 | 557.8 | +0.2% |
-| value ends `！` | 26.7 | 66.7 | 80.0 | 360 | +2.5 | 15/24 n.s. | 557.8 | +0.2% |
-| value ends ASCII `.` (mark from the other script) | 28.3 | 62.5 | 75.6 | 360 | +4.2 | 1/16 p<0.01 | 557.8 | +0.2% |
-| value then two spaces | 28.1 | 62.5 | 74.8 | 360 | +3.9 | 1/15 p<0.01 | 557.8 | +0.2% |
-| `：` then value, no space | 15.8 | 75.0 | 63.3 | 360 | -8.3 | 32/2 p<0.01 | 513.5 | -7.8% |
-| `：` then two spaces | 25.0 | 66.7 | 75.0 | 360 | +0.8 | 1/4 n.s. | 604.8 | +8.6% |
-| ASCII `:` then value, no space | 16.4 | 75.0 | 65.6 | 360 | -7.8 | 32/4 p<0.01 | 518.5 | -6.9% |
-
-_depth profile of the same pass (question-level accuracy by payload depth)_
-
-| what moves in the prompt | d1 | d4 | d7 | d7 − d1 (pp) |
-|:---|---:|---:|---:|---:|
-| bare `键： value` | 27.5 | 28.3 | 16.7 | -10.8 |
-| value ends `。` | 28.3 | 28.3 | 27.5 | -0.8 |
-| value ends `；` | 25.0 | 26.7 | 25.0 | +0.0 |
-| value ends `，` | 56.7 | 28.3 | 25.0 | -31.7 |
-| value ends `！` | 43.3 | 20.0 | 16.7 | -26.7 |
-| value ends ASCII `.` (mark from the other script) | 29.2 | 28.3 | 27.5 | -1.7 |
-| value then two spaces | 29.2 | 27.5 | 27.5 | -1.7 |
-| `：` then value, no space | 17.5 | 14.2 | 15.8 | -1.7 |
-| `：` then two spaces | 29.2 | 28.3 | 17.5 | -11.7 |
-| ASCII `:` then value, no space | 18.3 | 14.2 | 16.7 | -1.7 |
-
-_2B, lang=en: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
-
-| what moves in the prompt | acc% | noans% | acc|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
-| bare `Key: value` | 94.7 | 0.0 | 94.7 | 360 | — | (reference) | 519.8 | +0.0% |
-| value ends `.` | 93.6 | 0.0 | 93.6 | 360 | -1.1 | 6/2 n.s. | 567.8 | +9.2% |
-| value ends `;` | 93.1 | 0.0 | 93.1 | 360 | -1.7 | 8/2 p<0.10 | 567.8 | +9.2% |
-| value ends `,` | 92.5 | 0.0 | 92.5 | 360 | -2.2 | 9/1 p<0.05 | 567.8 | +9.2% |
-| value ends `!` | 92.5 | 0.0 | 92.5 | 360 | -2.2 | 10/2 p<0.05 | 567.8 | +9.2% |
-| value ends `.` — the same bytes as the row above | 93.6 | 0.0 | 93.6 | 360 | -1.1 | 6/2 n.s. | 567.8 | +9.2% |
-| value then two spaces | 94.7 | 0.0 | 94.7 | 360 | +0.0 | 3/3 n.s. | 520.8 | +0.2% |
-| `:` then value, no space | 93.3 | 0.0 | 93.3 | 360 | -1.4 | 8/3 n.s. | 502.6 | -3.3% |
-| `:` then two spaces | 93.3 | 0.0 | 93.3 | 360 | -1.4 | 7/2 p<0.10 | 567.8 | +9.2% |
-| no space after `:` — the same bytes as the row above | 93.3 | 0.0 | 93.3 | 360 | -1.4 | 8/3 n.s. | 502.6 | -3.3% |
-
-_depth profile of the same pass (question-level accuracy by payload depth)_
-
-| what moves in the prompt | d1 | d4 | d7 | d7 − d1 (pp) |
-|:---|---:|---:|---:|---:|
-| bare `Key: value` | 95.0 | 94.2 | 95.0 | +0.0 |
-| value ends `.` | 94.2 | 92.5 | 94.2 | +0.0 |
-| value ends `;` | 92.5 | 92.5 | 94.2 | +1.7 |
-| value ends `,` | 92.5 | 92.5 | 92.5 | +0.0 |
-| value ends `!` | 92.5 | 92.5 | 92.5 | +0.0 |
-| value ends `.` — the same bytes as the row above | 94.2 | 92.5 | 94.2 | +0.0 |
-| value then two spaces | 93.3 | 93.3 | 97.5 | +4.2 |
-| `:` then value, no space | 91.7 | 92.5 | 95.8 | +4.2 |
-| `:` then two spaces | 92.5 | 91.7 | 95.8 | +3.3 |
-| no space after `:` — the same bytes as the row above | 91.7 | 92.5 | 95.8 | +4.2 |
-
-_2B, lang=zh: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
-
-| what moves in the prompt | acc% | noans% | acc|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
-| bare `键： value` | 91.1 | 0.0 | 91.1 | 360 | — | (reference) | 606.9 | +0.0% |
-| value ends `。` | 90.0 | 0.0 | 90.0 | 360 | -1.1 | 5/1 n.s. | 654.9 | +7.9% |
-| value ends `；` | 91.4 | 0.0 | 91.4 | 360 | +0.3 | 2/3 n.s. | 654.9 | +7.9% |
-| value ends `，` | 91.7 | 0.0 | 91.7 | 360 | +0.6 | 2/4 n.s. | 654.9 | +7.9% |
-| value ends `！` | 89.2 | 0.0 | 89.2 | 360 | -1.9 | 11/4 p<0.10 | 654.9 | +7.9% |
-| value ends ASCII `.` (mark from the other script) | 90.3 | 0.0 | 90.3 | 360 | -0.8 | 4/1 n.s. | 654.9 | +7.9% |
-| value then two spaces | 90.8 | 0.0 | 90.8 | 360 | -0.3 | 3/2 n.s. | 607.9 | +0.2% |
-| `：` then value, no space | 91.1 | 0.0 | 91.1 | 360 | +0.0 | 2/2 n.s. | 561.9 | -7.4% |
-| `：` then two spaces | 91.4 | 0.0 | 91.4 | 360 | +0.3 | 2/3 n.s. | 654.9 | +7.9% |
-| ASCII `:` then value, no space | 90.6 | 0.0 | 90.6 | 360 | -0.6 | 4/2 n.s. | 558.9 | -7.9% |
-
-_depth profile of the same pass (question-level accuracy by payload depth)_
-
-| what moves in the prompt | d1 | d4 | d7 | d7 − d1 (pp) |
-|:---|---:|---:|---:|---:|
-| bare `键： value` | 92.5 | 91.7 | 89.2 | -3.3 |
-| value ends `。` | 90.0 | 91.7 | 88.3 | -1.7 |
-| value ends `；` | 91.7 | 92.5 | 90.0 | -1.7 |
-| value ends `，` | 91.7 | 92.5 | 90.8 | -0.8 |
-| value ends `！` | 90.0 | 90.8 | 86.7 | -3.3 |
-| value ends ASCII `.` (mark from the other script) | 90.8 | 91.7 | 88.3 | -2.5 |
-| value then two spaces | 90.8 | 91.7 | 90.0 | -0.8 |
-| `：` then value, no space | 92.5 | 91.7 | 89.2 | -3.3 |
-| `：` then two spaces | 91.7 | 92.5 | 90.0 | -1.7 |
-| ASCII `:` then value, no space | 91.7 | 91.7 | 88.3 | -3.3 |
-
-_4B, lang=en: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
-
-| what moves in the prompt | acc% | noans% | acc|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
-| bare `Key: value` | 100.0 | 0.0 | 100.0 | 360 | — | (reference) | 519.8 | +0.0% |
-| value ends `.` | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 567.8 | +9.2% |
-| value ends `;` | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 567.8 | +9.2% |
-| value ends `,` | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 567.8 | +9.2% |
-| value ends `!` | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 567.8 | +9.2% |
-| value ends `.` — the same bytes as the row above | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 567.8 | +9.2% |
-| value then two spaces | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 520.8 | +0.2% |
-| `:` then value, no space | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 502.6 | -3.3% |
-| `:` then two spaces | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 567.8 | +9.2% |
-| no space after `:` — the same bytes as the row above | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 502.6 | -3.3% |
-
-_depth profile of the same pass (question-level accuracy by payload depth)_
-
-| what moves in the prompt | d1 | d4 | d7 | d7 − d1 (pp) |
-|:---|---:|---:|---:|---:|
-| bare `Key: value` | 100.0 | 100.0 | 100.0 | +0.0 |
-| value ends `.` | 100.0 | 100.0 | 100.0 | +0.0 |
-| value ends `;` | 100.0 | 100.0 | 100.0 | +0.0 |
-| value ends `,` | 100.0 | 100.0 | 100.0 | +0.0 |
-| value ends `!` | 100.0 | 100.0 | 100.0 | +0.0 |
-| value ends `.` — the same bytes as the row above | 100.0 | 100.0 | 100.0 | +0.0 |
-| value then two spaces | 100.0 | 100.0 | 100.0 | +0.0 |
-| `:` then value, no space | 100.0 | 100.0 | 100.0 | +0.0 |
-| `:` then two spaces | 100.0 | 100.0 | 100.0 | +0.0 |
-| no space after `:` — the same bytes as the row above | 100.0 | 100.0 | 100.0 | +0.0 |
-
-_4B, lang=zh: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
-
-| what moves in the prompt | acc% | noans% | acc|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
-| bare `键： value` | 90.8 | 0.0 | 90.8 | 360 | — | (reference) | 606.9 | +0.0% |
-| value ends `。` | 91.1 | 0.0 | 91.1 | 360 | +0.3 | 0/1 n.s. | 654.9 | +7.9% |
-| value ends `；` | 90.8 | 0.0 | 90.8 | 360 | +0.0 | 0/0 no discordant pairs | 654.9 | +7.9% |
-| value ends `，` | 90.6 | 0.0 | 90.6 | 360 | -0.3 | 1/0 n.s. | 654.9 | +7.9% |
-| value ends `！` | 90.6 | 0.0 | 90.6 | 360 | -0.3 | 7/6 n.s. | 654.9 | +7.9% |
-| value ends ASCII `.` (mark from the other script) | 91.1 | 0.0 | 91.1 | 360 | +0.3 | 0/1 n.s. | 654.9 | +7.9% |
-| value then two spaces | 90.8 | 0.0 | 90.8 | 360 | +0.0 | 0/0 no discordant pairs | 607.9 | +0.2% |
-| `：` then value, no space | 90.6 | 0.0 | 90.6 | 360 | -0.3 | 1/0 n.s. | 561.9 | -7.4% |
-| `：` then two spaces | 90.6 | 0.0 | 90.6 | 360 | -0.3 | 1/0 n.s. | 654.9 | +7.9% |
-| ASCII `:` then value, no space | 90.8 | 0.0 | 90.8 | 360 | +0.0 | 0/0 no discordant pairs | 558.9 | -7.9% |
-
-_depth profile of the same pass (question-level accuracy by payload depth)_
-
-| what moves in the prompt | d1 | d4 | d7 | d7 − d1 (pp) |
-|:---|---:|---:|---:|---:|
-| bare `键： value` | 91.7 | 91.7 | 89.2 | -2.5 |
-| value ends `。` | 91.7 | 91.7 | 90.0 | -1.7 |
-| value ends `；` | 91.7 | 91.7 | 89.2 | -2.5 |
-| value ends `，` | 91.7 | 90.8 | 89.2 | -2.5 |
-| value ends `！` | 90.8 | 91.7 | 89.2 | -1.7 |
-| value ends ASCII `.` (mark from the other script) | 91.7 | 91.7 | 90.0 | -1.7 |
-| value then two spaces | 91.7 | 91.7 | 89.2 | -2.5 |
-| `：` then value, no space | 91.7 | 90.8 | 89.2 | -2.5 |
-| `：` then two spaces | 91.7 | 90.8 | 89.2 | -2.5 |
-| ASCII `:` then value, no space | 91.7 | 91.7 | 89.2 | -2.5 |
-
-<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
-
-Sources: 1B en = `bench/model-read/out/stop-en-1b.jsonl` (sha `aa65157b7cfa`)<br>1B zh = `bench/model-read/out/stop-zh-1b.jsonl` (sha `292a429e44c4`)<br>2B en = `bench/model-read/out/stop-en-2b.jsonl` (sha `253e2fea93c5`)<br>2B zh = `bench/model-read/out/stop-zh-2b.jsonl` (sha `83aca252bd96`)<br>4B en = `bench/model-read/out/stop-en-4b.jsonl` (sha `f0f6f5c7803a`)<br>4B zh = `bench/model-read/out/stop-zh-4b.jsonl` (sha `91a9175c6823`)
-Note: arms are defined in `bench/model-read/serialization-arms.mts` and pinned by `serialization-arms.test.mts`: cut the arm’s own mark off the end of every value line and the arm is the reference arm byte for byte, in both languages at depth 1/4/7; container lines always keep the reference bytes, so the treatment is a value edge and not a section marker
-Note: the mark and the gap are separate factors, and in Chinese they cross: full-width `：` vs ASCII `:` x a space vs none is a 2x2 (`nobj`, `nobj_ascii`, `nobj_sep_tight`, `nobj_ascii_tight`), which is what lets the paper say whether the register effect is the width of the mark or the gap behind it
-Note: scoring cannot manufacture these differences: `bench/lib/answer-score.mts` strips trailing terminator marks from an answer before comparing, because the model mirrors the mark it read (`Q1: 柏林！`); a terminator in the prompt that merely leaked into the answer line is scored identical to the bare arm
-Note: the token columns come from the tokenizer of the model that ran the grid (`tokens-stop-*.json`), so a mark that costs accuracy while costing no tokens is visible as exactly that; Table `token-forms` shows what the tokenizer does at each edge
-Note: the English block contains two pairs of arms that are BYTE-IDENTICAL by construction (the width contrast is Chinese-only). They differ by at most 0.3 pp: that is the serving stack's own run-to-run jitter, and it is the floor below which this design cannot resolve a punctuation effect - which is why the small English deltas are reported as n.s. rather than ranked
-Note: the `!`/`！` row in the 2B Chinese block reads 89.2 against a 91.1 baseline. The same recorded replies scored 69.2 before `bench/lib/answer-score.mts` learned to strip a terminator the model mirrored out of the prompt, because its substring fallback needs an expected value of at least 3 characters and a two-character CJK value never reaches it: a 21.9 pp gap that belonged to the scorer. The raw text is unchanged and `analyze.mts --rescore=1` reproduces this column from it.
-Note: the Chinese 1B blocks are dominated by the answer channel, not the comprehension channel: `noans%` (no usable answer - the model restates the questionnaire) moves 66.7 → 50.0 with a trailing `，` and 66.7 → 75.0 when the gap after `：` is removed, while accuracy AMONG ANSWERED questions stays inside 63.3–80.0 (n≈120 per arm, ±8.6). See §5.4 and Table `answer-protocol`
-
-<!-- END TABLE stop -->
-
-<!-- BEGIN TABLE token-forms -->
-
-## What the tokenizer does at a value edge: same token count, different token
-
-_MiniCPM5-1B-Q4_K_M (the tokenizer of the model that ran the grid)_
-
-| lang | line (`·`=space `⏎`=newline) | tokens | token sequence | token carrying the value edge |
-|:---|---:|---:|---:|---:|
-| en | `Capital:·Berlin⏎` | 4 | `Capital` `:` `·Berlin` `⏎` | `·Berlin` |
-| en | `Capital:·Berlin.⏎` | 4 | `Capital` `:` `·Berlin` `.⏎` | `·Berlin` |
-| en | `Capital:·Berlin,⏎` | 4 | `Capital` `:` `·Berlin` `,⏎` | `·Berlin` |
-| en | `Capital:·Berlin!⏎` | 4 | `Capital` `:` `·Berlin` `!⏎` | `·Berlin` |
-| en | `Capital:·Berlin··⏎` | 4 | `Capital` `:` `·Berlin` `··⏎` | `·Berlin` |
-| en | `Capital:Berlin⏎` | 4 | `Capital` `:` `Berlin` `⏎` | `Berlin` |
-| en | `Capital:··Berlin⏎` | 5 | `Capital` `:` `·` `·Berlin` `⏎` | `·Berlin` |
-| zh | `首都：·柏林⏎` | 5 | `首都` `：` `·` `柏林` `⏎` | `柏林` |
-| zh | `首都：柏林⏎` | 4 | `首都` `：` `柏林` `⏎` | `柏林` |
-| zh | `首都:·柏林⏎` | 5 | `首都` `:` `·` `柏林` `⏎` | `柏林` |
-| zh | `首都:柏林⏎` | 4 | `首都` `:` `柏林` `⏎` | `柏林` |
-| zh | `首都：··柏林⏎` | 6 | `首都` `：` `·` `·` `柏林` `⏎` | `柏林` |
-| zh | `首都：·柏林。⏎` | 5 | `首都` `：` `·` `柏林` `。⏎` | `柏林` |
-| zh | `首都：·柏林.⏎` | 5 | `首都` `：` `·` `柏林` `.⏎` | `柏林` |
-| zh | `首都：·柏林··⏎` | 5 | `首都` `：` `·` `柏林` `··⏎` | `柏林` |
-
-_Qwen3.5-2B-Q4_K_M (the tokenizer of the model that ran the grid)_
-
-| lang | line (`·`=space `⏎`=newline) | tokens | token sequence | token carrying the value edge |
-|:---|---:|---:|---:|---:|
-| en | `Capital:·Berlin⏎` | 4 | `Capital` `:` `·Berlin` `⏎` | `·Berlin` |
-| en | `Capital:·Berlin.⏎` | 5 | `Capital` `:` `·Berlin` `.` `⏎` | `·Berlin` |
-| en | `Capital:·Berlin,⏎` | 5 | `Capital` `:` `·Berlin` `,` `⏎` | `·Berlin` |
-| en | `Capital:·Berlin!⏎` | 5 | `Capital` `:` `·Berlin` `!` `⏎` | `·Berlin` |
-| en | `Capital:·Berlin··⏎` | 4 | `Capital` `:` `·Berlin` `··⏎` | `·Berlin` |
-| en | `Capital:Berlin⏎` | 4 | `Capital` `:` `Berlin` `⏎` | `Berlin` |
-| en | `Capital:··Berlin⏎` | 5 | `Capital` `:` `·` `·Berlin` `⏎` | `·Berlin` |
-| zh | `首都：·柏林⏎` | 5 | `首都` `：` `·` `柏林` `⏎` | `柏林` |
-| zh | `首都：柏林⏎` | 4 | `首都` `：` `柏林` `⏎` | `柏林` |
-| zh | `首都:·柏林⏎` | 5 | `首都` `:` `·` `柏林` `⏎` | `柏林` |
-| zh | `首都:柏林⏎` | 4 | `首都` `:` `柏林` `⏎` | `柏林` |
-| zh | `首都：··柏林⏎` | 6 | `首都` `：` `·` `·` `柏林` `⏎` | `柏林` |
-| zh | `首都：·柏林。⏎` | 6 | `首都` `：` `·` `柏林` `。` `⏎` | `柏林` |
-| zh | `首都：·柏林.⏎` | 6 | `首都` `：` `·` `柏林` `.` `⏎` | `柏林` |
-| zh | `首都：·柏林··⏎` | 5 | `首都` `：` `·` `柏林` `··⏎` | `柏林` |
-
-_Qwen3.5-4B-Q4_K_M (the tokenizer of the model that ran the grid)_
-
-| lang | line (`·`=space `⏎`=newline) | tokens | token sequence | token carrying the value edge |
-|:---|---:|---:|---:|---:|
-| en | `Capital:·Berlin⏎` | 4 | `Capital` `:` `·Berlin` `⏎` | `·Berlin` |
-| en | `Capital:·Berlin.⏎` | 5 | `Capital` `:` `·Berlin` `.` `⏎` | `·Berlin` |
-| en | `Capital:·Berlin,⏎` | 5 | `Capital` `:` `·Berlin` `,` `⏎` | `·Berlin` |
-| en | `Capital:·Berlin!⏎` | 5 | `Capital` `:` `·Berlin` `!` `⏎` | `·Berlin` |
-| en | `Capital:·Berlin··⏎` | 4 | `Capital` `:` `·Berlin` `··⏎` | `·Berlin` |
-| en | `Capital:Berlin⏎` | 4 | `Capital` `:` `Berlin` `⏎` | `Berlin` |
-| en | `Capital:··Berlin⏎` | 5 | `Capital` `:` `·` `·Berlin` `⏎` | `·Berlin` |
-| zh | `首都：·柏林⏎` | 5 | `首都` `：` `·` `柏林` `⏎` | `柏林` |
-| zh | `首都：柏林⏎` | 4 | `首都` `：` `柏林` `⏎` | `柏林` |
-| zh | `首都:·柏林⏎` | 5 | `首都` `:` `·` `柏林` `⏎` | `柏林` |
-| zh | `首都:柏林⏎` | 4 | `首都` `:` `柏林` `⏎` | `柏林` |
-| zh | `首都：··柏林⏎` | 6 | `首都` `：` `·` `·` `柏林` `⏎` | `柏林` |
-| zh | `首都：·柏林。⏎` | 6 | `首都` `：` `·` `柏林` `。` `⏎` | `柏林` |
-| zh | `首都：·柏林.⏎` | 6 | `首都` `：` `·` `柏林` `.` `⏎` | `柏林` |
-| zh | `首都：·柏林··⏎` | 5 | `首都` `：` `·` `柏林` `··⏎` | `柏林` |
-
-<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
-
-Sources: 1B = `bench/model-read/out/tokenforms-stop-1b.json` (sha `cdaf70a836eb`)<br>2B = `bench/model-read/out/tokenforms-stop-2b.json` (sha `bff2f9bfd7e3`)<br>4B = `bench/model-read/out/tokenforms-stop-4b.json` (sha `939bbea98c77`)
-Note: generated by `bench/model-read/token-boundary-forms.mts`, which asks the SERVING process to tokenize and detokenize probe lines — it names the server tokenizer instead of assuming one, and calls no model, so it is free to re-run after a renderer change
-Note: the two trailing spaces cost one extra token at most and fuse with the newline (`··⏎`): the count barely moves while the token that ends the line changes. That is why the accuracy grid cannot be read as a token-budget story
-Note: the Chinese tight separator DELETES a token (the space after `：` is its own token), i.e. it is the cheaper rendering - and it is the arm the 1B fails by 8.4 pp
-
-<!-- END TABLE token-forms -->
-
-### 5.10 Whose punctuation: the same block written with the other script's marks
-
-Everything above prices one mark at a time. That cannot answer the question a serializer is actually
-asked: must a block's punctuation match the **language of its content**, or is one script's punctuation
-safe everywhere (every model was trained on a great deal of English)? Table `coherence` crosses the two
-factors in both languages - which glyph separates label from value (full-width `：` or ASCII `:`) x what
-closes the value (nothing, the content's own stop, the other script's stop) - and runs cells that had
-never been run: a full-width `：` inside English content, and a block whose marks cross in both
-directions at once. The instrument is tight enough for this: within a pass, arms that are byte-identical
-by construction score identically (**0.0 pp**), and five arms were collected again in a second pass, where
-identical bytes moved **0.3 pp** at most.
-
-**One foreign mark does almost nothing; a block of them does.** English 1B: a full-width separator costs
-0.3 pp and a full-width stop on an English value 1.7 pp (both n.s.), an ASCII stop 0.8 pp - but the whole
-block in CJK marks costs **4.4 pp** (20/4 discordant pairs, _p_<0.01), and the block whose separator is
-full-width while its stop is ASCII costs 3.3 pp (16/4, _p_<0.01), all at +0.2% of the tokens. Register is
-read as a property of the block, not character by character.
-
-**In Chinese, the biggest mover is not in a field line at all.** An ASCII colon in the field lines costs
-3.6 pp (15/2, _p_<0.01) for +1.1% tokens. Changing one character on the line that _names the record_ -
-`档案_1:` to `档案_1：`, every byte inside the record untouched - costs **7.2 pp** (26/0, _p_<0.01) at
-**zero** token cost; at depth 1 that line is the only line that differs anywhere in the block, and
-carrying the full-width mark onto the container headers as well lands at 6.9 pp. The same single
-character in English costs 0.6 pp (2/4, n.s.). A line that is scaffolding for the parser is not
-scaffolding for the model.
-
-**The two axes interact instead of adding.** Closing CJK values with a stop gains 3.9 pp (`。`) or 4.2 pp
-(ASCII `.`); once a value is closed, the separator's width stops mattering - ASCII `:` with `。` and
-full-width `：` with `。` land on the same 28.1. And the all-ASCII block, whose two factors are a 3.6 pp
-loss and a 4.2 pp gain, ends at +0.6 pp (n.s.). The intuition that ASCII marks are the safe universal
-choice is measured in both directions and holds in neither.
-
-**Scale reverses the direction, so there is no mark to adopt.** At 2B the full-width separator is the best
-English arm at +3.1 pp (1/12, _p_<0.01) where the 1B lost 0.3; the crossed block is +1.4 pp (0/5,
-_p_<0.05) where the 1B lost 3.3; and the one-character wrapper change is +1.1 pp (0/4, _p_<0.05) in
-Chinese where the 1B lost 7.2. What does replicate is the shape: large movements at 1B, movements inside
-1.7 pp at 2B, and a closed axis at 4B - every English cell is 100.0 (a ceiling, so it proves nothing on its
-own) and the Chinese block spans 0.6 pp with no significant contrast. The range across the arms of one
-block runs 11.1 pp at 1B, 4.2 pp at 2B, 0.0 pp at 4B: the grid reads which conventions a tier still
-depends on, and the reading dims with scale. Portability fails for the token cost too - on the 1B vocabulary a trailing stop fuses with
-the newline and the prompt grows 0.2%, on the 2B vocabulary it is its own token and the English prompt
-grows 9.2% (519.8 to 567.8) and the Chinese one 7.9% (Table `token-forms`).
-
-**As in §5.9, the 1B Chinese movement is the answer channel.** `noans%` goes 66.7 to 75.0 under the
-full-width wrapper and to 62.5 under a value-closing stop, while accuracy among answered questions moves
-72.5 to 68.9 and 75.6. What a single character changes in a 1B is whether it answers.
-
-Two limits on this table. The 1B Chinese block runs between 17.2 and 28.3 accuracy, so it prices which
-renderings a 1B can use at all, not how well it reads them. And the arms' signs are not comparable across
-tiers, which is why every cell is reported as a paired comparison against that model's own baseline and
-the table carries a `pass` column rather than a pooled estimate.
-
-<!-- BEGIN TABLE coherence -->
-
-## Register coherence: the same block written with the other script’s punctuation
-
-_1B, content in en: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
-
-| mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| the content's own mark | nothing | — | 92.2 | 0.0 | 92.2 | — | (baseline) | 0.0% | A |
-| ASCII `:` | nothing | ASCII mark, CJK content | 92.2 | 0.0 | 92.2 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
-| full-width `：` | nothing | CJK mark, Latin content | 91.9 | 0.0 | 91.9 | -0.3 | 3/2 n.s. | 0.0% | A |
-| one character: the wrapper line | nothing | only the line naming the record | 92.8 | 0.0 | 92.8 | +0.6 | 1/3 n.s. | 0.0% | B |
-| the content's own mark | ASCII `.` | ASCII mark, CJK content | 91.4 | 0.0 | 91.4 | -0.8 | 7/4 n.s. | +0.2% | A |
-| the content's own mark | the content's own stop | — | 91.4 | 0.0 | 91.4 | -0.8 | 7/4 n.s. | +0.2% | A |
-| the content's own mark | full-width `。` | CJK mark, Latin content | 90.6 | 0.0 | 90.6 | -1.7 | 13/7 n.s. | +0.2% | A |
-| ASCII `:` | ASCII `.` | whole block ASCII | 91.4 | 0.0 | 91.4 | -0.8 | 7/4 n.s. | +0.2% | A |
-| full-width `：` | full-width `。` | whole block CJK marks | 87.8 | 0.0 | 87.8 | -4.4 | 20/4 p<0.01 | +0.2% | A |
-| the other script’s mark | the other script’s stop | crossed both ways | 88.9 | 0.0 | 88.9 | -3.3 | 16/4 p<0.01 | +0.2% | B |
-
-_1B, content in zh: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
-
-| mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| the content's own mark | nothing | — | 24.2 | 66.7 | 72.5 | — | (baseline) | 0.0% | A |
-| ASCII `:` | nothing | ASCII mark, CJK content | 20.6 | 70.8 | 70.5 | -3.6 | 15/2 p<0.01 | +1.1% | A |
-| full-width `：` | nothing | CJK mark, Latin content | 17.2 | 75.0 | 68.9 | -6.9 | 26/1 p<0.01 | 0.0% | A |
-| one character: the wrapper line | nothing | only the line naming the record | 17.2 | 75.0 | 68.9 | -7.2 | 26/0 p<0.01 | 0.0% | B |
-| the content's own mark | ASCII `.` | ASCII mark, CJK content | 28.3 | 62.5 | 75.6 | +4.2 | 0/15 p<0.01 | +0.2% | A |
-| the content's own mark | the content's own stop | — | 28.1 | 62.5 | 74.8 | +3.9 | 1/15 p<0.01 | +0.2% | A |
-| the content's own mark | full-width `。` | CJK mark, Latin content | 24.7 | 66.7 | 74.2 | +0.6 | 0/2 n.s. | +0.2% | A |
-| ASCII `:` | ASCII `.` | whole block ASCII | 24.7 | 66.7 | 74.2 | +0.6 | 2/4 n.s. | +1.3% | A |
-| full-width `：` | full-width `。` | whole block CJK marks | 24.7 | 66.7 | 74.2 | +0.6 | 0/2 n.s. | +0.2% | A |
-| the other script’s mark | the other script’s stop | crossed both ways | 28.1 | 62.5 | 74.8 | +3.6 | 2/15 p<0.01 | +1.3% | B |
-
-_2B, content in en: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
-
-| mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| the content's own mark | nothing | — | 94.7 | 0.0 | 94.7 | — | (baseline) | 0.0% | A |
-| ASCII `:` | nothing | ASCII mark, CJK content | 94.7 | 0.0 | 94.7 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
-| full-width `：` | nothing | CJK mark, Latin content | 97.8 | 0.0 | 97.8 | +3.1 | 1/12 p<0.01 | 0.0% | A |
-| one character: the wrapper line | nothing | only the line naming the record | 95.3 | 0.0 | 95.3 | +0.6 | 2/4 n.s. | 0.0% | B |
-| the content's own mark | ASCII `.` | ASCII mark, CJK content | 93.6 | 0.0 | 93.6 | -1.1 | 6/2 n.s. | +9.2% | A |
-| the content's own mark | the content's own stop | — | 93.6 | 0.0 | 93.6 | -1.1 | 6/2 n.s. | +9.2% | A |
-| the content's own mark | full-width `。` | CJK mark, Latin content | 95.0 | 0.0 | 95.0 | +0.3 | 2/3 n.s. | +9.2% | A |
-| ASCII `:` | ASCII `.` | whole block ASCII | 93.6 | 0.0 | 93.6 | -1.1 | 6/2 n.s. | +9.2% | A |
-| full-width `：` | full-width `。` | whole block CJK marks | 96.9 | 0.0 | 96.9 | +2.2 | 1/9 p<0.05 | +9.2% | A |
-| the other script’s mark | the other script’s stop | crossed both ways | 96.1 | 0.0 | 96.1 | +1.4 | 0/5 p<0.05 | +9.2% | B |
-
-_2B, content in zh: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
-
-| mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| the content's own mark | nothing | — | 91.1 | 0.0 | 91.1 | — | (baseline) | 0.0% | A |
-| ASCII `:` | nothing | ASCII mark, CJK content | 90.8 | 0.0 | 90.8 | -0.3 | 3/2 n.s. | 0.0% | A |
-| full-width `：` | nothing | CJK mark, Latin content | 92.2 | 0.0 | 92.2 | +1.1 | 0/4 p<0.05 | 0.0% | A |
-| one character: the wrapper line | nothing | only the line naming the record | 92.2 | 0.0 | 92.2 | +1.1 | 0/4 p<0.05 | 0.0% | B |
-| the content's own mark | ASCII `.` | ASCII mark, CJK content | 90.3 | 0.0 | 90.3 | -0.8 | 4/1 n.s. | +7.9% | A |
-| the content's own mark | the content's own stop | — | 90.0 | 0.0 | 90.0 | -1.1 | 5/1 n.s. | +7.9% | A |
-| the content's own mark | full-width `。` | CJK mark, Latin content | 90.8 | 0.0 | 90.8 | -0.3 | 5/4 n.s. | +7.9% | A |
-| ASCII `:` | ASCII `.` | whole block ASCII | 89.4 | 0.0 | 89.4 | -1.7 | 8/2 p<0.10 | +7.9% | A |
-| full-width `：` | full-width `。` | whole block CJK marks | 90.8 | 0.0 | 90.8 | -0.3 | 5/4 n.s. | +7.9% | A |
-| the other script’s mark | the other script’s stop | crossed both ways | 90.3 | 0.0 | 90.3 | -0.8 | 6/3 n.s. | +7.9% | B |
-
-_4B, content in en: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
-
-| mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| the content's own mark | nothing | — | 100.0 | 0.0 | 100.0 | — | (baseline) | 0.0% | A |
-| ASCII `:` | nothing | ASCII mark, CJK content | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
-| full-width `：` | nothing | CJK mark, Latin content | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
-| one character: the wrapper line | nothing | only the line naming the record | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | 0.0% | B |
-| the content's own mark | ASCII `.` | ASCII mark, CJK content | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | +9.2% | A |
-| the content's own mark | the content's own stop | — | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | +9.2% | A |
-| the content's own mark | full-width `。` | CJK mark, Latin content | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | +9.2% | A |
-| ASCII `:` | ASCII `.` | whole block ASCII | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | +9.2% | A |
-| full-width `：` | full-width `。` | whole block CJK marks | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | +9.2% | A |
-| the other script’s mark | the other script’s stop | crossed both ways | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | +9.2% | B |
-
-_4B, content in zh: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
-
-| mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| the content's own mark | nothing | — | 90.8 | 0.0 | 90.8 | — | (baseline) | 0.0% | A |
-| ASCII `:` | nothing | ASCII mark, CJK content | 90.8 | 0.0 | 90.8 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
-| full-width `：` | nothing | CJK mark, Latin content | 90.8 | 0.0 | 90.8 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
-| one character: the wrapper line | nothing | only the line naming the record | 90.8 | 0.0 | 90.8 | +0.0 | 0/0 no discordant pairs | 0.0% | B |
-| the content's own mark | ASCII `.` | ASCII mark, CJK content | 91.1 | 0.0 | 91.1 | +0.3 | 0/1 n.s. | +7.9% | A |
-| the content's own mark | the content's own stop | — | 91.1 | 0.0 | 91.1 | +0.3 | 0/1 n.s. | +7.9% | A |
-| the content's own mark | full-width `。` | CJK mark, Latin content | 91.1 | 0.0 | 91.1 | +0.3 | 0/1 n.s. | +7.9% | A |
-| ASCII `:` | ASCII `.` | whole block ASCII | 91.1 | 0.0 | 91.1 | +0.3 | 0/1 n.s. | +7.9% | A |
-| full-width `：` | full-width `。` | whole block CJK marks | 91.1 | 0.0 | 91.1 | +0.3 | 0/1 n.s. | +7.9% | A |
-| the other script’s mark | the other script’s stop | crossed both ways | 91.4 | 0.0 | 91.4 | +0.6 | 0/2 n.s. | +7.9% | B |
-
-<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
-
-Sources: 1B en pass B = `bench/model-read/out/coher3-en-1b.jsonl` (sha `07dd4686c111`)<br>1B en pass A = `bench/model-read/out/coher-en-1b.jsonl` (sha `ab5809741127`)<br>1B zh pass B = `bench/model-read/out/coher3-zh-1b.jsonl` (sha `6d1fff5ee800`)<br>1B zh pass A = `bench/model-read/out/coher-zh-1b.jsonl` (sha `9d412d716075`)<br>2B en pass B = `bench/model-read/out/coher3-en-2b.jsonl` (sha `316975b299e6`)<br>2B en pass A = `bench/model-read/out/coher-en-2b.jsonl` (sha `80c7779a9df9`)<br>2B zh pass B = `bench/model-read/out/coher3-zh-2b.jsonl` (sha `3e9cdc071e08`)<br>2B zh pass A = `bench/model-read/out/coher-zh-2b.jsonl` (sha `9d905110ee1e`)<br>4B en pass B = `bench/model-read/out/coher3-en-4b.jsonl` (sha `84f0db104db2`)<br>4B en pass A = `bench/model-read/out/coher-en-4b.jsonl` (sha `90483d3d536a`)<br>4B zh pass B = `bench/model-read/out/coher3-zh-4b.jsonl` (sha `ee3d30b85266`)<br>4B zh pass A = `bench/model-read/out/coher-zh-4b.jsonl` (sha `7916e93ce872`)
-Note: the arms are a crossed 2x2, not ad-hoc punctuations: which glyph separates label from value (full-width `：` or ASCII `:`) x what closes the value (nothing, the content’s own stop, the other script’s stop). Each arm is the baseline with its own separator and mark rewritten and nothing else, pinned by `serialization-arms.test.mts`; `nobj_wrap_fw` changes ONE character per record, the mark on the line that names it, and nothing inside the record
-Note: the ASCII mark is not universally safe and the CJK mark is not Chinese-only: the cell that had never been run before is a full-width `：` inside English content, and it is here
-Note: some cells are BYTE-IDENTICAL in one language by construction (an ASCII colon in English text is what the baseline already writes). Within a pass they differ by at most 0.0 pp
-Note: five arms (the baseline, the ASCII separator, the two coherent blocks and the content’s own stop) were collected TWICE, in separate passes over the same questions and the same model: the same bytes moved by at most 0.3 pp between passes. That is the resolution floor for a punctuation claim in this table, and it is why the English deltas around 0.5 pp are reported as n.s.
-Note: the range across the arms of one block (best cell minus worst cell): en 1B 5.0 pp, zh 1B 11.1 pp, en 2B 4.2 pp, zh 2B 2.8 pp, en 4B 0.0 pp, zh 4B 0.6 pp. The grid is an instrument for reading which conventions a tier still depends on, and the instrument dims with scale: the largest range is 11.1 pp at 1B, 4.2 pp at 2B, 0.6 pp at 4B (the 4B English block is a ceiling, and a ceiling has no range)
-Note: the cost of a mark is a property of the vocabulary, not of the mark: on the 1B tokenizer a trailing stop fuses with the newline and the whole prompt costs +0.2% tokens, while on the 2B tokenizer the same arm costs +9.2% (519.8 → 567.8 tokens). Table `token-forms` shows the fused token. A 2B accuracy delta next to a +9.2% token column is therefore not a punctuation effect on an otherwise identical prompt
-
-<!-- END TABLE coherence -->
-
-### 5.11 Delimiter punctuation, and the failure that looks like a bug in the prompt
+### 5.9 Punctuation at the edges of a value: a detail, priced once and set aside
+
+This axis is a detail, and it is priced as one. A writer controls a handful of punctuation bytes - the
+separator, the gap behind it, the indent, the bullet, whether a value is quoted - and none of them carries
+what a key name carries: `Capital: Berlin`, `Capital： Berlin。` and `Capital Berlin` are one proposition.
+What these arms measure is therefore **which conventions a tier still depends on**, not whether a mark makes
+a model understand a record; §5.2 measured the axis that does. Twenty arms, ten per pass, three tiers, two
+languages; each arm is pinned by construction (`serialization-arms.test.mts`) so that cutting its own mark
+out of the rendering returns the baseline byte for byte. The grids are Appendix C; Table `punctuation` is
+what they say.
+
+**Three shapes, repeated across both passes.** Movement is concentrated in the smallest tier: the range
+across the ten arms of a pass is 7.5 pp (English) and 20.8 pp (Chinese) at 1B, 2.2-3.3 pp at 2B, and 0.0-0.6
+pp at 4B. Most of the Chinese 1B movement is the answer channel, not comprehension: `noans%` (no usable
+answer at all) goes 66.7 → 75.0 when the gap after `：` is deleted, while accuracy **among answered**
+questions stays inside 63.3-80.0 (§5.4); the English baseline has `noans%` 0.0 and its terminator arms are
+inert. And the signs reverse between tiers, so there is no mark to adopt: the whole block written in CJK
+marks costs 4.4 pp (_p_<0.01) at 1B English and buys 2.2 pp (_p_<0.05) at 2B English; one character on the
+line that _names the record_ costs 7.2 pp (_p_<0.01) at 1B Chinese and buys 1.1 pp (_p_<0.05) at 2B Chinese,
+at **zero** token cost - at depth 1 that line is the only line that differs anywhere in the block. A line
+that is scaffolding for the parser is not scaffolding for the model.
+
+**Token counts are not the currency, and the cost of a mark belongs to the vocabulary.** Table
+`token-forms` asks the serving tokenizer what each edge physically becomes: two trailing spaces **fuse with
+the newline** into one token, so the arm that costs the English 1B 7.5 pp barely changes the count, while the
+Chinese tight separator **deletes** a token and is the arm that fails. The same trailing stop costs +0.2% of
+the prompt on the 1B vocabulary and +9.2% on the 2B one, which is why every cell here is reported next to
+its own token column and never pooled across tiers.
+
+**One contrast repeats, and it is small.** ASCII `:` inside CJK content costs 3.6 pp (_p_<0.01) at 1B, is
+inside noise at 2B, and is closed by 4B; the full-width rendering is also 1.1% cheaper. That is the whole
+portable finding of twenty arms. NOBJ still writes ASCII `:` and a space, and no separator option was added:
+a knob whose effect has closed by the tier most users ship is a knob nobody can decide.
+
+<!-- BEGIN TABLE punctuation -->
+<!-- END TABLE punctuation -->
+
+**One instrument lesson, kept because it moved a number by 21.9 pp.** The model **mirrors** the mark it
+read: after value lines ending in `！`, replies come back as `Q1: 柏林！`. The scorer strips trailing
+terminator marks before comparing, and its substring fallback requires an expected value of at least three
+characters, which a two-character CJK value can never satisfy. Before that was fixed, the Chinese `！` arm
+looked like a collapse at 2B (69.2 vs 91.1, _z_=8.47); after it, 89.2 vs 91.1 and n.s. A punctuation effect
+of that size is a property of the scorer until the scorer has been checked against the treatment.
+
+### 5.10 Delimiter punctuation, and the failure that looks like a bug in the prompt
 
 Table `register` says decorating a label is cheap. Table `quoting` says delimiting a value is not - but
 note the direction: what is expensive there is delimiting a value the model has to **write back**, and
@@ -1139,7 +703,7 @@ Note: scores are judge-free: token F1 between the value the production reader re
 
 <!-- END TABLE quoting -->
 
-### 5.12 Indentation: how wide the margin is costs nothing; whether there is one is not
+### 5.11 Indentation: how wide the margin is costs nothing; whether there is one is not
 
 Table `indentation` renders the same payload with the same keys, values, order, nesting depth and line
 punctuation, and changes only the whitespace that carries the nesting: flush left, 1 space, 2 spaces,
@@ -1305,7 +869,7 @@ Note: the payload shape is the one every other read-side table uses (`--records 
 
 <!-- END TABLE indentation -->
 
-### 5.13 Ragged indentation: the model reads it, the model normalises it, the reader loses the field
+### 5.12 Ragged indentation: the model reads it, the model normalises it, the reader loses the field
 
 A document whose siblings disagree about the margin — one field at two spaces, the next at three, a
 third at four, some at tabs — is the kind of thing a hand-edited file and a merge conflict produce
@@ -1517,19 +1081,18 @@ Stated as things an author of a schema-to-text mapping can check cheaply:
 5. Do not trust a single decode block, and do not trust a single backend at the small tier.
 6. Expect the answer protocol to fail before comprehension does; log "no usable answer" separately,
    or you will attribute a protocol failure to a format.
-7. Pick punctuation for the language, not for the markdown. In Chinese, an ASCII colon in place of `：`
-   is the one register choice that repeated across two tiers — 3.9 pp at 1B, 1.4 pp at 2B — and is worth
-   0.0 pp at 4B (Table `register`); bullet and emphasis markers move accuracy by ≤1.9 pp at any tier and
-   change the token count far more than they change the score. Then check the two edges of the value
-   themselves: keep the gap after the separator (deleting the space after `：` costs a Chinese 1B 8.3 pp
-   _while saving 7.8% of its tokens_), and know what a terminator at the end of a value line buys —
-   nothing in English, up to 12.5 pp in Chinese, and all of that in the answer channel (Table `stop`).
-   Do not extend that into a mark-selection rule, though: a full-width mark inside English content costs a
-   1B nothing on its own (0.3 pp n.s.) and 4.4 pp as a whole block, one character on the line that names a
-   record costs 7.2 pp at zero token cost, and both of those cells reverse sign at 2B (+3.1 and +1.1). Two
-   rules survive that: keep one register for the whole block rather than mixing marks, and treat the
-   punctuation of your _structural_ lines (a record wrapper, a container header) as part of the treatment -
-   they are read, not just parsed. Re-measure on the tier you ship (Table `coherence`).
+7. Treat punctuation as a detail and name things first. The mark between a label and its value carries a
+   **slot**, not the relation: `Capital: Berlin` and `Capital Berlin` are one proposition, so the readable
+   rendering is the one whose name says what the value is (§5.2 - and NOBJ takes the label from a schema
+   property's `name` for exactly that reason). Of the bytes a serializer does control, the only contrast
+   that repeated in the same direction at every tier is ASCII `:` inside CJK content: 3.6 pp at 1B,
+   inside noise at 2B, closed at 4B, with the full-width rendering also 1.1% cheaper. Keep the gap after
+   the separator (deleting the space after `：` costs a Chinese 1B 8.3 pp _while saving 7.8% of its
+   tokens_), and expect a terminator at the end of a value line to buy the answer channel rather than
+   comprehension (Table `punctuation`; the grids are Appendix C). Do not turn any of it into a
+   mark-selection rule: a full-width mark inside English content is worth 0.3 pp (n.s.) one character at a
+   time and 4.4 pp as a whole block, and one character on the line that names a record costs 7.2 pp at 1B
+   and buys 1.1 pp at 2B. Re-measure on the tier you ship.
 8. Do not wrap a long value in quotes when the value can itself contain quotes: give it a block, or a
    delimiter that cannot occur inside it (Table `quoting`). And count degenerate output separately from
    parse failures — a looping reply loses every field at once, and a parse-rate table records it as one
@@ -2391,3 +1954,402 @@ Note: this column also caught a collection error instead of merely documenting o
 Note: `capture stamp` = whether the JSONL rows carry the `code` provenance object (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint). Rows recorded before that rule was introduced carry only the file sha plus the protocol document, and the manuscript says so rather than calling them reproducible.
 
 <!-- END TABLE runs -->
+
+---
+
+## Appendix C — The punctuation grids in full
+
+Twenty arms, all of them moving one thing at a time in the prompt the model **reads**: ten put a mark at the
+end of every value line or change the gap behind the separator (Table `stop`), ten change which script the
+block's marks come from, including a full-width `：` inside English content and a block whose marks cross in
+both directions at once (Table `coherence`), and Table `token-forms` reads the same edges off the serving
+tokenizer. Arms are defined in `bench/model-read/serialization-arms.mts` and pinned by
+`serialization-arms.test.mts`: cut an arm's own mark out and the arm is the baseline byte for byte, in both
+languages and at depth 1/4/7; container lines always keep the baseline bytes, so a value-edge arm is not a
+section-marker arm in disguise.
+
+Two pairs of arms are byte-identical in English by construction (the width contrast is Chinese-only) and
+inside one pass differ by 0.0-0.3 pp; five coherence arms were collected a second time in a second pass,
+where identical bytes moved at most 0.3 pp. That is this serving stack's run-to-run jitter and it is the
+floor under every number in these grids: contrasts smaller than it are reported as n.s., not ranked.
+Scoring cannot manufacture these differences either: `bench/lib/answer-score.mts` strips trailing terminator
+marks from an answer before comparing, because the model mirrors the mark it read.
+
+Every cell is a paired comparison against that model's own baseline in the same pass, and the coherence grid
+carries a `pass` column rather than a pooled estimate: the arms' signs are not comparable across tiers.
+
+<!-- BEGIN TABLE stop -->
+
+## Where a value stops and where it begins: what the reading prompt may put at the edge of a value
+
+_1B, lang=en: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
+
+| what moves in the prompt | acc% | noans% | acc|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| bare `Key: value` | 92.2 | 0.0 | 92.2 | 360 | — | (reference) | 475.1 | +0.0% |
+| value ends `.` | 91.4 | 0.0 | 91.4 | 360 | -0.8 | 7/4 n.s. | 476.1 | +0.2% |
+| value ends `;` | 91.7 | 0.0 | 91.7 | 360 | -0.6 | 3/1 n.s. | 476.1 | +0.2% |
+| value ends `,` | 91.4 | 0.0 | 91.4 | 360 | -0.8 | 6/3 n.s. | 476.1 | +0.2% |
+| value ends `!` | 89.2 | 0.0 | 89.2 | 360 | -3.1 | 13/2 p<0.01 | 476.1 | +0.2% |
+| value ends `.` — the same bytes as the row above | 91.4 | 0.0 | 91.4 | 360 | -0.8 | 7/4 n.s. | 476.1 | +0.2% |
+| value then two spaces | 84.7 | 0.0 | 84.7 | 360 | -7.5 | 27/0 p<0.01 | 476.1 | +0.2% |
+| `:` then value, no space | 91.7 | 0.0 | 91.7 | 360 | -0.6 | 8/6 n.s. | 459.9 | -3.2% |
+| `:` then two spaces | 90.0 | 0.6 | 90.5 | 360 | -2.2 | 9/1 p<0.05 | 523.1 | +10.1% |
+| no space after `:` — the same bytes as the row above | 91.4 | 0.0 | 91.4 | 360 | -0.8 | 9/6 n.s. | 459.9 | -3.2% |
+
+_depth profile of the same pass (question-level accuracy by payload depth)_
+
+| what moves in the prompt | d1 | d4 | d7 | d7 − d1 (pp) |
+|:---|---:|---:|---:|---:|
+| bare `Key: value` | 94.2 | 90.8 | 91.7 | -2.5 |
+| value ends `.` | 95.0 | 90.0 | 89.2 | -5.8 |
+| value ends `;` | 94.2 | 89.2 | 91.7 | -2.5 |
+| value ends `,` | 92.5 | 88.3 | 93.3 | +0.8 |
+| value ends `!` | 88.3 | 90.0 | 89.2 | +0.8 |
+| value ends `.` — the same bytes as the row above | 95.0 | 90.0 | 89.2 | -5.8 |
+| value then two spaces | 86.7 | 83.3 | 84.2 | -2.5 |
+| `:` then value, no space | 93.3 | 93.3 | 88.3 | -5.0 |
+| `:` then two spaces | 90.8 | 90.8 | 88.3 | -2.5 |
+| no space after `:` — the same bytes as the row above | 93.3 | 92.5 | 88.3 | -5.0 |
+
+_1B, lang=zh: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
+
+| what moves in the prompt | acc% | noans% | acc|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| bare `键： value` | 24.2 | 66.7 | 72.5 | 360 | — | (reference) | 556.8 | +0.0% |
+| value ends `。` | 28.1 | 62.5 | 74.8 | 360 | +3.9 | 0/14 p<0.01 | 557.8 | +0.2% |
+| value ends `；` | 25.6 | 62.5 | 68.1 | 360 | +1.4 | 6/11 n.s. | 557.8 | +0.2% |
+| value ends `，` | 36.7 | 50.0 | 73.3 | 360 | +12.5 | 1/46 p<0.01 | 557.8 | +0.2% |
+| value ends `！` | 26.7 | 66.7 | 80.0 | 360 | +2.5 | 15/24 n.s. | 557.8 | +0.2% |
+| value ends ASCII `.` (mark from the other script) | 28.3 | 62.5 | 75.6 | 360 | +4.2 | 1/16 p<0.01 | 557.8 | +0.2% |
+| value then two spaces | 28.1 | 62.5 | 74.8 | 360 | +3.9 | 1/15 p<0.01 | 557.8 | +0.2% |
+| `：` then value, no space | 15.8 | 75.0 | 63.3 | 360 | -8.3 | 32/2 p<0.01 | 513.5 | -7.8% |
+| `：` then two spaces | 25.0 | 66.7 | 75.0 | 360 | +0.8 | 1/4 n.s. | 604.8 | +8.6% |
+| ASCII `:` then value, no space | 16.4 | 75.0 | 65.6 | 360 | -7.8 | 32/4 p<0.01 | 518.5 | -6.9% |
+
+_depth profile of the same pass (question-level accuracy by payload depth)_
+
+| what moves in the prompt | d1 | d4 | d7 | d7 − d1 (pp) |
+|:---|---:|---:|---:|---:|
+| bare `键： value` | 27.5 | 28.3 | 16.7 | -10.8 |
+| value ends `。` | 28.3 | 28.3 | 27.5 | -0.8 |
+| value ends `；` | 25.0 | 26.7 | 25.0 | +0.0 |
+| value ends `，` | 56.7 | 28.3 | 25.0 | -31.7 |
+| value ends `！` | 43.3 | 20.0 | 16.7 | -26.7 |
+| value ends ASCII `.` (mark from the other script) | 29.2 | 28.3 | 27.5 | -1.7 |
+| value then two spaces | 29.2 | 27.5 | 27.5 | -1.7 |
+| `：` then value, no space | 17.5 | 14.2 | 15.8 | -1.7 |
+| `：` then two spaces | 29.2 | 28.3 | 17.5 | -11.7 |
+| ASCII `:` then value, no space | 18.3 | 14.2 | 16.7 | -1.7 |
+
+_2B, lang=en: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
+
+| what moves in the prompt | acc% | noans% | acc|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| bare `Key: value` | 94.7 | 0.0 | 94.7 | 360 | — | (reference) | 519.8 | +0.0% |
+| value ends `.` | 93.6 | 0.0 | 93.6 | 360 | -1.1 | 6/2 n.s. | 567.8 | +9.2% |
+| value ends `;` | 93.1 | 0.0 | 93.1 | 360 | -1.7 | 8/2 p<0.10 | 567.8 | +9.2% |
+| value ends `,` | 92.5 | 0.0 | 92.5 | 360 | -2.2 | 9/1 p<0.05 | 567.8 | +9.2% |
+| value ends `!` | 92.5 | 0.0 | 92.5 | 360 | -2.2 | 10/2 p<0.05 | 567.8 | +9.2% |
+| value ends `.` — the same bytes as the row above | 93.6 | 0.0 | 93.6 | 360 | -1.1 | 6/2 n.s. | 567.8 | +9.2% |
+| value then two spaces | 94.7 | 0.0 | 94.7 | 360 | +0.0 | 3/3 n.s. | 520.8 | +0.2% |
+| `:` then value, no space | 93.3 | 0.0 | 93.3 | 360 | -1.4 | 8/3 n.s. | 502.6 | -3.3% |
+| `:` then two spaces | 93.3 | 0.0 | 93.3 | 360 | -1.4 | 7/2 p<0.10 | 567.8 | +9.2% |
+| no space after `:` — the same bytes as the row above | 93.3 | 0.0 | 93.3 | 360 | -1.4 | 8/3 n.s. | 502.6 | -3.3% |
+
+_depth profile of the same pass (question-level accuracy by payload depth)_
+
+| what moves in the prompt | d1 | d4 | d7 | d7 − d1 (pp) |
+|:---|---:|---:|---:|---:|
+| bare `Key: value` | 95.0 | 94.2 | 95.0 | +0.0 |
+| value ends `.` | 94.2 | 92.5 | 94.2 | +0.0 |
+| value ends `;` | 92.5 | 92.5 | 94.2 | +1.7 |
+| value ends `,` | 92.5 | 92.5 | 92.5 | +0.0 |
+| value ends `!` | 92.5 | 92.5 | 92.5 | +0.0 |
+| value ends `.` — the same bytes as the row above | 94.2 | 92.5 | 94.2 | +0.0 |
+| value then two spaces | 93.3 | 93.3 | 97.5 | +4.2 |
+| `:` then value, no space | 91.7 | 92.5 | 95.8 | +4.2 |
+| `:` then two spaces | 92.5 | 91.7 | 95.8 | +3.3 |
+| no space after `:` — the same bytes as the row above | 91.7 | 92.5 | 95.8 | +4.2 |
+
+_2B, lang=zh: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
+
+| what moves in the prompt | acc% | noans% | acc|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| bare `键： value` | 91.1 | 0.0 | 91.1 | 360 | — | (reference) | 606.9 | +0.0% |
+| value ends `。` | 90.0 | 0.0 | 90.0 | 360 | -1.1 | 5/1 n.s. | 654.9 | +7.9% |
+| value ends `；` | 91.4 | 0.0 | 91.4 | 360 | +0.3 | 2/3 n.s. | 654.9 | +7.9% |
+| value ends `，` | 91.7 | 0.0 | 91.7 | 360 | +0.6 | 2/4 n.s. | 654.9 | +7.9% |
+| value ends `！` | 89.2 | 0.0 | 89.2 | 360 | -1.9 | 11/4 p<0.10 | 654.9 | +7.9% |
+| value ends ASCII `.` (mark from the other script) | 90.3 | 0.0 | 90.3 | 360 | -0.8 | 4/1 n.s. | 654.9 | +7.9% |
+| value then two spaces | 90.8 | 0.0 | 90.8 | 360 | -0.3 | 3/2 n.s. | 607.9 | +0.2% |
+| `：` then value, no space | 91.1 | 0.0 | 91.1 | 360 | +0.0 | 2/2 n.s. | 561.9 | -7.4% |
+| `：` then two spaces | 91.4 | 0.0 | 91.4 | 360 | +0.3 | 2/3 n.s. | 654.9 | +7.9% |
+| ASCII `:` then value, no space | 90.6 | 0.0 | 90.6 | 360 | -0.6 | 4/2 n.s. | 558.9 | -7.9% |
+
+_depth profile of the same pass (question-level accuracy by payload depth)_
+
+| what moves in the prompt | d1 | d4 | d7 | d7 − d1 (pp) |
+|:---|---:|---:|---:|---:|
+| bare `键： value` | 92.5 | 91.7 | 89.2 | -3.3 |
+| value ends `。` | 90.0 | 91.7 | 88.3 | -1.7 |
+| value ends `；` | 91.7 | 92.5 | 90.0 | -1.7 |
+| value ends `，` | 91.7 | 92.5 | 90.8 | -0.8 |
+| value ends `！` | 90.0 | 90.8 | 86.7 | -3.3 |
+| value ends ASCII `.` (mark from the other script) | 90.8 | 91.7 | 88.3 | -2.5 |
+| value then two spaces | 90.8 | 91.7 | 90.0 | -0.8 |
+| `：` then value, no space | 92.5 | 91.7 | 89.2 | -3.3 |
+| `：` then two spaces | 91.7 | 92.5 | 90.0 | -1.7 |
+| ASCII `:` then value, no space | 91.7 | 91.7 | 88.3 | -3.3 |
+
+_4B, lang=en: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
+
+| what moves in the prompt | acc% | noans% | acc|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| bare `Key: value` | 100.0 | 0.0 | 100.0 | 360 | — | (reference) | 519.8 | +0.0% |
+| value ends `.` | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 567.8 | +9.2% |
+| value ends `;` | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 567.8 | +9.2% |
+| value ends `,` | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 567.8 | +9.2% |
+| value ends `!` | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 567.8 | +9.2% |
+| value ends `.` — the same bytes as the row above | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 567.8 | +9.2% |
+| value then two spaces | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 520.8 | +0.2% |
+| `:` then value, no space | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 502.6 | -3.3% |
+| `:` then two spaces | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 567.8 | +9.2% |
+| no space after `:` — the same bytes as the row above | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 502.6 | -3.3% |
+
+_depth profile of the same pass (question-level accuracy by payload depth)_
+
+| what moves in the prompt | d1 | d4 | d7 | d7 − d1 (pp) |
+|:---|---:|---:|---:|---:|
+| bare `Key: value` | 100.0 | 100.0 | 100.0 | +0.0 |
+| value ends `.` | 100.0 | 100.0 | 100.0 | +0.0 |
+| value ends `;` | 100.0 | 100.0 | 100.0 | +0.0 |
+| value ends `,` | 100.0 | 100.0 | 100.0 | +0.0 |
+| value ends `!` | 100.0 | 100.0 | 100.0 | +0.0 |
+| value ends `.` — the same bytes as the row above | 100.0 | 100.0 | 100.0 | +0.0 |
+| value then two spaces | 100.0 | 100.0 | 100.0 | +0.0 |
+| `:` then value, no space | 100.0 | 100.0 | 100.0 | +0.0 |
+| `:` then two spaces | 100.0 | 100.0 | 100.0 | +0.0 |
+| no space after `:` — the same bytes as the row above | 100.0 | 100.0 | 100.0 | +0.0 |
+
+_4B, lang=zh: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
+
+| what moves in the prompt | acc% | noans% | acc|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| bare `键： value` | 90.8 | 0.0 | 90.8 | 360 | — | (reference) | 606.9 | +0.0% |
+| value ends `。` | 91.1 | 0.0 | 91.1 | 360 | +0.3 | 0/1 n.s. | 654.9 | +7.9% |
+| value ends `；` | 90.8 | 0.0 | 90.8 | 360 | +0.0 | 0/0 no discordant pairs | 654.9 | +7.9% |
+| value ends `，` | 90.6 | 0.0 | 90.6 | 360 | -0.3 | 1/0 n.s. | 654.9 | +7.9% |
+| value ends `！` | 90.6 | 0.0 | 90.6 | 360 | -0.3 | 7/6 n.s. | 654.9 | +7.9% |
+| value ends ASCII `.` (mark from the other script) | 91.1 | 0.0 | 91.1 | 360 | +0.3 | 0/1 n.s. | 654.9 | +7.9% |
+| value then two spaces | 90.8 | 0.0 | 90.8 | 360 | +0.0 | 0/0 no discordant pairs | 607.9 | +0.2% |
+| `：` then value, no space | 90.6 | 0.0 | 90.6 | 360 | -0.3 | 1/0 n.s. | 561.9 | -7.4% |
+| `：` then two spaces | 90.6 | 0.0 | 90.6 | 360 | -0.3 | 1/0 n.s. | 654.9 | +7.9% |
+| ASCII `:` then value, no space | 90.8 | 0.0 | 90.8 | 360 | +0.0 | 0/0 no discordant pairs | 558.9 | -7.9% |
+
+_depth profile of the same pass (question-level accuracy by payload depth)_
+
+| what moves in the prompt | d1 | d4 | d7 | d7 − d1 (pp) |
+|:---|---:|---:|---:|---:|
+| bare `键： value` | 91.7 | 91.7 | 89.2 | -2.5 |
+| value ends `。` | 91.7 | 91.7 | 90.0 | -1.7 |
+| value ends `；` | 91.7 | 91.7 | 89.2 | -2.5 |
+| value ends `，` | 91.7 | 90.8 | 89.2 | -2.5 |
+| value ends `！` | 90.8 | 91.7 | 89.2 | -1.7 |
+| value ends ASCII `.` (mark from the other script) | 91.7 | 91.7 | 90.0 | -1.7 |
+| value then two spaces | 91.7 | 91.7 | 89.2 | -2.5 |
+| `：` then value, no space | 91.7 | 90.8 | 89.2 | -2.5 |
+| `：` then two spaces | 91.7 | 90.8 | 89.2 | -2.5 |
+| ASCII `:` then value, no space | 91.7 | 91.7 | 89.2 | -2.5 |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: 1B en = `bench/model-read/out/stop-en-1b.jsonl` (sha `aa65157b7cfa`)<br>1B zh = `bench/model-read/out/stop-zh-1b.jsonl` (sha `292a429e44c4`)<br>2B en = `bench/model-read/out/stop-en-2b.jsonl` (sha `253e2fea93c5`)<br>2B zh = `bench/model-read/out/stop-zh-2b.jsonl` (sha `83aca252bd96`)<br>4B en = `bench/model-read/out/stop-en-4b.jsonl` (sha `f0f6f5c7803a`)<br>4B zh = `bench/model-read/out/stop-zh-4b.jsonl` (sha `91a9175c6823`)
+Note: arms are defined in `bench/model-read/serialization-arms.mts` and pinned by `serialization-arms.test.mts`: cut the arm’s own mark off the end of every value line and the arm is the reference arm byte for byte, in both languages at depth 1/4/7; container lines always keep the reference bytes, so the treatment is a value edge and not a section marker
+Note: the mark and the gap are separate factors, and in Chinese they cross: full-width `：` vs ASCII `:` x a space vs none is a 2x2 (`nobj`, `nobj_ascii`, `nobj_sep_tight`, `nobj_ascii_tight`), which is what lets the paper say whether the register effect is the width of the mark or the gap behind it
+Note: scoring cannot manufacture these differences: `bench/lib/answer-score.mts` strips trailing terminator marks from an answer before comparing, because the model mirrors the mark it read (`Q1: 柏林！`); a terminator in the prompt that merely leaked into the answer line is scored identical to the bare arm
+Note: the token columns come from the tokenizer of the model that ran the grid (`tokens-stop-*.json`), so a mark that costs accuracy while costing no tokens is visible as exactly that; Table `token-forms` shows what the tokenizer does at each edge
+Note: the English block contains two pairs of arms that are BYTE-IDENTICAL by construction (the width contrast is Chinese-only). They differ by at most 0.3 pp: that is the serving stack's own run-to-run jitter, and it is the floor below which this design cannot resolve a punctuation effect - which is why the small English deltas are reported as n.s. rather than ranked
+Note: the `!`/`！` row in the 2B Chinese block reads 89.2 against a 91.1 baseline. The same recorded replies scored 69.2 before `bench/lib/answer-score.mts` learned to strip a terminator the model mirrored out of the prompt, because its substring fallback needs an expected value of at least 3 characters and a two-character CJK value never reaches it: a 21.9 pp gap that belonged to the scorer. The raw text is unchanged and `analyze.mts --rescore=1` reproduces this column from it.
+Note: the Chinese 1B blocks are dominated by the answer channel, not the comprehension channel: `noans%` (no usable answer - the model restates the questionnaire) moves 66.7 → 50.0 with a trailing `，` and 66.7 → 75.0 when the gap after `：` is removed, while accuracy AMONG ANSWERED questions stays inside 63.3–80.0 (n≈120 per arm, ±8.6). See §5.4 and Table `answer-protocol`
+
+<!-- END TABLE stop -->
+
+<!-- BEGIN TABLE token-forms -->
+
+## What the tokenizer does at a value edge: same token count, different token
+
+_MiniCPM5-1B-Q4_K_M (the tokenizer of the model that ran the grid)_
+
+| lang | line (`·`=space `⏎`=newline) | tokens | token sequence | token carrying the value edge |
+|:---|---:|---:|---:|---:|
+| en | `Capital:·Berlin⏎` | 4 | `Capital` `:` `·Berlin` `⏎` | `·Berlin` |
+| en | `Capital:·Berlin.⏎` | 4 | `Capital` `:` `·Berlin` `.⏎` | `·Berlin` |
+| en | `Capital:·Berlin,⏎` | 4 | `Capital` `:` `·Berlin` `,⏎` | `·Berlin` |
+| en | `Capital:·Berlin!⏎` | 4 | `Capital` `:` `·Berlin` `!⏎` | `·Berlin` |
+| en | `Capital:·Berlin··⏎` | 4 | `Capital` `:` `·Berlin` `··⏎` | `·Berlin` |
+| en | `Capital:Berlin⏎` | 4 | `Capital` `:` `Berlin` `⏎` | `Berlin` |
+| en | `Capital:··Berlin⏎` | 5 | `Capital` `:` `·` `·Berlin` `⏎` | `·Berlin` |
+| zh | `首都：·柏林⏎` | 5 | `首都` `：` `·` `柏林` `⏎` | `柏林` |
+| zh | `首都：柏林⏎` | 4 | `首都` `：` `柏林` `⏎` | `柏林` |
+| zh | `首都:·柏林⏎` | 5 | `首都` `:` `·` `柏林` `⏎` | `柏林` |
+| zh | `首都:柏林⏎` | 4 | `首都` `:` `柏林` `⏎` | `柏林` |
+| zh | `首都：··柏林⏎` | 6 | `首都` `：` `·` `·` `柏林` `⏎` | `柏林` |
+| zh | `首都：·柏林。⏎` | 5 | `首都` `：` `·` `柏林` `。⏎` | `柏林` |
+| zh | `首都：·柏林.⏎` | 5 | `首都` `：` `·` `柏林` `.⏎` | `柏林` |
+| zh | `首都：·柏林··⏎` | 5 | `首都` `：` `·` `柏林` `··⏎` | `柏林` |
+
+_Qwen3.5-2B-Q4_K_M (the tokenizer of the model that ran the grid)_
+
+| lang | line (`·`=space `⏎`=newline) | tokens | token sequence | token carrying the value edge |
+|:---|---:|---:|---:|---:|
+| en | `Capital:·Berlin⏎` | 4 | `Capital` `:` `·Berlin` `⏎` | `·Berlin` |
+| en | `Capital:·Berlin.⏎` | 5 | `Capital` `:` `·Berlin` `.` `⏎` | `·Berlin` |
+| en | `Capital:·Berlin,⏎` | 5 | `Capital` `:` `·Berlin` `,` `⏎` | `·Berlin` |
+| en | `Capital:·Berlin!⏎` | 5 | `Capital` `:` `·Berlin` `!` `⏎` | `·Berlin` |
+| en | `Capital:·Berlin··⏎` | 4 | `Capital` `:` `·Berlin` `··⏎` | `·Berlin` |
+| en | `Capital:Berlin⏎` | 4 | `Capital` `:` `Berlin` `⏎` | `Berlin` |
+| en | `Capital:··Berlin⏎` | 5 | `Capital` `:` `·` `·Berlin` `⏎` | `·Berlin` |
+| zh | `首都：·柏林⏎` | 5 | `首都` `：` `·` `柏林` `⏎` | `柏林` |
+| zh | `首都：柏林⏎` | 4 | `首都` `：` `柏林` `⏎` | `柏林` |
+| zh | `首都:·柏林⏎` | 5 | `首都` `:` `·` `柏林` `⏎` | `柏林` |
+| zh | `首都:柏林⏎` | 4 | `首都` `:` `柏林` `⏎` | `柏林` |
+| zh | `首都：··柏林⏎` | 6 | `首都` `：` `·` `·` `柏林` `⏎` | `柏林` |
+| zh | `首都：·柏林。⏎` | 6 | `首都` `：` `·` `柏林` `。` `⏎` | `柏林` |
+| zh | `首都：·柏林.⏎` | 6 | `首都` `：` `·` `柏林` `.` `⏎` | `柏林` |
+| zh | `首都：·柏林··⏎` | 5 | `首都` `：` `·` `柏林` `··⏎` | `柏林` |
+
+_Qwen3.5-4B-Q4_K_M (the tokenizer of the model that ran the grid)_
+
+| lang | line (`·`=space `⏎`=newline) | tokens | token sequence | token carrying the value edge |
+|:---|---:|---:|---:|---:|
+| en | `Capital:·Berlin⏎` | 4 | `Capital` `:` `·Berlin` `⏎` | `·Berlin` |
+| en | `Capital:·Berlin.⏎` | 5 | `Capital` `:` `·Berlin` `.` `⏎` | `·Berlin` |
+| en | `Capital:·Berlin,⏎` | 5 | `Capital` `:` `·Berlin` `,` `⏎` | `·Berlin` |
+| en | `Capital:·Berlin!⏎` | 5 | `Capital` `:` `·Berlin` `!` `⏎` | `·Berlin` |
+| en | `Capital:·Berlin··⏎` | 4 | `Capital` `:` `·Berlin` `··⏎` | `·Berlin` |
+| en | `Capital:Berlin⏎` | 4 | `Capital` `:` `Berlin` `⏎` | `Berlin` |
+| en | `Capital:··Berlin⏎` | 5 | `Capital` `:` `·` `·Berlin` `⏎` | `·Berlin` |
+| zh | `首都：·柏林⏎` | 5 | `首都` `：` `·` `柏林` `⏎` | `柏林` |
+| zh | `首都：柏林⏎` | 4 | `首都` `：` `柏林` `⏎` | `柏林` |
+| zh | `首都:·柏林⏎` | 5 | `首都` `:` `·` `柏林` `⏎` | `柏林` |
+| zh | `首都:柏林⏎` | 4 | `首都` `:` `柏林` `⏎` | `柏林` |
+| zh | `首都：··柏林⏎` | 6 | `首都` `：` `·` `·` `柏林` `⏎` | `柏林` |
+| zh | `首都：·柏林。⏎` | 6 | `首都` `：` `·` `柏林` `。` `⏎` | `柏林` |
+| zh | `首都：·柏林.⏎` | 6 | `首都` `：` `·` `柏林` `.` `⏎` | `柏林` |
+| zh | `首都：·柏林··⏎` | 5 | `首都` `：` `·` `柏林` `··⏎` | `柏林` |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: 1B = `bench/model-read/out/tokenforms-stop-1b.json` (sha `cdaf70a836eb`)<br>2B = `bench/model-read/out/tokenforms-stop-2b.json` (sha `bff2f9bfd7e3`)<br>4B = `bench/model-read/out/tokenforms-stop-4b.json` (sha `939bbea98c77`)
+Note: generated by `bench/model-read/token-boundary-forms.mts`, which asks the SERVING process to tokenize and detokenize probe lines — it names the server tokenizer instead of assuming one, and calls no model, so it is free to re-run after a renderer change
+Note: the two trailing spaces cost one extra token at most and fuse with the newline (`··⏎`): the count barely moves while the token that ends the line changes. That is why the accuracy grid cannot be read as a token-budget story
+Note: the Chinese tight separator DELETES a token (the space after `：` is its own token), i.e. it is the cheaper rendering - and it is the arm the 1B fails by 8.4 pp
+
+<!-- END TABLE token-forms -->
+
+<!-- BEGIN TABLE coherence -->
+
+## Register coherence: the same block written with the other script’s punctuation
+
+_1B, content in en: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
+
+| mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| the content's own mark | nothing | — | 92.2 | 0.0 | 92.2 | — | (baseline) | 0.0% | A |
+| ASCII `:` | nothing | ASCII mark, CJK content | 92.2 | 0.0 | 92.2 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
+| full-width `：` | nothing | CJK mark, Latin content | 91.9 | 0.0 | 91.9 | -0.3 | 3/2 n.s. | 0.0% | A |
+| one character: the wrapper line | nothing | only the line naming the record | 92.8 | 0.0 | 92.8 | +0.6 | 1/3 n.s. | 0.0% | B |
+| the content's own mark | ASCII `.` | ASCII mark, CJK content | 91.4 | 0.0 | 91.4 | -0.8 | 7/4 n.s. | +0.2% | A |
+| the content's own mark | the content's own stop | — | 91.4 | 0.0 | 91.4 | -0.8 | 7/4 n.s. | +0.2% | A |
+| the content's own mark | full-width `。` | CJK mark, Latin content | 90.6 | 0.0 | 90.6 | -1.7 | 13/7 n.s. | +0.2% | A |
+| ASCII `:` | ASCII `.` | whole block ASCII | 91.4 | 0.0 | 91.4 | -0.8 | 7/4 n.s. | +0.2% | A |
+| full-width `：` | full-width `。` | whole block CJK marks | 87.8 | 0.0 | 87.8 | -4.4 | 20/4 p<0.01 | +0.2% | A |
+| the other script’s mark | the other script’s stop | crossed both ways | 88.9 | 0.0 | 88.9 | -3.3 | 16/4 p<0.01 | +0.2% | B |
+
+_1B, content in zh: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
+
+| mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| the content's own mark | nothing | — | 24.2 | 66.7 | 72.5 | — | (baseline) | 0.0% | A |
+| ASCII `:` | nothing | ASCII mark, CJK content | 20.6 | 70.8 | 70.5 | -3.6 | 15/2 p<0.01 | +1.1% | A |
+| full-width `：` | nothing | CJK mark, Latin content | 17.2 | 75.0 | 68.9 | -6.9 | 26/1 p<0.01 | 0.0% | A |
+| one character: the wrapper line | nothing | only the line naming the record | 17.2 | 75.0 | 68.9 | -7.2 | 26/0 p<0.01 | 0.0% | B |
+| the content's own mark | ASCII `.` | ASCII mark, CJK content | 28.3 | 62.5 | 75.6 | +4.2 | 0/15 p<0.01 | +0.2% | A |
+| the content's own mark | the content's own stop | — | 28.1 | 62.5 | 74.8 | +3.9 | 1/15 p<0.01 | +0.2% | A |
+| the content's own mark | full-width `。` | CJK mark, Latin content | 24.7 | 66.7 | 74.2 | +0.6 | 0/2 n.s. | +0.2% | A |
+| ASCII `:` | ASCII `.` | whole block ASCII | 24.7 | 66.7 | 74.2 | +0.6 | 2/4 n.s. | +1.3% | A |
+| full-width `：` | full-width `。` | whole block CJK marks | 24.7 | 66.7 | 74.2 | +0.6 | 0/2 n.s. | +0.2% | A |
+| the other script’s mark | the other script’s stop | crossed both ways | 28.1 | 62.5 | 74.8 | +3.6 | 2/15 p<0.01 | +1.3% | B |
+
+_2B, content in en: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
+
+| mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| the content's own mark | nothing | — | 94.7 | 0.0 | 94.7 | — | (baseline) | 0.0% | A |
+| ASCII `:` | nothing | ASCII mark, CJK content | 94.7 | 0.0 | 94.7 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
+| full-width `：` | nothing | CJK mark, Latin content | 97.8 | 0.0 | 97.8 | +3.1 | 1/12 p<0.01 | 0.0% | A |
+| one character: the wrapper line | nothing | only the line naming the record | 95.3 | 0.0 | 95.3 | +0.6 | 2/4 n.s. | 0.0% | B |
+| the content's own mark | ASCII `.` | ASCII mark, CJK content | 93.6 | 0.0 | 93.6 | -1.1 | 6/2 n.s. | +9.2% | A |
+| the content's own mark | the content's own stop | — | 93.6 | 0.0 | 93.6 | -1.1 | 6/2 n.s. | +9.2% | A |
+| the content's own mark | full-width `。` | CJK mark, Latin content | 95.0 | 0.0 | 95.0 | +0.3 | 2/3 n.s. | +9.2% | A |
+| ASCII `:` | ASCII `.` | whole block ASCII | 93.6 | 0.0 | 93.6 | -1.1 | 6/2 n.s. | +9.2% | A |
+| full-width `：` | full-width `。` | whole block CJK marks | 96.9 | 0.0 | 96.9 | +2.2 | 1/9 p<0.05 | +9.2% | A |
+| the other script’s mark | the other script’s stop | crossed both ways | 96.1 | 0.0 | 96.1 | +1.4 | 0/5 p<0.05 | +9.2% | B |
+
+_2B, content in zh: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
+
+| mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| the content's own mark | nothing | — | 91.1 | 0.0 | 91.1 | — | (baseline) | 0.0% | A |
+| ASCII `:` | nothing | ASCII mark, CJK content | 90.8 | 0.0 | 90.8 | -0.3 | 3/2 n.s. | 0.0% | A |
+| full-width `：` | nothing | CJK mark, Latin content | 92.2 | 0.0 | 92.2 | +1.1 | 0/4 p<0.05 | 0.0% | A |
+| one character: the wrapper line | nothing | only the line naming the record | 92.2 | 0.0 | 92.2 | +1.1 | 0/4 p<0.05 | 0.0% | B |
+| the content's own mark | ASCII `.` | ASCII mark, CJK content | 90.3 | 0.0 | 90.3 | -0.8 | 4/1 n.s. | +7.9% | A |
+| the content's own mark | the content's own stop | — | 90.0 | 0.0 | 90.0 | -1.1 | 5/1 n.s. | +7.9% | A |
+| the content's own mark | full-width `。` | CJK mark, Latin content | 90.8 | 0.0 | 90.8 | -0.3 | 5/4 n.s. | +7.9% | A |
+| ASCII `:` | ASCII `.` | whole block ASCII | 89.4 | 0.0 | 89.4 | -1.7 | 8/2 p<0.10 | +7.9% | A |
+| full-width `：` | full-width `。` | whole block CJK marks | 90.8 | 0.0 | 90.8 | -0.3 | 5/4 n.s. | +7.9% | A |
+| the other script’s mark | the other script’s stop | crossed both ways | 90.3 | 0.0 | 90.3 | -0.8 | 6/3 n.s. | +7.9% | B |
+
+_4B, content in en: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
+
+| mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| the content's own mark | nothing | — | 100.0 | 0.0 | 100.0 | — | (baseline) | 0.0% | A |
+| ASCII `:` | nothing | ASCII mark, CJK content | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
+| full-width `：` | nothing | CJK mark, Latin content | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
+| one character: the wrapper line | nothing | only the line naming the record | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | 0.0% | B |
+| the content's own mark | ASCII `.` | ASCII mark, CJK content | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | +9.2% | A |
+| the content's own mark | the content's own stop | — | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | +9.2% | A |
+| the content's own mark | full-width `。` | CJK mark, Latin content | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | +9.2% | A |
+| ASCII `:` | ASCII `.` | whole block ASCII | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | +9.2% | A |
+| full-width `：` | full-width `。` | whole block CJK marks | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | +9.2% | A |
+| the other script’s mark | the other script’s stop | crossed both ways | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | +9.2% | B |
+
+_4B, content in zh: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
+
+| mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| the content's own mark | nothing | — | 90.8 | 0.0 | 90.8 | — | (baseline) | 0.0% | A |
+| ASCII `:` | nothing | ASCII mark, CJK content | 90.8 | 0.0 | 90.8 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
+| full-width `：` | nothing | CJK mark, Latin content | 90.8 | 0.0 | 90.8 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
+| one character: the wrapper line | nothing | only the line naming the record | 90.8 | 0.0 | 90.8 | +0.0 | 0/0 no discordant pairs | 0.0% | B |
+| the content's own mark | ASCII `.` | ASCII mark, CJK content | 91.1 | 0.0 | 91.1 | +0.3 | 0/1 n.s. | +7.9% | A |
+| the content's own mark | the content's own stop | — | 91.1 | 0.0 | 91.1 | +0.3 | 0/1 n.s. | +7.9% | A |
+| the content's own mark | full-width `。` | CJK mark, Latin content | 91.1 | 0.0 | 91.1 | +0.3 | 0/1 n.s. | +7.9% | A |
+| ASCII `:` | ASCII `.` | whole block ASCII | 91.1 | 0.0 | 91.1 | +0.3 | 0/1 n.s. | +7.9% | A |
+| full-width `：` | full-width `。` | whole block CJK marks | 91.1 | 0.0 | 91.1 | +0.3 | 0/1 n.s. | +7.9% | A |
+| the other script’s mark | the other script’s stop | crossed both ways | 91.4 | 0.0 | 91.4 | +0.6 | 0/2 n.s. | +7.9% | B |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: 1B en pass B = `bench/model-read/out/coher3-en-1b.jsonl` (sha `07dd4686c111`)<br>1B en pass A = `bench/model-read/out/coher-en-1b.jsonl` (sha `ab5809741127`)<br>1B zh pass B = `bench/model-read/out/coher3-zh-1b.jsonl` (sha `6d1fff5ee800`)<br>1B zh pass A = `bench/model-read/out/coher-zh-1b.jsonl` (sha `9d412d716075`)<br>2B en pass B = `bench/model-read/out/coher3-en-2b.jsonl` (sha `316975b299e6`)<br>2B en pass A = `bench/model-read/out/coher-en-2b.jsonl` (sha `80c7779a9df9`)<br>2B zh pass B = `bench/model-read/out/coher3-zh-2b.jsonl` (sha `3e9cdc071e08`)<br>2B zh pass A = `bench/model-read/out/coher-zh-2b.jsonl` (sha `9d905110ee1e`)<br>4B en pass B = `bench/model-read/out/coher3-en-4b.jsonl` (sha `84f0db104db2`)<br>4B en pass A = `bench/model-read/out/coher-en-4b.jsonl` (sha `90483d3d536a`)<br>4B zh pass B = `bench/model-read/out/coher3-zh-4b.jsonl` (sha `ee3d30b85266`)<br>4B zh pass A = `bench/model-read/out/coher-zh-4b.jsonl` (sha `7916e93ce872`)
+Note: the arms are a crossed 2x2, not ad-hoc punctuations: which glyph separates label from value (full-width `：` or ASCII `:`) x what closes the value (nothing, the content’s own stop, the other script’s stop). Each arm is the baseline with its own separator and mark rewritten and nothing else, pinned by `serialization-arms.test.mts`; `nobj_wrap_fw` changes ONE character per record, the mark on the line that names it, and nothing inside the record
+Note: the ASCII mark is not universally safe and the CJK mark is not Chinese-only: the cell that had never been run before is a full-width `：` inside English content, and it is here
+Note: some cells are BYTE-IDENTICAL in one language by construction (an ASCII colon in English text is what the baseline already writes). Within a pass they differ by at most 0.0 pp
+Note: five arms (the baseline, the ASCII separator, the two coherent blocks and the content’s own stop) were collected TWICE, in separate passes over the same questions and the same model: the same bytes moved by at most 0.3 pp between passes. That is the resolution floor for a punctuation claim in this table, and it is why the English deltas around 0.5 pp are reported as n.s.
+Note: the range across the arms of one block (best cell minus worst cell): en 1B 5.0 pp, zh 1B 11.1 pp, en 2B 4.2 pp, zh 2B 2.8 pp, en 4B 0.0 pp, zh 4B 0.6 pp. The grid is an instrument for reading which conventions a tier still depends on, and the instrument dims with scale: the largest range is 11.1 pp at 1B, 4.2 pp at 2B, 0.6 pp at 4B (the 4B English block is a ceiling, and a ceiling has no range)
+Note: the cost of a mark is a property of the vocabulary, not of the mark: on the 1B tokenizer a trailing stop fuses with the newline and the whole prompt costs +0.2% tokens, while on the 2B tokenizer the same arm costs +9.2% (519.8 → 567.8 tokens). Table `token-forms` shows the fused token. A 2B accuracy delta next to a +9.2% token column is therefore not a punctuation effect on an otherwise identical prompt
+
+<!-- END TABLE coherence -->

@@ -4,8 +4,8 @@ Every table below is produced by `npx tsx paper/gen-tables.mts`. `paper/paper.md
 between markers; `paper/paper.test.ts` fails if a table drifted from its sources or if the
 manuscript contains a number that only appears in hand-written prose.
 
-- generated from nobj HEAD `27ae737` (clean)
-- source fingerprint `23c5a3bec747` · scorer fingerprint `5d86c977eb01`
+- generated from nobj HEAD `e7e7842` (clean)
+- source fingerprint `23c5a3bec747` · scorer fingerprint `bd0c9a1f4ce7`
 - criteria `c98c071` generator fingerprint `2709f23792a3` · corpus `1f909d8ebdf3`
 
 | table | paper id | source of numbers |
@@ -25,11 +25,12 @@ manuscript contains a number that only appears in hand-written prose.
 | `indentation.md` | T13 | `bench/model-read/out/indent3-en-1b.jsonl`<br>`bench/model-read/out/indent3-en-2b.jsonl`<br>`bench/model-read/out/indent3-en-4b.jsonl`<br>`bench/model-read/out/indent3-zh-1b.jsonl`<br>`bench/model-read/out/indent3-zh-2b.jsonl` |
 | `indent-fidelity.md` | T14 | `bench/model-read/out/ragged-en-1b.jsonl`<br>`bench/model-read/out/ragged-zh-1b.jsonl`<br>`bench/model-read/out/ragged-en-2b.jsonl`<br>`bench/model-read/out/ragged-zh-2b.jsonl`<br>`bench/model-write/out/indentcopy-1b.jsonl`<br>`bench/model-write/out/indentcopy-2b.jsonl`<br>`conformance/REPORT.json` |
 | `register.md` | T15 | `bench/model-read/out/register-en-1b.jsonl`<br>`bench/model-read/out/register-en-2b.jsonl`<br>`bench/model-read/out/register-zh-1b.jsonl`<br>`bench/model-read/out/register-zh-2b.jsonl`<br>`bench/model-read/out/register-en-4b.jsonl`<br>`bench/model-read/out/register-zh-4b.jsonl` |
-| `stop.md` | T16 | `bench/model-read/out/stop-en-1b.jsonl`<br>`bench/model-read/out/stop-zh-1b.jsonl`<br>`bench/model-read/out/stop-en-2b.jsonl`<br>`bench/model-read/out/stop-zh-2b.jsonl`<br>`bench/model-read/out/stop-en-4b.jsonl`<br>`bench/model-read/out/stop-zh-4b.jsonl` |
-| `token-forms.md` | T17 | `bench/model-read/out/tokenforms-stop-1b.json`<br>`bench/model-read/out/tokenforms-stop-2b.json`<br>`bench/model-read/out/tokenforms-stop-4b.json` |
-| `coherence.md` | T18 | `bench/model-read/out/coher3-en-1b.jsonl`<br>`bench/model-read/out/coher-en-1b.jsonl`<br>`bench/model-read/out/coher3-zh-1b.jsonl`<br>`bench/model-read/out/coher-zh-1b.jsonl`<br>`bench/model-read/out/coher3-en-2b.jsonl`<br>`bench/model-read/out/coher-en-2b.jsonl`<br>`bench/model-read/out/coher3-zh-2b.jsonl`<br>`bench/model-read/out/coher-zh-2b.jsonl`<br>`bench/model-read/out/coher3-en-4b.jsonl`<br>`bench/model-read/out/coher-en-4b.jsonl`<br>`bench/model-read/out/coher3-zh-4b.jsonl`<br>`bench/model-read/out/coher-zh-4b.jsonl` |
-| `quoting.md` | T19 | `bench/model-write/out/quote-1b-v7.jsonl`<br>`bench/model-write/out/quote-v8-1b.jsonl`<br>`bench/model-write/out/quote-v7r-1b.jsonl`<br>`bench/model-write/out/quote-2b-v7.jsonl`<br>`bench/model-write/out/quote-v8-2b.jsonl`<br>`bench/model-write/out/quote-v7r-2b.jsonl` |
-| `criteria.md` | T20 | `conformance/REPORT.json` |
-| `controls.md` | T21 | `bench/model-read/out/1b-cs-leak.jsonl`<br>`bench/model-read/out/leak-2b.jsonl` |
-| `representation-cost.md` | T22 | `bench/model-read/out/tokens-keyarms-en.json`<br>`bench/model-read/out/tokens-formats-en.json`<br>`bench/model-read/out/tokens-keyarms-zh.json` |
-| `runs.md` | T23 | generated artifacts |
+| `punctuation.md` | T16 | `bench/model-read/out/stop-en-1b.jsonl`<br>`bench/model-read/out/stop-zh-1b.jsonl`<br>`bench/model-read/out/stop-en-2b.jsonl`<br>`bench/model-read/out/stop-zh-2b.jsonl`<br>`bench/model-read/out/stop-en-4b.jsonl`<br>`bench/model-read/out/stop-zh-4b.jsonl`<br>`bench/model-read/out/coher3-en-1b.jsonl`<br>`bench/model-read/out/coher3-zh-1b.jsonl`<br>`bench/model-read/out/coher3-en-2b.jsonl`<br>`bench/model-read/out/coher3-zh-2b.jsonl`<br>`bench/model-read/out/coher3-en-4b.jsonl`<br>`bench/model-read/out/coher3-zh-4b.jsonl` |
+| `stop.md` | T17 | `bench/model-read/out/stop-en-1b.jsonl`<br>`bench/model-read/out/stop-zh-1b.jsonl`<br>`bench/model-read/out/stop-en-2b.jsonl`<br>`bench/model-read/out/stop-zh-2b.jsonl`<br>`bench/model-read/out/stop-en-4b.jsonl`<br>`bench/model-read/out/stop-zh-4b.jsonl` |
+| `token-forms.md` | T18 | `bench/model-read/out/tokenforms-stop-1b.json`<br>`bench/model-read/out/tokenforms-stop-2b.json`<br>`bench/model-read/out/tokenforms-stop-4b.json` |
+| `coherence.md` | T19 | `bench/model-read/out/coher3-en-1b.jsonl`<br>`bench/model-read/out/coher-en-1b.jsonl`<br>`bench/model-read/out/coher3-zh-1b.jsonl`<br>`bench/model-read/out/coher-zh-1b.jsonl`<br>`bench/model-read/out/coher3-en-2b.jsonl`<br>`bench/model-read/out/coher-en-2b.jsonl`<br>`bench/model-read/out/coher3-zh-2b.jsonl`<br>`bench/model-read/out/coher-zh-2b.jsonl`<br>`bench/model-read/out/coher3-en-4b.jsonl`<br>`bench/model-read/out/coher-en-4b.jsonl`<br>`bench/model-read/out/coher3-zh-4b.jsonl`<br>`bench/model-read/out/coher-zh-4b.jsonl` |
+| `quoting.md` | T20 | `bench/model-write/out/quote-1b-v7.jsonl`<br>`bench/model-write/out/quote-v8-1b.jsonl`<br>`bench/model-write/out/quote-v7r-1b.jsonl`<br>`bench/model-write/out/quote-2b-v7.jsonl`<br>`bench/model-write/out/quote-v8-2b.jsonl`<br>`bench/model-write/out/quote-v7r-2b.jsonl` |
+| `criteria.md` | T21 | `conformance/REPORT.json` |
+| `controls.md` | T22 | `bench/model-read/out/1b-cs-leak.jsonl`<br>`bench/model-read/out/leak-2b.jsonl` |
+| `representation-cost.md` | T23 | `bench/model-read/out/tokens-keyarms-en.json`<br>`bench/model-read/out/tokens-formats-en.json`<br>`bench/model-read/out/tokens-keyarms-zh.json` |
+| `runs.md` | T24 | generated artifacts |
