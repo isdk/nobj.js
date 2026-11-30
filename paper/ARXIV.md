@@ -6,7 +6,7 @@ files, not from being accepted at a venue.
 
 ## Metadata to paste
 
-- **Title**: as in `paper/paper.md` (`Where the cost of structured text actually is: …`).
+- **Title**: as in `paper/paper.md` (`A format is a bundle, not a choice: …`).
 - **Authors**: `Riceball LEE`, affiliation line `Independent Researcher` (arXiv accepts an affiliation
   of "Independent Researcher"; the country field is required — use the country of the submitting
   account). ORCID: link it if the submitting account has one; do not invent one.

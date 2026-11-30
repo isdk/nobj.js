@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-# Where the cost of structured text actually is: key names, question wording, and a priced tolerance ladder for reading model output
+# A format is a bundle, not a choice: key naming, wording and structure measured at 1B–4B, and a priced tolerance ladder for parsing model output
 
 **Riceball LEE** — Independent Researcher
 
@@ -10,8 +10,6 @@ parser implementation, the specification, the benchmark and the conformance pack
 is planned: the artifact is published so that the contracts, the instruments and the numbers become prior
 art that no applicant — including this author — can later claim as an invention (§8)._
 
-_Manuscript draft (A2 in the paper pool). Working title — see `paper/README.md` for the claim map and `paper/REVIEW-2026-11-29.md` for the pre-submission review._
-
 > Every number in this document is produced by `npx tsx paper/gen-tables.mts` from recorded model
 > output and from the generated criteria report. No number is copied by hand: `paper/paper.test.ts`
 > fails if a table drifts from its sources, or if a percentage appearing in this prose does not
@@ -20,25 +18,26 @@ _Manuscript draft (A2 in the paper pool). Working title — see `paper/README.md
 ## Abstract
 
 Structured text between a model and a program is usually treated as one choice — "ask for JSON" —
-judged on one axis. We measure four separable axes instead: serialization structure; key naming
+and judged on one axis. Four separable axes are measured instead: serialization structure; key naming
 (layout fixed, only field-label spelling changes); question wording; the answer protocol. Judge-free
-scoring, three locally quantized models (1B, 2B, 4B), two languages, a no-message control bounding
-parametric recall. The format axis is the one that disappears: the spread over formats is large at 1B,
-small at 2B and exactly zero at 4B, so a format study run on a capable model measures nothing. The
-axes that survive are key naming — a field labelled with a placeholder instead of a word costs more
-than every structural marker combined, and most of that penalty survives scaling — and wording:
-repeating an answer-format instruction after every question rather than once, a larger effect than any
-label style. On the write side we price the mirror question — how much tolerance a reader needs when
-the model was not constrained — by re-reading recorded replies with a ladder of readers whose rungs are
-defined in a conformance package: strict JSON recovers nothing, a declared-key line channel recovers
-most fields, a general JSON repair tool nothing. A grammar-constrained baseline marks the edge: it
-removes every structural failure we price and leaves the rest — at 1B a grammar emitting placeholder
-keys still mis-places values (accuracy by slot falls to 23.5), and the effect is gone at 2B. Both
-headline effects replicate: key naming on a second inference backend (spread 85.6 pp against
-86.1 pp), and the ladder's first rung on a second model (seven of eight output groups improve, none
-worsen). We report what our readers could not recover, three instruments that failed and were retired,
-and two open points in our own specification. Every number re-runs from recorded bytes; the criteria
-package holds an independent second implementation as a check on over-fitting to our own parser.
+scoring, three locally quantized models (1B, 2B, 4B), two languages, and a no-message control that
+bounds parametric recall. The format axis disappears with scale: the spread across serializations is
+**23.3 pp at 1B**, smaller at 2B, and **exactly 0.0 pp at 4B**, so a format study run on a capable
+model measures nothing. The axes that survive are naming and wording. A field labelled with a
+placeholder instead of a word costs more than every structural marker combined, and most of that
+penalty survives scaling; repeating an answer-format instruction after every question moves the score
+more than any label style does. Reading side: a forgiving extractor recovers almost nothing, because
+the value is absent from the reply rather than mis-extracted. Writing side: tolerance is priced by
+re-reading recorded replies with a ladder of readers whose rungs are option values in a conformance
+package — strict JSON recovers nothing, a declared-key line channel recovers most fields, a general
+JSON repair tool nothing. A grammar-constrained baseline marks the edge: it removes every structural
+failure priced here and leaves the rest, and at 1B a grammar emitting placeholder keys still
+mis-places values (accuracy by slot 23.5), an effect gone at 2B. Both headline effects replicate: key
+naming on a second inference backend (spread 85.6 pp against 86.1 pp), and the ladder's first rung on
+a second model (seven of eight output groups improve, none worsen). Everything else measured —
+structural markers, layout family, indentation, punctuation — moves the score by at most 8.3 pp, only
+at the smallest tier, and with signs that reverse between tiers. Every number is generated from
+recorded bytes by one command; the criteria package carries an independent second implementation.
 
 ## 1 Introduction
 
@@ -47,8 +46,7 @@ text for the model to read, and something parses what the model wrote back into 
 literature treats these as a naming problem — pick a format — and the applied literature mostly
 reports a ranking: format _A_ beats format _B_ by _n_ points on this benchmark.
 
-We find that framing is not stable enough to build on, for three reasons that our data make
-concrete.
+That framing is not stable. Three measurements below contradict it.
 
 First, **a "format" is a bundle of treatments.** A label-per-line rendering differs from JSON in
 marker density, in nesting cost, in how many tokens depth buys you, and — most importantly in our
@@ -131,7 +129,7 @@ Table `criteria` reports the state of the criteria package; it is cited here for
 validity**, not as evidence about models. It measures implementations: the reference parser, and a
 second implementation of the minimal profile written from the profile text rather than from our
 source. The second implementation exists as an over-fitting probe, and it has earned its keep: it is
-how we found that "case folding of a declared key" was never specified (Table `criteria`, open
+where "case folding of a declared key" is left unspecified (Table `criteria`, open
 disagreement), which in turn changes what rung `keyNames: literal` means. Two rungs in the ladder
 below rest on rules the specification has **not** adopted; they are reported as "what a rule we did
 not adopt would have been worth", and that distinction is the point of RQ3.
@@ -154,7 +152,7 @@ is hand-written, so no arm can be accidentally easier or harder to read.
   labelled: placeholder (`attr_01`), abbreviation (`cap`), conventional short (`capital`),
   camelCase, display-name with spaces (`Capital`), low-frequency three-word stacks
   (`country_capital_city`), rare-word synonyms (`administrative_seat`, `vexillary_colour_count`).
-  Table `keyname-1b` prints the labels each arm actually renders, generated from the same code that
+  Table `keyname-1b` prints the labels each arm renders, generated from the same code that
   produced the prompts, and Table `representation-cost` prices them in the model's own tokens.
 - **Wording arms**: a natural question; the same question plus an answer-format instruction repeated
   per question; and a field-reference question that names the declared field. These separate two
@@ -363,13 +361,14 @@ rejected in the report rather than adopted.
 
 ### 5.6 Negative results and retired instruments
 
-Reported so they are not re-derived by someone else: greedy-only measurement understates the harm of
-hostile YAML constructs; single-payload runs produce confident, wrong confidence intervals (an early
-grid reused one payload per cell, which inflated _n_ while adding no independent observation); an
-apparently large label-style effect disappeared under a balanced design and reappeared under a fixed
-arm; perplexity probes of "convention distance" are unusable for this question; and the same prompt
-replayed on a different backend can move an argmax at 1B, which is why two decode blocks and
-per-checkpoint provenance are mandatory in this artifact rather than optional rigour.
+Four instruments do not support the claims they were built for, and their limits are stated so the
+numbers are not reused beyond them. Greedy-only decoding understates the harm of hostile YAML
+constructs. A design that puts one payload per cell inflates _n_ without adding an independent
+observation, and yields confidence intervals that are too narrow. A label-style effect that looks large
+under an unbalanced design disappears under a balanced one and reappears only under a fixed arm.
+Perplexity probes of "convention distance" do not measure this question. And the same prompt replayed on
+a different backend can move an argmax at 1B: two decode blocks and per-checkpoint provenance are
+requirements of this artifact, not optional rigour.
 
 ### 5.7 Grammar-constrained decoding: what a grammar removes, and the two things it does not
 
@@ -378,7 +377,7 @@ bytes the ladder is busy rescuing. That is right, and it is now measured rather 
 `constrained`). Five conditions over the same 8 tasks × 2 corpora at 1B and 2B, one greedy pass each: a
 grammar for the label-per-line protocol whose keys the decoder itself emits, in three spellings (the
 declared labels, short abbreviations, `attr_01` placeholders); a JSON Schema whose properties are all
-strings; and JSON mode with no schema, which is what most integrations actually ship.
+strings; and JSON mode with no schema, which is what most integrations ship.
 
 **It removes the structural failures, completely.** Field recall over the recorded bytes goes from 75.0
 (unconstrained, plain corpus, the line channel) and 0.0 (strict JSON over the same bytes) to 100.0 at the
@@ -492,7 +491,7 @@ Table `register` holds the layout, the keys, the values, their order and the que
 only the punctuation of the line. In English at 1B every variant lands within 1.9 pp of bare `Key: value`
 and none reaches _p<0.05_: markdown decoration is not a hazard (`- Capital: …` costs 0.6 pp,
 `**Capital**: …` costs 0.3 pp), and quoting values (`Capital: "Berlin"`) costs 1.9 pp at 1B while gaining
-1.7 pp at 2B. A sign that flips between tiers is what a small effect looks like, and we report it as one.
+1.7 pp at 2B, with the sign reversed between tiers.
 
 The contrast that repeats in both tiers is the punctuation the language itself uses. In Chinese, replacing
 the full-width colon `：` with an ASCII `:` costs 3.9 pp at 1B (17/0 discordant pairs, _z_=3.50) and 1.4 pp
@@ -598,14 +597,13 @@ Note: the 4B blocks retire the axis rather than confirming it: English is at the
 
 ### 5.9 Punctuation at the edges of a value: a detail, priced once and set aside
 
-This axis is a detail, and it is priced as one. A writer controls a handful of punctuation bytes - the
-separator, the gap behind it, the indent, the bullet, whether a value is quoted - and none of them carries
-what a key name carries: `Capital: Berlin`, `Capital： Berlin。` and `Capital Berlin` are one proposition.
-What these arms measure is therefore **which conventions a tier still depends on**, not whether a mark makes
-a model understand a record; §5.2 measured the axis that does. Twenty arms, ten per pass, three tiers, two
-languages; each arm is pinned by construction (`serialization-arms.test.mts`) so that cutting its own mark
-out of the rendering returns the baseline byte for byte. The grids are Appendix C; Table `punctuation` is
-what they say.
+A writer controls a handful of punctuation bytes - the separator, the gap behind it, the indent, the
+bullet, whether a value is quoted - and none of them carries what a key name carries: `Capital: Berlin`,
+`Capital： Berlin。` and `Capital Berlin` state one proposition. These arms therefore measure which
+conventions a tier still depends on, not whether a mark makes a model understand a record; §5.2 measures
+the axis that does. Twenty arms, ten per pass, three tiers, two languages; each arm is pinned by
+construction (`serialization-arms.test.mts`) so that cutting its own mark out of the rendering returns the
+baseline byte for byte. Table `punctuation` carries the contrasts; Appendix C carries the grids.
 
 **Three shapes, repeated across both passes.** Movement is concentrated in the smallest tier: the range
 across the ten arms of a pass is 7.5 pp (English) and 20.8 pp (Chinese) at 1B, 2.2-3.3 pp at 2B, and 0.0-0.6
@@ -625,10 +623,10 @@ Chinese tight separator **deletes** a token and is the arm that fails. The same 
 the prompt on the 1B vocabulary and +9.2% on the 2B one, which is why every cell here is reported next to
 its own token column and never pooled across tiers.
 
-**One contrast repeats, and it is small.** ASCII `:` inside CJK content costs 3.6 pp (_p_<0.01) at 1B, is
-inside noise at 2B, and is closed by 4B; the full-width rendering is also 1.1% cheaper. That is the whole
-portable finding of twenty arms. NOBJ still writes ASCII `:` and a space, and no separator option was added:
-a knob whose effect has closed by the tier most users ship is a knob nobody can decide.
+**One contrast repeats in the same direction across tiers.** ASCII `:` inside CJK content costs 3.6 pp
+(_p_<0.01) at 1B, is inside noise at 2B and closed at 4B; the full-width rendering costs 1.1% fewer tokens.
+The reference implementation emits ASCII `:` and a space, and offers no separator option: the effect is
+closed at every tier above the smallest.
 
 <!-- BEGIN TABLE punctuation -->
 
@@ -660,12 +658,12 @@ Note: this table changed nothing in the writer: NOBJ emits ASCII `:` and a space
 
 <!-- END TABLE punctuation -->
 
-**One instrument lesson, kept because it moved a number by 21.9 pp.** The model **mirrors** the mark it
-read: after value lines ending in `！`, replies come back as `Q1: 柏林！`. The scorer strips trailing
-terminator marks before comparing, and its substring fallback requires an expected value of at least three
-characters, which a two-character CJK value can never satisfy. Before that was fixed, the Chinese `！` arm
-looked like a collapse at 2B (69.2 vs 91.1, _z_=8.47); after it, 89.2 vs 91.1 and n.s. A punctuation effect
-of that size is a property of the scorer until the scorer has been checked against the treatment.
+**A punctuation effect is a property of the scorer until the scorer has been checked against the
+treatment.** The model mirrors the mark it read: after value lines ending in `！`, replies come back as
+`Q1: 柏林！`. `bench/lib/answer-score.mts` strips trailing terminator marks before comparing, and its
+substring fallback requires an expected value of at least three characters, which a two-character CJK value
+can never satisfy. With a scorer that did not do both, the Chinese `！` arm measures 69.2 vs 91.1 at 2B
+(_z_=8.47); with it, 89.2 vs 91.1 and n.s.
 
 ### 5.10 Delimiter punctuation, and the failure that looks like a bug in the prompt
 
@@ -685,9 +683,9 @@ field in the reply is lost at once. Counted with a stated rule (a whitespace 6-g
 more times; the recorded corpus separates cleanly at 3 versus 4), degeneration appears on the 1B here and
 never on the 2B — and in the constrained experiment of §5.7 it is what the placeholder-key grammar
 triggered on 8 of 16 1B runs. This is the failure a practitioner "fixes" by changing one punctuation
-mark. The honest account of that fix is not that the model understood the new punctuation: the token
-stream left an attractor. That is also why the punctuation that carries the _contract_ — a delimiter that
-has to survive the value coming back — moves the score by tens of points, while punctuation that merely
+mark: the token stream leaves an attractor, which is what the change removes. That is why the punctuation
+that carries the _contract_ — a delimiter that has to survive the value coming back — moves the score by
+tens of points, while punctuation that merely
 decorates a label moves it by at most 1.9 pp (§5.8), and punctuation that only marks where a read-only
 value ends moves it by at most 12.5 pp and only in the answer channel (§5.9).
 
@@ -1148,8 +1146,7 @@ fingerprints of the runs they were computed from. Capture-time provenance is enf
 That enforcement has teeth, and it has already bitten an operator rather than a model: the model a
 serving process reports is now checked against the model the run file claims, and a mismatch stops the
 collection before a row is written. The first time it fired, the mismatch was a server still holding a
-port, not a result; the affected probe rows were re-collected, and Table `runs` records what the
-serving process actually said.
+port, not a result; the affected probe rows were re-collected, and Table `runs` records what the serving process reported.
 recommended: a collector refuses to call a model when the implementation, the scorer or the criteria
 package has uncommitted changes, and each stored row records the commit and fingerprints of the code
 that produced it (Table `runs` shows which recorded runs predate that rule and are therefore

@@ -765,7 +765,7 @@ function controlsTable(): TableOut {
       '',
       leakBody,
       '',
-      '_the YAML arms really are YAML 1.2 (js-yaml), including the hazard arm_:',
+      '_the YAML arms are YAML 1.2 (js-yaml), including the hazard arm_:',
       '',
       mdTable(['depth', 'arm', 'parse', 'top-level keys'], gateRows),
     ].join('\n'),
@@ -918,7 +918,7 @@ function runManifestTable(): TableOut {
     sources: [],
     notes: [
       '`serving config` = what the collector read off the serving process (`GET /props`): context size, model alias, build. Context size alone can move an accuracy number, so a run whose server is unknown is marked, not assumed. Runs recorded before that stamp existed show `— (not recorded)`, which is the honest reading of a file name like `fixed-en-cpu`.',
-      'this column also caught a collection error instead of merely documenting one: a probe file named for a larger model carried rows that a smaller model had answered, because that server still held the port. The rows were re-collected, and the probe collector now refuses to write anything when the model the serving process reports does not match the model the run claims (`bench/model-write/indent-copy.mts`), so the same mistake cannot reach a table again',
+      'this column caught a collection error: a probe file named for a larger model carried rows that a smaller model had answered, because that server still held the port. The rows were re-collected, and the probe collector now refuses to write anything when the model the serving process reports does not match the model the run claims (`bench/model-write/indent-copy.mts`), so the same mistake cannot reach a table again',
       '`capture stamp` = whether the JSONL rows carry the `code` provenance object (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint). Rows recorded before that rule was introduced carry only the file sha plus the protocol document, and the manuscript says so rather than calling them reproducible.',
     ],
   }
@@ -1808,7 +1808,7 @@ function stopTable(): TableOut | null {
     sources: STOP_FILES.map((f) => ({ label: `${f.model} ${f.lang}`, file: f.file })),
     notes: [
       'arms are defined in `bench/model-read/serialization-arms.mts` and pinned by `serialization-arms.test.mts`: cut the arm\u2019s own mark off the end of every value line and the arm is the reference arm byte for byte, in both languages at depth 1/4/7; container lines always keep the reference bytes, so the treatment is a value edge and not a section marker',
-      'the mark and the gap are separate factors, and in Chinese they cross: full-width `\uff1a` vs ASCII `:` x a space vs none is a 2x2 (`nobj`, `nobj_ascii`, `nobj_sep_tight`, `nobj_ascii_tight`), which is what lets the paper say whether the register effect is the width of the mark or the gap behind it',
+      'the mark and the gap are separate factors, and in Chinese they cross: full-width `\uff1a` vs ASCII `:` x a space vs none is a 2x2 (`nobj`, `nobj_ascii`, `nobj_sep_tight`, `nobj_ascii_tight`), separating the width of the mark from the width of the gap behind it',
       'scoring cannot manufacture these differences: `bench/lib/answer-score.mts` strips trailing terminator marks from an answer before comparing, because the model mirrors the mark it read (`Q1: \u67cf\u6797\uff01`); a terminator in the prompt that merely leaked into the answer line is scored identical to the bare arm',
       'the token columns come from the tokenizer of the model that ran the grid (`tokens-stop-*.json`), so a mark that costs accuracy while costing no tokens is visible as exactly that; Table `token-forms` shows what the tokenizer does at each edge',
       floor === null
@@ -1977,7 +1977,7 @@ function punctuationTable(): TableOut | null {
   if (full.some((r) => r.slice(1).every((v) => v === '\u2014'))) return null
   return {
     name: 'punctuation',
-    title: 'The punctuation of a reading prompt, priced once per contrast: large at 1B, gone at 4B, and a sign that reverses',
+    title: 'Punctuation of the reading prompt: one row per contrast, each paired against that model\u2019s own baseline',
     body: `${body}\n\n${mdTable(['range across the arms of the pass', ...TIERS.map((t) => `${t.model} ${t.lang}`)], full)}\n\n_Negative means the change costs accuracy. Every cell is a paired McNemar against that model\u2019s own baseline in the same pass; \u2014 means the pass has no such arm or the two arms are the same bytes._`,
     sources: [
       ...STOP_FILES.map((f) => ({ label: `stop ${f.model} ${f.lang}`, file: f.file })),
@@ -1987,7 +1987,7 @@ function punctuationTable(): TableOut | null {
       'the full grids behind these 30 cells are Tables `stop`, `coherence` and `token-forms`; the arms are pinned in `bench/model-read/serialization-arms.test.mts` so that cutting an arm\u2019s own mark out returns the baseline byte for byte',
       'a byte-identical pair inside one pass differs by 0.0\u20130.3 pp, which is the floor under every cell here: smaller contrasts are reported as n.s., not ranked',
       'in the Chinese blocks at 1B most of the movement is the answer channel: `noans%` (no usable answer at all) moves 66.7 \u2192 75.0 while accuracy among answered questions stays inside 63.3\u201380.0',
-      'this table changed nothing in the writer: NOBJ emits ASCII `:` and a space, and no separator option was added. The one contrast that repeats in the same direction at every tier is the last row, and it is worth a few points at 1B, inside noise at 2B, and closed at 4B, while other rows of the same pass move the other way at the same tier',
+      'the reference implementation emits ASCII `:` and a space and offers no separator option; the last row is the only contrast whose sign repeats across tiers, and other rows of the same pass move the other way at the same tier',
     ],
   }
 }
