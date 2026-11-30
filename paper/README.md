@@ -12,8 +12,8 @@
 
 | 主张 | 一句话 | 证据（表 = `paper/tables/` 生成物） |
 |---|---|---|
-| **P1 效应可拆解** | "格式"是一捆处理：键名语义、问法、应答协议、结构标记各自的效应量不同，混成一个"格式排名"就不可复现 | `keyname-1b` `keyname-2b` `wording` `answer-protocol` `decode-blocks` |
-| **P2 效应被能力门控** | 格式维度随规模塌缩（1B 大 → 2B 小 → 4B 恰好为 0，且有泄漏对照），键名维度大部分留存 | `formats-by-scale` `keyname-2b` `representation-cost` `controls` |
+| **P1 效应可拆解** | "格式"是一捆处理：键名语义、问法、应答协议、结构标记各自的效应量不同，混成一个"格式排名"就不可复现 | `keyname-1b` `keyname-2b` `keyname-08b` `wording` `answer-protocol` `decode-blocks` |
+| **P2 效应被能力门控** | 格式维度随**实测能力**塌缩（同家族 Qwen3.5：0.8B 5.9 → 2B 4.4 → 4B 恰好为 0，有泄漏对照）；跨家族时参数最小的检查点反而更不敏感，所以不写成"规模"；键名维度在每个测过的检查点都宽 | `formats-by-scale` `keyname-2b` `keyname-08b` `representation-cost` `controls` |
 | **P3 宽容度可定价** | 对模型输出每撤一档格式约束，字段级 gained/lost/changed 可测；档位就是规格里的选项域，不是修辞 | `ladder` `reader-bracket` `criteria` |
 
 阶梯的每一档就是 P3 的**操作定义**（"少一点约束"必须可数）：档位开关取自一致性套件的选项域
@@ -93,3 +93,14 @@
   投稿渠道的篇幅裁剪。
   已知审稿风险与补法见 `REVIEW-2026-11-29.md`（只有小模型、单语料族、写侧只有 8 个输出组——阶梯只主张
   第一档；受约束基线只有 16 条回复/条件、单一语法引擎，正文写成"定位"而非"decoder 比较"）。
+- **当前状态（2026-11-30）**：生成表 **25 张**（新增 `keyname-08b`）。闸门两份：`paper/paper.test.ts`
+  （表漂移、正文凭空数字、列数一致、outline）与新增 `paper/claims.test.ts`（每个比较级/上限句都登记在
+  CLAIMS，写明两侧数字来自哪张表；声明的上限会拿全部生成表的效应量核一遍，越界的表必须写明理由）。
+  当天补上**同家族 sub-1B 档**（`Qwen3.5-0.8B-Q4_0`；`bench/model-read/out/scale-08b-en.jsonl`、
+  `keys6-en-vk-08b.jsonl`、`leak-08b.jsonl`）：格式维度在同一家族内 **5.9 → 4.4 → 0.0 pp**，
+  键名维度在 0.8B 仍宽 **47.8 pp**（占位键 49.2，`camel` 96.9，对参考臂 170/5 discordant，z=12.47），
+  0.8B 泄漏对照 3.3%。
+  跨家族时参数小的那个在这份语料上均值更高、对格式更不敏感（0.8B Qwen 96.7 对 1B MiniCPM 84.4），
+  所以 P2 改成"随**实测能力**关闭"，§6 把"参数曲线"明确列为数据不许可的主张；
+  `formats-by-scale` 的 spread/mean 行只对表里那六个臂算，读者可从行内复算。
+  正文摘要改过之后必须重跑 `npx tsx paper/build-arxiv.mts`（≤1999 字符是构建期强制的）。

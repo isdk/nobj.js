@@ -146,9 +146,10 @@ than papered over (`I-11`, `I-32`, and the indentation-unit question `I-38`).
 
 **This paper does not rank notations.** No table here compares NObj against JSON, YAML, XML or TOON as
 a serialization choice for a capable model. §5.1 measures the spread across the serializations it does
-run, at three tiers, and finds it closes with scale — which is exactly the measurement that would be
-needed to rank them, and which says a ranking would not be stable enough to claim. The notation is the
-instrument the ladder is defined on; the finding is about the contract.
+run, at four checkpoints from two families, and finds it closes as measured capability rises — which
+is exactly the measurement that would be needed to rank them, and which says a ranking would not be
+stable enough to claim. The notation is the instrument the ladder is defined on; the finding is about
+the contract.
 
 ### 2.2 What "one rung looser" means
 
@@ -218,7 +219,10 @@ parametric answer to copy (Table `controls`).
 
 ### 3.2 Models, decoding, scoring
 
-Three locally quantized checkpoints (1B, 2B, 4B) run in llama.cpp; 4B is the largest tier we ran, and
+Four locally quantized checkpoints run in llama.cpp: MiniCPM5 at 1B, and Qwen3.5 at 0.8B, 2B and 4B.
+The 0.8B pass exists to unconfound the size ladder (the smallest and the largest checkpoints here come
+from different families), and the two families are named in every table column that mixes them. 4B is
+the largest tier we ran, and
 the 4B result is reported as a ceiling within that family rather than as a stand-in for frontier
 models. Checkpoint identity (quantization, architecture, pre-tokenizer, chat-template
 fingerprint) is recorded per row from the GGUF; the checkpoints declare no author-recommended
@@ -276,21 +280,21 @@ a ceiling that no reader can beat: how often the gold value appears anywhere in 
 
 Table `formats-by-scale`. At MiniCPM5-1B the spread across formats is large and ordering is meaningful;
 at Qwen3.5-2B it collapses; at Qwen3.5-4B every arm reaches the same ceiling, and the same holds under
-sampled decoding. The leak control (Table `controls`) says the higher tiers' results are comprehension
+sampled decoding. The leak control (Table `controls`) says the 2B and 4B results are comprehension
 rather than recognition, and a control collected at 0.8B (3.3% with no message given) says the same
 there.
 
 The size ladder was confounded — MiniCPM5 at 1B against Qwen3.5 at 2B and 4B moves family and size
 together — so one more checkpoint was collected: Qwen3.5-0.8B over the same six arms, with the same
 recorded prompt length in all 18 arm-by-depth cells the table prints. Inside that family the format
-spread falls with size: **6.0 pp** at 0.8B, **4.4 pp** at 2B, **0.0 pp** at 4B. Across families the size
+spread falls with size: **5.9 pp** at 0.8B, **4.4 pp** at 2B, **0.0 pp** at 4B. Across families the size
 order does not survive: the 0.8B Qwen checkpoint reaches a higher mean over these arms than the 1B
 MiniCPM checkpoint and has a smaller format spread than it. What the axis follows is measured accuracy
 on these facts, not parameters — the sentence the artifact licenses is "as a checkpoint's ceiling on
 this corpus rises, the serialization choice matters less", and not "as models get bigger". §6 keeps the
 rest of the caveat.
 
-![The format axis closes with scale; the key-name axis does not](figures/spread-by-scale.svg)
+![The format axis closes as measured capability rises; the key-name axis does not](figures/spread-by-scale.svg)
 
 _Figure 1 — the same condition measured twice: the range over serialization arms and the range over
 key-naming arms, at each checkpoint. The two bars that behave differently are the whole reason the
@@ -337,10 +341,11 @@ The decomposition that the arms support:
 - **The axis is not a property of one family or of the smallest checkpoint.** Table `keyname-08b` runs
   the same six naming arms on Qwen3.5-0.8B — the family the 2B and 4B tiers came from — and every
   prompt cell of that pass is byte-identical in length to the 1B pass above. The placeholder arm
-  collapses there too (49.2% against a 96.9% best arm, 173/1 discordant pairs, spread 47.8 pp), so the
-  effect is not an artefact of the one family that happened to be small. What does differ between
-  families is the floor: 5.3% at MiniCPM5-1B against 49.2% at Qwen3.5-0.8B. That is why this paper
-  reports arms per checkpoint and refuses a curve over size.
+  collapses there too (49.2% against a 96.9% best arm; against the table's reference arm, 170/5
+  discordant pairs, _z_=12.47, spread 47.8 pp), so the effect is not an artefact of the one family that
+  happened to be small. What does differ between families is the floor: 5.3% at MiniCPM5-1B against
+  49.2% at Qwen3.5-0.8B. That is why this paper reports arms per checkpoint and refuses a curve over
+  size.
 - **The axis is not an artifact of the serving stack.** The same seven arms, same payloads, same
   greedy protocol block, replayed on a second backend (Table `keyname-1b-cpu`) reproduce the ranking
   and the magnitude — same ordering of arms, same placeholder collapse to the point, spread 85.6 pp
@@ -1133,7 +1138,7 @@ or an "ASCII benefit" across tiers.
 - **Two families, four checkpoints; what gates the axis is capability, not size.** The 1B checkpoint is
   MiniCPM5 and the 0.8B, 2B and 4B checkpoints are Qwen3.5, so the crossover first reported here moved
   family and size together. The 0.8B pass closes that inside one family (the format spread runs
-  6.0 → 4.4 → 0.0 pp) and at the same time forbids reading the result as a parameter curve: a
+  5.9 → 4.4 → 0.0 pp) and at the same time forbids reading the result as a parameter curve: a
   checkpoint with fewer parameters than another family's sits higher on this corpus and is less
   format-sensitive than it. The claim is stated against measured accuracy for that reason. Two things
   remain unlicensed: any curve over parameter count (four checkpoints, two families, all small, all
@@ -1394,24 +1399,27 @@ blocks, payload count, fingerprint, and whether it carries capture-time provenan
 
 <!-- BEGIN TABLE formats-by-scale -->
 
-**The format axis is capability-gated: 23.3 pp at 1B, 0.0 pp at 4B**
+**The format axis tracks measured capability, not parameters: 23.3 pp at MiniCPM5-1B, 5.9 pp at Qwen3.5-0.8B, 0.0 pp at Qwen3.5-4B**
 
-| format arm | 1B acc% | 1B noans% | 2B acc% | 2B noans% | 4B acc% | 4B noans% | 1B slope | 2B slope | 4B slope |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| prose | 92.2 | 0.0 | 95.6 | 0.0 | 100.0 | 0.0 | -0.28 | 0.00 | 0.00 |
-| nobj | 88.9 | 0.0 | 94.8 | 0.0 | 100.0 | 0.0 | -0.28 | -0.37 | 0.00 |
-| json | 83.9 | 8.3 | 97.8 | 0.0 | 100.0 | 0.0 | -3.33 | 0.74 | 0.00 |
-| xml | 68.9 | 16.7 | 96.3 | 0.0 | 100.0 | 0.0 | -3.61 | -0.37 | 0.00 |
-| yaml | 82.8 | 0.0 | 98.5 | 0.0 | 100.0 | 0.0 | -0.56 | -0.37 | 0.00 |
-| yaml_hazard | 89.4 | 0.0 | 94.1 | 0.0 | 100.0 | 0.0 | 0.56 | -0.74 | 0.00 |
-| **spread (max − min)** | 23.3 |  | 4.4 |  | 0.0 |  |  |  |  |
+| format arm | 0.8B acc% (Qwen3.5) | 1B acc% (MiniCPM5) | 2B acc% (Qwen3.5) | 4B acc% (Qwen3.5) | 0.8B slope | 1B slope | 2B slope | 4B slope |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| prose | 93.3 | 92.2 | 95.6 | 100.0 | 0.00 | -0.28 | 0.00 | 0.00 |
+| nobj | 97.8 | 88.9 | 94.8 | 100.0 | 0.00 | -0.28 | -0.37 | 0.00 |
+| json | 98.5 | 83.9 | 97.8 | 100.0 | 0.37 | -3.33 | 0.74 | 0.00 |
+| xml | 97.8 | 68.9 | 96.3 | 100.0 | 0.00 | -3.61 | -0.37 | 0.00 |
+| yaml | 99.3 | 82.8 | 98.5 | 100.0 | 0.37 | -0.56 | -0.37 | 0.00 |
+| yaml_hazard | 93.3 | 89.4 | 94.1 | 100.0 | 0.00 | 0.56 | -0.74 | 0.00 |
+| **spread (max − min)** | 5.9 | 23.3 | 4.4 | 0.0 |  |  |  |  |
+| **mean over these arms** | 96.7 | 84.4 | 96.2 | 100.0 |  |  |  |  |
 
 <!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
 
-Sources: 1B (CPU) = `bench/model-read/out/fixed-en-cpu.jsonl` (sha `06cb8dbb6c90`)<br>2B = `bench/model-read/out/scale-2b-en.jsonl` (sha `53750c52164c`)<br>4B = `bench/model-read/out/scale-4b-en.jsonl` (sha `6587298d8e90`)
-Note: `noans%` = share of questions with no usable answer (answer line missing, or the model restated the question). `acc%` counts those as wrong; accuracy among answered questions is in the split table `answer-protocol`.
+Sources: 0.8B = `bench/model-read/out/scale-08b-en.jsonl` (sha `e331e71244d1`)<br>1B (CPU) = `bench/model-read/out/fixed-en-cpu.jsonl` (sha `06cb8dbb6c90`)<br>2B = `bench/model-read/out/scale-2b-en.jsonl` (sha `53750c52164c`)<br>4B = `bench/model-read/out/scale-4b-en.jsonl` (sha `6587298d8e90`)
+Note: `noans%` (share of questions with no usable answer) is not a column here because it is the subject of its own table: accuracy among answered questions is in the split table `answer-protocol`. In these passes it is 0.0 at 0.8B and 2B/4B, and up to 16.7 at 1B.
 Note: the 1B column is re-graded from the recorded replies by the scorer stamped at the foot of this table. The vectors the collector stored predate two scorer fixes - a gold value of `12` against the reply "the population is 12 million", and a spelled-out gold (`eleven`) against `11` - which had inflated this spread; re-grading is what `analyze.mts --rescore=1` does and no model was re-run.
 Note: depth slope in pp per nesting level, depths 1/4/7, same facts per depth. Pairing is by question; greedy (protocol block) only.
+Note: the 0.8B pass is the same family as the 2B and 4B passes, and same recorded prompt length in 18 of 18 (arm, depth) cells against the 2B pass; the two passes therefore ask the same questions of the same renderings, and the family ladder (0.8B → 2B → 4B) is a ladder inside one family.
+Note: the 0.8B pass also collected `nobj_verbose`, whose rendering has changed since these passes were recorded, so that arm is not pooled into this table. Only the six arms above are compared.
 
 <!-- END TABLE formats-by-scale -->
 
@@ -1520,6 +1528,26 @@ Note: pairing: question level, reference arm fixed to `nobj_snake` (a design cho
 <!-- END TABLE keyname-2b -->
 
 <!-- BEGIN TABLE keyname-08b -->
+
+**The same arms at 0.8B, the family the 2B and 4B tiers came from: the naming effect is still 47.8 pp wide**
+
+| key-name arm | keys as rendered (capital · currency · flag colours) | acc% [95%CI] | n | noans% | McNemar vs `nobj_snake` | depth slope pp/level |
+|:---|---:|---:|---:|---:|---:|---:|
+| `camel` | `capital · currency · flagColors` | 96.9 [96.9±1.8] | 360 | 0.0 | 1/8 z=-2.33 p<0.05 | 0.56 |
+| `display` | `Capital · Currency · Number of colours on the flag` | 95.6 [95.6±2.2] | 360 | 0.0 | 4/6 z=-0.63 n.s. | 0.14 |
+| `snake` | `capital · currency · flag_colors` | 95.0 [95.0±2.3] | 360 | 0.0 | (reference) | 1.11 |
+| `verbose` | `country_capital_city · country_currency · flag_number_of_colors` | 92.8 [92.8±2.7] | 360 | 0.0 | 8/0 z=2.83 p<0.01 | 0.14 |
+| `abbrev` | `cap · curr · ncolors` | 91.7 [91.7±2.9] | 360 | 0.0 | 17/5 z=2.56 p<0.05 | -0.28 |
+| `opaque` | `attr_01 · attr_03 · attr_06` | 49.2 [49.2±5.1] | 360 | 0.0 | 170/5 z=12.47 p<0.01 | -2.08 |
+
+<!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
+
+Sources: run = `bench/model-read/out/keys6-en-vk-08b.jsonl` (sha `23cbcd1f4e91`)
+Note: spread (max − min) = 47.8 pp; unit of observation = one answered question; depths 1/4/7, 8 payloads, 15 questions each.
+Note: the largest contrast among naming conventions, with the placeholder arm excluded, is `abbrev` against `snake`: 3.3 pp; the placeholder arm is reported separately in the rows above.
+Note: pairing: question level, reference arm fixed to `nobj_snake` (a design choice, not the observed winner).
+Note: replication check against the other pass: the rendered prompt has the same recorded length in 144 of 144 (arm, depth, payload) cells and differs in 0. The two passes therefore differ in the serving stack, not in what was asked.
+
 <!-- END TABLE keyname-08b -->
 
 <!-- BEGIN TABLE wording -->
@@ -2032,6 +2060,9 @@ _no message given (the model cannot have read the facts)_:
 | MiniCPM5-1B | `nobj` | 0.0 [0.0±5.7] | 30 |
 | MiniCPM5-1B | `prose` | 0.0 [0.0±5.7] | 30 |
 | MiniCPM5-1B | `yaml` | 0.0 [0.0±5.7] | 30 |
+| Qwen3.5-0.8B-Q4_0 | `nobj` | 3.3 [3.3±8.0] | 30 |
+| Qwen3.5-0.8B-Q4_0 | `prose` | 3.3 [3.3±8.0] | 30 |
+| Qwen3.5-0.8B-Q4_0 | `yaml` | 3.3 [3.3±8.0] | 30 |
 | Qwen3.5-2B-Q4_K_M | `nobj` | 0.0 [0.0±5.7] | 30 |
 | Qwen3.5-2B-Q4_K_M | `prose` | 0.0 [0.0±5.7] | 30 |
 | Qwen3.5-2B-Q4_K_M | `yaml` | 0.0 [0.0±5.7] | 30 |
@@ -2052,7 +2083,7 @@ _the YAML arms are YAML 1.2 (js-yaml), including the hazard arm_:
 
 <!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
 
-Sources: leak control 1B = `bench/model-read/out/1b-cs-leak.jsonl` (sha `0f5ad950c6fe`)<br>leak control 2B = `bench/model-read/out/leak-2b.jsonl` (sha `1959b71a5369`)
+Sources: leak control 1B = `bench/model-read/out/1b-cs-leak.jsonl` (sha `0f5ad950c6fe`)<br>leak control 2B = `bench/model-read/out/leak-2b.jsonl` (sha `1959b71a5369`)<br>leak control 0.8B = `bench/model-read/out/leak-08b.jsonl` (sha `6440a29a75b1`)
 Note: The leak arms are small by design (they are a check that the corpus has no parametric answer to copy, not an effect size) — cite the n, not a percentage alone.
 Note: The hazard arm uses anchors/aliases, `<<` merge keys, block scalars, `!!str` tags and bare `yes`/`no`: it is legal YAML that a YAML-competent reader must still handle, so a low score on it is not a strawman.
 
@@ -2071,6 +2102,8 @@ Note: The hazard arm uses anchors/aliases, `<<` merge keys, block scalars, `!!st
 | `rare-en-vk.jsonl` | 24 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | 4fbd6bc5237e | — (pre-provenance) | — (not recorded) |
 | `keys6-zh-1b.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | none | b38a7c6dde6a | — (pre-provenance) | — (not recorded) |
 | `keys3-zh-2b.jsonl` | 72 | Qwen3.5-2B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | none | 14dfb886ea9c | — (pre-provenance) | — (not recorded) |
+| `keys6-en-vk-08b.jsonl` | 144 | Qwen3.5-0.8B-Q4_0 | en | cs | natural | protocol | 1 4 7 | 8 | none | 23cbcd1f4e91 | stored | n_ctx=? · alias=`llama-server` · build=b12844-db1165480 |
+| `scale-08b-en.jsonl` | 144 | Qwen3.5-0.8B-Q4_0 | en | cs | natural | protocol replicate | 1 4 7 | 3 | none | e331e71244d1 | stored | n_ctx=? · alias=`llama-server` · build=b12844-db1165480 |
 | `keys3-en-vk-instr.jsonl` | 72 | MiniCPM5-1B-Q4_K_M | en | cs | instr | protocol | 1 4 7 | 8 | none | 7f5b693f8630 | — (pre-provenance) | — (not recorded) |
 | `keys3-en-vk-fieldref.jsonl` | 72 | MiniCPM5-1B-Q4_K_M | en | cs | fieldref | protocol | 1 4 7 | 8 | none | 64c5a2f7c4ec | — (pre-provenance) | — (not recorded) |
 | `fixed-en-cpu.jsonl` | 252 | MiniCPM5-1B-fixed | en | cs | undefined | protocol replicate | 1 4 7 | 4 | none | 06cb8dbb6c90 | — (pre-provenance) | — (not recorded) |
@@ -2080,6 +2113,7 @@ Note: The hazard arm uses anchors/aliases, `<<` merge keys, block scalars, `!!st
 | `fixed-zh-cpu.jsonl` | 36 | MiniCPM5-1B-fixed | zh | cs | undefined | protocol | 1 4 7 | 3 | none | 11f3dfaf42e0 | — (pre-provenance) | — (not recorded) |
 | `1b-cs-leak.jsonl` | 8 | MiniCPM5-1B | en | leak | undefined | protocol | 4 | 2 | none | 0f5ad950c6fe | — (pre-provenance) | — (not recorded) |
 | `leak-2b.jsonl` | 6 | Qwen3.5-2B-Q4_K_M | en | leak | undefined | protocol | 4 | 2 | none | 1959b71a5369 | — (pre-provenance) | — (not recorded) |
+| `leak-08b.jsonl` | 6 | Qwen3.5-0.8B-Q4_0 | en | leak | natural | protocol | 4 | 2 | none | 6440a29a75b1 | stored | n_ctx=? · alias=`llama-server` · build=b12844-db1165480 |
 | `register-en-1b.jsonl` | 120 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | 7514cb0db000 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12627-225a5345b |
 | `register-zh-1b.jsonl` | 96 | MiniCPM5-1B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | none | dd20ed8fa650 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12627-225a5345b |
 | `register-en-2b.jsonl` | 120 | Qwen3.5-2B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | 5538e07e1f90 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12627-225a5345b |

@@ -40,7 +40,7 @@ interface Claim {
  * arm at one tier, while "costs less than the naming spread" is a claim whose ends have to be named.
  */
 const MARKERS =
-  /\b(more than|less than|fewer than|greater than|larger than|smaller than|wider than|at most|no more than|up to|largest|biggest|single worst|combined|twice|tens of|retires earlier)\b/i
+  /\b(more than|less than|fewer than|greater than|larger than|smaller than|wider than|higher than|lower than|better than|worse than|outranks|at most|no more than|up to|largest|biggest|single worst|combined|twice|tens of|retires earlier|falls with|does not survive|sits higher)\b/i
 
 const CLAIMS: Claim[] = [
   {
@@ -72,6 +72,10 @@ const CLAIMS: Claim[] = [
         { table: 'keyname-1b-cpu', reason: 'that naming axis replayed on a second backend' },
         { table: 'keyname-2b', reason: 'the naming axis at the next tier' },
         {
+          table: 'keyname-08b',
+          reason: 'the naming axis inside the other family, at the smallest checkpoint run',
+        },
+        {
           table: 'wording',
           reason: 'the wording axis, whose size the same abstract states as its own number',
         },
@@ -86,6 +90,31 @@ const CLAIMS: Claim[] = [
         },
       ],
     },
+  },
+  {
+    text: 'spread falls with size: **5.9 pp** at 0.8B, **4.4 pp** at 2B, **0.0 pp** at 4B',
+    tables: ['formats-by-scale'],
+    why: 'the ladder inside one family (Qwen3.5 0.8B/2B/4B); the spread row of that table prints all three',
+  },
+  {
+    text: 'the 0.8B Qwen checkpoint reaches a higher mean over these arms than the 1B MiniCPM checkpoint',
+    tables: ['formats-by-scale'],
+    why: 'the across-families half of the same claim: the mean-over-arms row is printed next to the spread row so the ordering can be read off, not asserted',
+  },
+  {
+    text: 'collapses there too (49.2% against a 96.9% best arm',
+    tables: ['keyname-08b'],
+    why: 'the placeholder arm replicated in the second family at 0.8B',
+  },
+  {
+    text: 'families is the floor: 5.3% at MiniCPM5-1B against 49.2% at Qwen3.5-0.8B',
+    tables: ['keyname-1b', 'keyname-08b'],
+    why: 'two different floors for the same arm, which is why the paper refuses a curve over size',
+  },
+  {
+    text: 'the format spread runs 5.9 → 4.4 → 0.0 pp',
+    tables: ['formats-by-scale'],
+    why: '§6 restates the same-family ladder that Table formats-by-scale prints',
   },
   {
     text: 'format swings the score by tens of points',

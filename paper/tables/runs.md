@@ -9,6 +9,8 @@
 | `rare-en-vk.jsonl` | 24 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | 4fbd6bc5237e | — (pre-provenance) | — (not recorded) |
 | `keys6-zh-1b.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | none | b38a7c6dde6a | — (pre-provenance) | — (not recorded) |
 | `keys3-zh-2b.jsonl` | 72 | Qwen3.5-2B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | none | 14dfb886ea9c | — (pre-provenance) | — (not recorded) |
+| `keys6-en-vk-08b.jsonl` | 144 | Qwen3.5-0.8B-Q4_0 | en | cs | natural | protocol | 1 4 7 | 8 | none | 23cbcd1f4e91 | stored | n_ctx=? · alias=`llama-server` · build=b12844-db1165480 |
+| `scale-08b-en.jsonl` | 144 | Qwen3.5-0.8B-Q4_0 | en | cs | natural | protocol replicate | 1 4 7 | 3 | none | e331e71244d1 | stored | n_ctx=? · alias=`llama-server` · build=b12844-db1165480 |
 | `keys3-en-vk-instr.jsonl` | 72 | MiniCPM5-1B-Q4_K_M | en | cs | instr | protocol | 1 4 7 | 8 | none | 7f5b693f8630 | — (pre-provenance) | — (not recorded) |
 | `keys3-en-vk-fieldref.jsonl` | 72 | MiniCPM5-1B-Q4_K_M | en | cs | fieldref | protocol | 1 4 7 | 8 | none | 64c5a2f7c4ec | — (pre-provenance) | — (not recorded) |
 | `fixed-en-cpu.jsonl` | 252 | MiniCPM5-1B-fixed | en | cs | undefined | protocol replicate | 1 4 7 | 4 | none | 06cb8dbb6c90 | — (pre-provenance) | — (not recorded) |
@@ -18,6 +20,7 @@
 | `fixed-zh-cpu.jsonl` | 36 | MiniCPM5-1B-fixed | zh | cs | undefined | protocol | 1 4 7 | 3 | none | 11f3dfaf42e0 | — (pre-provenance) | — (not recorded) |
 | `1b-cs-leak.jsonl` | 8 | MiniCPM5-1B | en | leak | undefined | protocol | 4 | 2 | none | 0f5ad950c6fe | — (pre-provenance) | — (not recorded) |
 | `leak-2b.jsonl` | 6 | Qwen3.5-2B-Q4_K_M | en | leak | undefined | protocol | 4 | 2 | none | 1959b71a5369 | — (pre-provenance) | — (not recorded) |
+| `leak-08b.jsonl` | 6 | Qwen3.5-0.8B-Q4_0 | en | leak | natural | protocol | 4 | 2 | none | 6440a29a75b1 | stored | n_ctx=? · alias=`llama-server` · build=b12844-db1165480 |
 | `register-en-1b.jsonl` | 120 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | 7514cb0db000 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12627-225a5345b |
 | `register-zh-1b.jsonl` | 96 | MiniCPM5-1B-Q4_K_M | zh | cs | natural | protocol | 1 4 7 | 8 | none | dd20ed8fa650 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12627-225a5345b |
 | `register-en-2b.jsonl` | 120 | Qwen3.5-2B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | 5538e07e1f90 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/Qwen3.5-2B-Q4_K_M.gguf` · build=b12627-225a5345b |
