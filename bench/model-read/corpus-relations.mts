@@ -70,13 +70,25 @@ export function buildRelations(records: number, lang: Lang): CSRecordSet {
       }))
     )
     for (let j = 0; j < 3; j++) {
+      // forward: the queried person is the owner of the line, gold is the name on the right
       questions.push({
         q:
           lang === 'zh'
-            ? `在关于 ${team} 团队的记录里，${chain[j]} 的上级是谁？只写名字本身。`
+            ? `在关于 ${team} 团队的记录里，${chain[j]} 的经理是谁？只写名字本身。`
             : `In the record about the ${team} team, who is ${chain[j]}'s manager? Answer with the name only.`,
         expected: chain[j + 1]!,
         factKey: slug(chain[j]!),
+      })
+      // back: the queried person is the VALUE of a line, gold is the name on the left. The top of the
+      // chain has no manager line and the bottom person owns a line, so ask the middle people.
+      const subordinate = chain[j]!
+      questions.push({
+        q:
+          lang === 'zh'
+            ? `在关于 ${team} 团队的记录里，谁是 ${chain[j + 1]} 的直接下属？只写名字本身。`
+            : `In the record about the ${team} team, who reports directly to ${chain[j + 1]}? Answer with the name only.`,
+        expected: subordinate,
+        factKey: slug(subordinate),
       })
     }
   }

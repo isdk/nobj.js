@@ -64,15 +64,42 @@ describe('the relation corpus states a direction, and only the device carries it
     }
   })
 
+  it('asks each link both ways, so a model cannot win by always reading rightwards', () => {
+    for (const lang of LANGS) {
+      const stated = new Map(pairs(lang))
+      const owners = new Map([...stated].map(([k, v]) => [v, k] as [string, string])) // value -> name left of it
+      const everyone = [...new Set([...stated.keys(), ...stated.values()])]
+      const qs = setFor(lang).questions
+      expect(qs).toHaveLength(18) // 9 links x 2 directions
+      for (const q of qs) {
+        const forward = lang === 'zh' ? q.q.includes('的经理是谁') : q.q.includes("'s manager")
+        const names = everyone.filter((n) => q.q.includes(n))
+        expect(names).toHaveLength(1) // one name per question, or the question carries its own answer
+        const [name] = names
+        if (forward) {
+          expect(q.expected).toBe(stated.get(name!)) // gold sits to the RIGHT of the name asked about
+          expect(q.expected).not.toBe(owners.get(name!))
+        } else {
+          expect(q.expected).toBe(owners.get(name!)) // gold sits to the LEFT
+          expect(q.expected).not.toBe(stated.get(name!))
+        }
+      }
+      // the split is even: a "answer the neighbour on the right" strategy can get at most half right
+      const rightwards = qs.filter((q) => {
+        const name = everyone.find((n) => q.q.includes(n))!
+        return stated.get(name) === q.expected
+      }).length
+      expect(rightwards).toBe(9)
+    }
+  })
+
   it('asks about exactly the links it states, and its gold answers are in the message', () => {
     for (const lang of LANGS) {
       const text = textOf('nobj', lang)
-      const stated = new Map(pairs(lang))
+      const names = setFor(lang).records.flatMap((r) => r.flatMap((l) => [l.fact.display, String(l.value)]))
       for (const q of setFor(lang).questions) {
-        const person = [...stated.keys()].find((p) => q.q.includes(p))!
-        expect(q.expected).toBe(stated.get(person)!)
+        expect(names).toContain(q.expected)
         expect(text).toContain(q.expected)
-        expect(q.q).toContain(person)
       }
     }
   })
@@ -93,9 +120,12 @@ describe('the relation corpus states a direction, and only the device carries it
     expect(collector).not.toMatch(/每行.{0,16}(上级|上司)/)
     expect(collector).not.toMatch(/line.{0,28}(then that person|their manager)/i)
     const builder = readFileSync('bench/model-read/corpus-relations.mts', 'utf8')
-    expect(builder).toContain('的上级是谁')
-    expect(builder).toContain("who is ")
+    expect(builder).toContain('的经理是谁')
+    expect(builder).toContain('的直接下属')
+    expect(builder).toContain('who is ')
+    expect(builder).toContain('reports directly to')
     expect(builder).toContain("'s manager? Answer with the name only.")
+    expect(builder).not.toContain('的上级')
   })
 
   it('moves the device and nothing else: put the baseline mark back and the arm IS the baseline', () => {
@@ -154,7 +184,7 @@ describe('the relation corpus states a direction, and only the device carries it
   it('does not leak the questions into the message, in any arm', () => {
     for (const lang of LANGS) {
       for (const arm of ['nobj', 'nobj_ascii', 'rel_nomark', 'rel_comma', 'rel_copula'] as const) {
-        expect(textOf(arm, lang)).not.toContain(lang === 'zh' ? '上级' : 'manager')
+        expect(textOf(arm, lang)).not.toContain(lang === 'zh' ? '经理' : 'manager')
       }
     }
   })
