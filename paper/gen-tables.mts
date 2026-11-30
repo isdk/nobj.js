@@ -252,10 +252,15 @@ function wordingTable(): TableOut {
   const nat = new Map(natural.cells.map((c) => [c.format, c]))
   const rows: string[][] = []
   const pairs: string[] = []
+  // the title ranks wording against naming, so both numbers it ranks are computed here rather than
+  // implied: the largest wording effect in this table, and the largest gap between the naming
+  // conventions this table actually shows
+  let maxWording = 0
   for (const arm of arms) {
     const a = nat.get(arm)!
     const i = pairwise(RUN.keysEn1B, RUN.instrEn1B, arm)
     const fr = pairwise(RUN.keysEn1B, RUN.fieldrefEn1B, arm)
+    maxWording = Math.max(maxWording, Math.abs(i.diffPp), Math.abs(fr.diffPp))
     rows.push([
       `\`${arm.replace(/^nobj_/, '').replace(/^nobj$/, 'display')}\``,
       f1(a.acc),
@@ -287,6 +292,9 @@ function wordingTable(): TableOut {
     ],
     notes: [
       'Three collections of the SAME design (1B, Vulkan, greedy, items 0–7, depths 1/4/7); the columns are not one factorial run, so the comparison is paired question-by-question across runs (`pairwise-compare.mts`), never a pooled mean.',
+      `the ranking in the title is a within-table comparison at one tier: the largest wording effect in this table is ${f1(maxWording)} pp, and the widest gap between the naming conventions shown here is ${f1(
+        Math.max(...arms.map((a) => nat.get(a)!.acc)) - Math.min(...arms.map((a) => nat.get(a)!.acc))
+      )} pp. The placeholder arm of Table \`keyname-1b\` is a naming convention too, and its spread belongs to that table, not to this claim.`,
       '`per-question instruction` = the natural question plus “Answer with the value only.” repeated on every question; `field reference` = asks for the value written in the declared field (which also repeats the instruction).',
       ...pairs,
     ],
@@ -1397,7 +1405,7 @@ function indentFidelityTable(): TableOut | null {
     const t0 = meanTok(model, lang, 'nobj')
     blocks.push(
       [
-        `### reads it: ${model}, lang=${lang}, questions answered correctly (%)`,
+        `**reads it: ${model}, lang=${lang}, questions answered correctly (%)**`,
         mdTable(
           [
             'margin agreement',
@@ -1442,7 +1450,7 @@ function indentFidelityTable(): TableOut | null {
     const rows = readRows<Record<string, any>>([file]) as any[]
     blocks.push(
       [
-        `### copies it: ${tier} re-emits a ${9}-line block (4 documents per layout, greedy)`,
+        `**copies it: ${tier} re-emits a ${9}-line block (4 documents per layout, greedy)**`,
         mdTable(
           [
             'input layout',
@@ -1498,7 +1506,7 @@ function indentFidelityTable(): TableOut | null {
     if (probes.length)
       blocks.push(
         [
-          '### and what the reader returns: the same document in both implementations (conformance probes, not judged)',
+          '**and what the reader returns: the same document in both implementations (conformance probes, not judged)**',
           mdTable(
             ['case', 'the document', 'profile', 'nobj-ref returns', 'nobj-py returns'],
             probes.map((o) => {
@@ -2446,6 +2454,11 @@ export async function buildTables(): Promise<TableOut[]> {
  * `### heading` followed straight by a table produces a file prettier rewrites, and then `npm run format`
  * fails on a manuscript the generator itself just spliced - a gate that fails on its own output is a gate
  * nobody trusts.
+ *
+ * A table title is a caption, not a heading. The manuscript splices these blocks in the middle of
+ * numbered sections, and a `##` inside §5.7 both breaks the reader's place in the outline and makes
+ * "which section is this table in" unanswerable from the table of contents. `paper.test.ts` keeps the
+ * outline clean.
  */
 const mdSpacing = (s: string) =>
   s
@@ -2454,7 +2467,7 @@ const mdSpacing = (s: string) =>
     .replace(/^(#{2,4} [^\n]*)\n+/, '$1\n\n')
 
 export function renderTable(t: TableOut): string {
-  return [`## ${t.title}`, '', mdSpacing(t.body), '', footer(t.title, t.sources, t.notes), ''].join('\n')
+  return [`**${t.title}**`, '', mdSpacing(t.body), '', footer(t.title, t.sources, t.notes), ''].join('\n')
 }
 
 /**

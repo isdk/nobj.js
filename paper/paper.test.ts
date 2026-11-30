@@ -89,6 +89,32 @@ describe('paper tables are derived, not typed', { timeout: 180_000 }, () => {
     }
   })
 
+  it('the outline of the manuscript is the section outline, not the generator\'s', () => {
+    const md = readFileSync('paper/paper.md', 'utf8')
+    // a heading is a place in the argument; a table caption is not. The generator used to emit `## title`
+    // inside §5.x, so §5.7 read as if it contained an unnumbered section and the contents page lied.
+    const section = /^(# \S|## (Abstract|\d+ |Appendix )|### (\d+\.\d+ |References)\S?)/
+    const stray = md
+      .replace(blockPattern, '')
+      .split('\n')
+      .filter((l) => /^#{1,6} \S/.test(l))
+      .filter((l) => !section.test(l))
+    expect(stray, 'a heading in the manuscript is not a numbered section').toEqual([])
+  })
+
+  it('a generated table adds no heading to the manuscript', async () => {
+    const tables = await buildTables()
+    const heads = tables
+      .map((t) => renderTable(t))
+      .join('\n')
+      .split('\n')
+      .filter((l) => /^#{1,6} \S/.test(l))
+    expect(
+      heads,
+      'a generated table brings a heading into the middle of a section and renumbers the reader\'s place'
+    ).toEqual([])
+  })
+
   it('no percentage or percentage-point figure in the prose is absent from the tables', async () => {
     const tables = await buildTables()
     const md = readFileSync('paper/paper.md', 'utf8')

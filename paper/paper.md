@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-# A format is a bundle, not a choice: key naming, wording and structure measured at 1B–4B, and a priced tolerance ladder for parsing model output
+# A format is a bundle, not one decision: label naming and wording survive model scale, structure markers do not, and reader tolerance pays only on the write side
 
 **Riceball LEE** — Independent Researcher
 
@@ -20,23 +20,25 @@ art that no applicant — including this author — can later claim as an invent
 Structured text between a model and a program is usually treated as one choice — "ask for JSON" —
 judged on one axis. Four separable axes are measured instead: serialization structure; key naming
 (layout fixed, only field-label spelling changes); question wording; the answer protocol. Judge-free
-scoring, three locally quantized models (1B, 2B, 4B), two languages, a no-message control for parametric recall. The format axis disappears with scale: the spread across serializations is
-**23.3 pp at 1B**, smaller at 2B, and **0.0 pp at 4B** — a format study run on a capable model
-measures nothing. The axes that survive are naming and wording. A field labelled with a placeholder
-rather than a word costs more than every structural marker combined, and most of that penalty survives
-scaling; repeating an answer-format instruction after every question moves the score more than any
-label style. Reading side: a forgiving extractor recovers almost nothing, because the value is absent
-from the reply rather than mis-extracted. Writing side: tolerance is priced by re-reading recorded
-replies with a ladder of readers whose rungs are option values in a conformance package — strict JSON
-recovers nothing, a declared-key line channel most fields, a general JSON repair tool nothing. A
-grammar-constrained baseline removes every structural failure priced here and leaves the rest: at 1B a
-grammar emitting placeholder keys still mis-places values (accuracy by slot 23.5), gone at 2B. Both
-headline effects replicate: key naming on a second inference backend (spread 85.6 pp against 86.1 pp),
-and the ladder's first rung on a second model (seven of eight output groups improve, none worsen).
-Everything else measured — structural markers, layout family, indentation, punctuation — moves the
-score by at most 8.3 pp, only at the smallest tier, with signs that reverse between tiers. Every
-number is generated from recorded bytes by one command; the criteria package carries an independent
-second implementation.
+scoring, three locally quantized models (1B, 2B, 4B — three tiers spanning two model families), two
+languages, a no-message control for parametric recall. The format axis closes with scale: the spread
+across serializations is **23.3 pp at 1B**, smaller at 2B, and **0.0 pp at 4B**. The axes that survive
+are naming and wording: the same layout labelled `attr_01` instead of in words answers **5.3%** against
+**85.6%**, a gap wider than the whole serialization spread at any tier, and most of it survives
+scaling; repeating an answer-format instruction under every question costs **37.8 pp**, more than twice
+the largest naming-convention contrast (**16.4 pp**). Reading side: a forgiving extractor recovers
+almost nothing, because the value is absent from the reply rather than mis-extracted. Writing side:
+tolerance is priced by re-reading recorded replies with a ladder of readers whose rungs are option
+values in a conformance package — strict JSON recovers nothing, the declared-key line channel of the
+released reader (`NObj`) most fields, a general JSON repair tool nothing. A grammar-constrained
+baseline reproduces a published result — it removes every structural failure priced here — and leaves
+the naming effect (accuracy by slot **23.5** at 1B), gone at 2B. Both headline effects replicate: key
+naming on a second inference backend (spread 85.6 pp against 86.1 pp), and the ladder's first rung on a
+second model (seven of eight output groups improve, none worsen). Everything else measured — structural
+markers, layout family, indentation, punctuation — moves the score by at most **12.5 pp**, at the
+smallest tier only, and its largest row works through whether the model answers at all rather than
+through what it understood. Every number is generated from recorded bytes by one command; the criteria
+package carries an independent second implementation.
 
 ## 1 Introduction
 
@@ -102,6 +104,46 @@ about the reader side of unconstrained output, and §6 states the consequences f
 be used.
 
 ## 2 The contract, and what "one rung looser" means
+
+### 2.1 The notation, named
+
+The instrument has a name: **NObj**, an object notation in which the fields of a value are written as
+`label: value` lines, in the language the content is written in. The reference implementation is the
+`@isdk/nobj` package; the criteria package described in §2.2 is `@isdk/nobj-conformance`. The name
+appears here for two reasons that are not branding. (a) The write-side result of §5.5 is a statement
+about a contract with named switches and named profiles, and "one rung looser" cannot be priced
+against an unnamed text format. (b) The artifact is published to be implemented by someone else, and a
+thing placed in the public record has to be identifiable by name.
+
+```text
+Capital: Berlin
+Population: 3758000
+Official language: German
+Neighbours:
+  - Poland
+  - Czech Republic
+```
+
+```text
+首都：柏林
+人口：3758000
+官方语言：德语
+```
+
+The name describes the labels, not the syntax. NObj is not natural-language prose: structure is carried
+by line position and margin, while the words carry the meaning (`Official language`, `官方语言`) — which
+is why key naming (§5.2) is the treatment that survives scale and label punctuation (§5.8) is not. The
+grammar is published as a named subset (`core-0.1`) with a model-output-tolerant profile (`full`),
+graded by the cases in Table `criteria`, including a second implementation written from the profile
+text rather than from our source.
+
+**This paper does not rank notations.** No table here compares NObj against JSON, YAML, XML or TOON as
+a serialization choice for a capable model. §5.1 measures the spread across the serializations it does
+run, at three tiers, and finds it closes with scale — which is exactly the measurement that would be
+needed to rank them, and which says a ranking would not be stable enough to claim. The notation is the
+instrument the ladder is defined on; the finding is about the contract.
+
+### 2.2 What "one rung looser" means
 
 Our parser reads text into a value described by a JSON Schema-shaped contract. The relevant thing for
 this paper is not the parser but the fact that its tolerance is **a small set of named switches with
@@ -227,7 +269,9 @@ a ceiling that no reader can beat: how often the gold value appears anywhere in 
 
 Table `formats-by-scale`. At 1B the spread across formats is large and ordering is meaningful; at 2B
 it collapses; at 4B every arm reaches the same ceiling, and the same holds under sampled decoding.
-The leak control (Table `controls`) says the 2B/4B results are comprehension, not recognition.
+The leak control (Table `controls`) says the 2B/4B results are comprehension, not recognition. The
+three tiers span two model families (MiniCPM5 at 1B, Qwen3.5 at 2B and 4B), so the crossover is
+measured across families as well as across size; §6 states what that does and does not license.
 
 ![The format axis closes with scale; the key-name axis does not](figures/spread-by-scale.svg)
 
@@ -383,6 +427,14 @@ strings; and JSON mode with no schema, which is what most integrations ship.
 rung the grammar implies, for both models and both corpora. A ladder that had to invent the key channel is
 unnecessary once a grammar is in the loop, and we do not pretend otherwise.
 
+That half of the finding is not ours. An independent study reports the same shape — a grammar eliminates
+structural failures in small models and leaves a scale-dependent semantic residue — and schema-key
+wording acting as an instruction channel under constrained decoding is published work (§9, entries 7 and
+8). Table `constrained` is therefore read as a reproduction on our arms, our corpora and our scorer, not
+as a discovery. What this section adds is the control those framings do not cover: the read path, where
+no grammar was ever in the loop, and where the bytes a grammar would have prevented are not the bytes
+being parsed.
+
 **It does not remove the naming effect, and it does not remove scale gating.** Scored by slot — the
 grammars fix field order, so slot _i_ is field _i_, and a schema key that does not match our label list can
 neither steal credit nor hide a missing value — positional value accuracy at 1B is 100.0 with the declared
@@ -499,10 +551,12 @@ length effect and not a marker-density effect: same keys, same values, same orde
 register.
 
 That puts the "give the model the register it was fine-tuned on" intuition on a scale, and marks where it
-holds: decorating a label inside a layout that keeps a label channel is worth at most 1.9 pp at 1B, while
-across layout families at the same tier the spread is 23.3 pp (Table `formats-by-scale`), delimiting a
-long value that has to come back through the model is worth up to 98.5 pp (Table `quoting`, §5.10), and
-the edge of a value the model only reads is worth up to 12.5 pp (§5.9). The useful instruction is therefore asymmetric: choose
+holds: label decoration inside a layout that keeps a label channel costs at most 1.9 pp at 1B (the
+largest such row in Table `register`), while changing that line's punctuation register — full-width
+against ASCII — costs 3.9 pp there. Across layout families at the same tier the spread is 23.3 pp (Table
+`formats-by-scale`), delimiting a long value that has to come back through the model can cost the field
+outright (Table `quoting`, §5.10 — a range that wide is also prompt-version-dependent, and §6 says so),
+and the edge of a value the model only reads costs at most 12.5 pp (§5.9). The useful instruction is therefore asymmetric: choose
 the layout family for the tier, choose the punctuation for the language, and do not spend tuning budget on
 markdown cosmetics.
 
@@ -927,9 +981,9 @@ damaged rather than inconsistent: no margin at all (50.0) and mixed tab/space si
 sign of the gap column then says who did what: at 1B every layout loses leaves against its own
 ceiling, from −4.2 on the canonical margin to −12.5 on the uniform-tab one, and at 2B the losses
 appear on the canonical and three-space margins (−16.7 and −8.3) while the ragged arms land exactly
-on the ceiling. So the largest single number in this experiment is not a model effect at all: it is
-the 66.7 points of document the reader cannot rebuild from a mixed-margin block, and it is a
-specification hole, not a model hole.
+on the ceiling. So the largest single number in this experiment is not a model effect at all: it is the
+66.7 points of a 100-point field that the reader cannot rebuild from a mixed-margin block, whose own
+ceiling is 33.3 — a specification hole, not a model hole.
 
 **The reading end has no agreed answer.** The same documents are in the conformance corpus now
 (`packages/nobj-conformance/cases/90-indentation.json`, one graded control and five probes). They are
@@ -1051,6 +1105,14 @@ or an "ASCII benefit" across tiers.
   not extrapolated: the largest checkpoint in the study is 4B, and what bounds the memorisation
   explanation is the no-message control (Table `controls`), not a bigger model. The practical
   consequence is scoped to the small/local tier where most of this reader-tolerance work is needed.
+- **Tier and model family are the same axis here.** The 1B checkpoint is MiniCPM5; the 2B and 4B
+  checkpoints are Qwen3.5, so every cross-tier number moves model and size together. What survives
+  that confound is the pairing itself — every McNemar in every table compares two arms inside one run
+  of one checkpoint — and the direction of the crossover, which the format grid and the punctuation
+  grids show independently. What does not survive it is any sentence of the form "a 2B model behaves
+  like this": what is licensed here is "these three checkpoints rank these arms in this order".
+  Closing the confound needs one more tier inside one family (a sub-1B checkpoint of the 2B/4B family
+  run through the `scale` grid), which the artifact does not yet contain.
 - **Constrained decoding is measured, but thinly.** §5.7 added the arm a reviewer would ask for, and it
   says the expected thing about structure. What it is not: a decoder comparison. One greedy pass, 16
   replies per condition per model, one grammar engine, one record family, a schema we typed by hand. It
@@ -1181,6 +1243,24 @@ contribution to this line is not another format ranking but the decomposition pl
 conditioning: we show which sub-treatment of a format bundle survives scaling and which disappears,
 and we hold the bundle's layout fixed while varying labels, which format rankings cannot do.
 
+A recent family of papers puts the same aggregate observation under one word — a _format tax_ or
+_structure tax_ paid for asking for structure at all ([Structure Tax, arXiv 2610.12056]; [The Format
+Tax, arXiv 2604.03616]; [Capacity, Not Format, arXiv 2606.09410]) — and neighbouring work reports that
+the measured failure mode, not only the score, moves with the evaluation format at fixed model
+capability ([Evaluation format shapes triage failure, arXiv 2603.11413]) and that robustness has to be
+perturbed across formats _and_ languages ([arXiv 2601.06341]). §5.1 is the small-model end of that
+argument and agrees with its aggregate null. Where this paper parts company with the tax framing is
+that the tax is not one number: the bundle separates into parts that retire at different tiers, and the
+part that survives — field naming — is not the part those papers price. On the reader side, parsing
+failures at the model-harness boundary are a documented bug class in deployed agents
+([agent-reactive bugs at the model-harness boundary, arXiv 2607.15684]), which is the engineering
+reason a tolerance ladder exists at all; the nearest write-side neighbour reports schema-constrained
+agents whose output parses and is still semantically wrong ([When JSON Is Not Enough, arXiv
+2607.18261]), which is the hazard our schema-less JSON-mode row measures at 1B. There is also an active
+notation-design line — an LLM-native markup language and a post-training companion ([LLMON, arXiv
+2603.22519]; [Post-Training LLMs with LLMON, arXiv 2610.38120]). This paper deliberately does not join
+it: no table here ranks notations (§2.1), and nothing here trains a model.
+
 Schema keys as carriers of instruction, and constrained decoding as a compliance mechanism, are
 active: schema-key wording acts as an instruction channel under constrained decoding
 ([arXiv 2604.14862, AACL 2026]); constrained decoding removes structural failures in small models
@@ -1245,10 +1325,39 @@ used cannot be checked by a reader.
     (<https://yaml.org/spec/1.2.2/ext/changes/>); go-yaml issue #214, _Boolean support inconsistent with
     the YAML 1.2 spec_ (<https://github.com/go-yaml/yaml/issues/214>). — the documented core-schema change
     and the long tail of parser disagreement that the hostile-construct arm rests on.
+13. V. Kumar, K. Kanishka, B. Mandora. _Structure Tax: How Structured Output Affects LLM Performance._
+    arXiv 2610.12056. — the aggregate penalty for asking for structure, which §5.1 reads as a bundle
+    whose parts have different tier behaviour.
+14. I. Y. Lee, L. D'Antoni, T. Berg-Kirkpatrick. _The Format Tax._ arXiv 2604.03616. — the same aggregate
+    null this paper measures at 4B; the decomposition is the contribution, not the null.
+15. H. Fan. _Capacity, Not Format: Rethinking Structured Reasoning Failures._ arXiv 2606.09410. — the
+    capacity-over-format thesis; §5.2 is the case where a format sub-treatment survives the capacity
+    axis, so the split is not clean.
+16. D. Fraile Navarro, J. Sheng, F. Magrabi. _Evaluation Format, Not Only Model Capability, Shapes
+    Measured Triage Failure in Consumer Health AI._ arXiv 2603.11413. — the instrument changes which
+    failure mode is measured at fixed capability, the same distinction §5.4 draws between the two
+    channels.
+17. T. Bogavelli, O. Bamgbose, G. Gauthier Melançon, et al. _Evaluating Robustness of Large Language
+    Models in Enterprise Applications: Benchmarks for Perturbation Consistency Across Formats and
+    Languages._ arXiv 2601.06341. — the reason every arm here is reported in two languages, and why the
+    margin result of §5.11 is stated as language-dependent.
+18. J. Chen, S. Chen, H. Zhu, et al. _Understanding Agent-Reactive Bugs at the Model-Harness Boundary:
+    An Empirical Study of LLM Agent Issue Reports._ arXiv 2607.15684. — evidence that reader-side
+    parsing failures at the boundary are a reported bug class in deployed systems; the engineering
+    motivation for pricing tolerance instead of assuming it.
+19. Y. Li. _When JSON Is Not Enough: Semantic Reliability of Schema-Constrained LLM Ordering Agents._
+    arXiv 2607.18261. — output that parses and is still wrong; the closest published statement of the
+    schema-less JSON-mode hazard measured in §5.7.
+20. M. Hind, B. Shbita, B. Wu, et al. _LLMON: An LLM-Native Markup Language to Leverage Structure and
+    Semantics at the LLM Interface._ arXiv 2603.22519.
+21. B. Shbita, M. Hind, C. DeLuca, et al. _Post-Training Large Language Models with LLMON._ arXiv
+    2610.38120. — together, the notation-design and training line §2.1 states this paper does not enter:
+    no arm here proposes a notation for its own sake, and no arm changes weights.
 
 Identifiers, venues and titles were re-checked against arXiv, ACL Anthology, LREC proceedings and
-yaml.org on 2026-11-29. Adjacent work whose identifier could not be re-verified is not cited, including
-one item in the project's own reading notes.
+yaml.org on 2026-11-29 and, for entries 13-21, on 2026-11-30 (arXiv API, `id_list` lookup). Adjacent
+work whose identifier could not be re-verified is not cited, including one item in the project's own
+reading notes.
 
 ## Appendix A — Run manifest
 
