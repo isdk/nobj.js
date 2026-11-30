@@ -511,7 +511,7 @@ _before_ accuracy does. Every English arm sits at 100.0, which is a ceiling and 
 by itself, but in Chinese the same model sits at 90.0 — not at the ceiling, with failures still available
 to be moved — and the full-width-versus-ASCII colon contrast that costs 3.9 pp at 1B and 1.4 pp at 2B is
 exactly 0.0 pp there, with no discordant pair moving either way. So the disappearance is not headroom: the
-model still gets questions wrong, and the punctuation of the label is simply no longer one of the things
+model still gets questions wrong, and the punctuation of the label is no longer one of the things
 that decides which ones. Register sensitivity is capability-gated in the same direction as the format axis
 (Table `formats-by-scale`), and it retires earlier than the naming effect does: at 2B the punctuation
 contrasts are already at most 1.7 pp while the naming spread is still 33.3 pp (Tables `register` and
@@ -684,8 +684,7 @@ never on the 2B — and in the constrained experiment of §5.7 it is what the pl
 triggered on 8 of 16 1B runs. This is the failure a practitioner "fixes" by changing one punctuation
 mark: the token stream leaves an attractor, which is what the change removes. That is why the punctuation
 that carries the _contract_ — a delimiter that has to survive the value coming back — moves the score by
-tens of points, while punctuation that merely
-decorates a label moves it by at most 1.9 pp (§5.8), and punctuation that only marks where a read-only
+tens of points, while punctuation that only decorates a label moves it by at most 1.9 pp (§5.8), and punctuation that only marks where a read-only
 value ends moves it by at most 12.5 pp and only in the answer channel (§5.9).
 
 One more caveat attached to the same table, and the sharpest one in this paper: the indented form is 98.5
@@ -1992,7 +1991,7 @@ languages and at depth 1/4/7; container lines always keep the baseline bytes, so
 section-marker arm in disguise.
 
 Two pairs of arms are byte-identical in English by construction (the width contrast is Chinese-only) and
-inside one pass differ by 0.0-0.3 pp; five coherence arms were collected a second time in a second pass,
+inside one pass differ by 0.0-0.3 pp; five coherence arms were collected twice in independent passes,
 where identical bytes moved at most 0.3 pp. That is this serving stack's run-to-run jitter and it is the
 floor under every number in these grids: contrasts smaller than it are reported as n.s., not ranked.
 Scoring cannot manufacture these differences either: `bench/lib/answer-score.mts` strips trailing terminator
