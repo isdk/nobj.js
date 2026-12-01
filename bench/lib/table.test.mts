@@ -10,9 +10,8 @@
  * These tests pin the emitted layout, the last one against prettier itself.
  */
 import { describe, it, expect } from 'vitest'
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import * as prettier from 'prettier'
 import { mdTable } from './table.mts'
 
 describe('markdown tables come out in the layout the formatter keeps', () => {
@@ -67,11 +66,11 @@ describe('markdown tables come out in the layout the formatter keeps', () => {
       [['x', 'a very long value indeed, over thirty characters']],
       ['left', 'right']
     )
-    expect(table.split('\n').every((l) => l.startsWith('| ') && l.endsWith(' |'))).toBe(true)
     expect(table).toContain('| a | b |')
+    expect(table.split('\n').every((l) => l.startsWith('| ') && l.endsWith(' |'))).toBe(true)
   })
 
-  it('what the generator writes is what prettier writes back', () => {
+  it('what the generator writes is what prettier writes back', async () => {
     const table = mdTable(
       ['output group', 'L0', 'L7'],
       [
@@ -81,15 +80,11 @@ describe('markdown tables come out in the layout the formatter keeps', () => {
       ],
       ['left', 'right', 'right']
     )
-    // inside this package, so `.prettierrc` (and the table plugin) applies to the run
-    const dir = mkdtempSync(join(import.meta.dirname, '.layout-'))
-    const file = join(dir, 't.md')
-    try {
-      writeFileSync(file, `${table}\n`)
-      execFileSync('npx', ['prettier', '--write', file], { stdio: 'ignore' })
-      expect(readFileSync(file, 'utf-8')).toBe(`${table}\n`)
-    } finally {
-      rmSync(dir, { recursive: true, force: true })
-    }
+    // a path inside this package so `.prettierrc` and the table plugin resolve; in-process, because
+    // spawning prettier per test is what made this one time out under a full suite
+    const file = join(import.meta.dirname, 'layout-check.md')
+    const configured = await prettier.resolveConfig(file)
+    const out = await prettier.format(`${table}\n`, { ...configured, filepath: file, parser: 'markdown' })
+    expect(out).toBe(`${table}\n`)
   })
 })

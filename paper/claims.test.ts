@@ -339,7 +339,9 @@ const magnitudes = (rendered: string): number[] => {
   return out
 }
 
-describe('comparative claims are registered and their ceilings hold', () => {
+// rebuilding every table from the recorded runs is the slowest test in the package: under a full
+// suite it needs minutes, not the default seconds (paper.test.ts carries the same allowance)
+describe('comparative claims are registered and their ceilings hold', { timeout: 180_000 }, () => {
   it('every ranking sentence in the prose is registered', () => {
     const unregistered = sentences(prose())
       .filter((s) => MARKERS.test(s))
