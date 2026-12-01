@@ -8,8 +8,8 @@
 /** `row | row`, every cell padded to its column width (including the last column) */
 export function printTable(rows: (string | number)[][]): string {
   if (!rows.length) return ''
-  const width = rows[0].map((_, i) => Math.max(...rows.map(r => String(r[i] ?? '').length)))
-  return rows.map(r => r.map((c, i) => String(c ?? '').padEnd(width[i])).join(' | ')).join('\n')
+  const width = rows[0].map((_, i) => Math.max(...rows.map((r) => String(r[i] ?? '').length)))
+  return rows.map((r) => r.map((c, i) => String(c ?? '').padEnd(width[i])).join(' | ')).join('\n')
 }
 
 /** Which way a column hugs its edge; `none` writes a plain `---` separator. */
@@ -32,7 +32,10 @@ export function mdTable(
   align: MdAlign[] = header.map(() => 'none')
 ): string {
   const cell = (v: unknown) => String(v ?? '').replace(/\|/g, '\\|')
-  const line = (r: (string | number)[]) => `| ${r.map(cell).join(' | ')} |`
+  // a cell carries one space on each side; an empty one carries a single space, which is how the
+  // formatter writes the trailing blank cells a ragged arm table leaves (e.g. the spread row that
+  // only applies to some tiers) — `| x | | |`, not `| x |  |  |`
+  const line = (r: (string | number)[]) => `|${r.map((v) => (cell(v) ? ` ${cell(v)} ` : ' ')).join('|')}|`
   const sep = `| ${header
     .map((_, i) => {
       const a = align[i] ?? 'none'

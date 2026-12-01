@@ -17,13 +17,29 @@ import { mdTable } from './table.mts'
 
 describe('markdown tables come out in the layout the formatter keeps', () => {
   it('puts one space around each cell and marks alignment in the separator', () => {
-    expect(mdTable(['arm', 'acc%', 'Δpp'], [['display', '91.4', '-37.8'], ['snake', '85.6', '-27.8']], ['left', 'right', 'right'])).toBe(
-      ['| arm | acc% | Δpp |', '| :--- | ---: | ---: |', '| display | 91.4 | -37.8 |', '| snake | 85.6 | -27.8 |'].join('\n')
+    expect(
+      mdTable(
+        ['arm', 'acc%', 'Δpp'],
+        [
+          ['display', '91.4', '-37.8'],
+          ['snake', '85.6', '-27.8'],
+        ],
+        ['left', 'right', 'right']
+      )
+    ).toBe(
+      [
+        '| arm | acc% | Δpp |',
+        '| :--- | ---: | ---: |',
+        '| display | 91.4 | -37.8 |',
+        '| snake | 85.6 | -27.8 |',
+      ].join('\n')
     )
   })
 
   it('leaves alignment markers off when the caller asks for none', () => {
-    expect(mdTable(['name', 'n'], [['alpha', '3']])).toBe(['| name | n |', '| --- | --- |', '| alpha | 3 |'].join('\n'))
+    expect(mdTable(['name', 'n'], [['alpha', '3']])).toBe(
+      ['| name | n |', '| --- | --- |', '| alpha | 3 |'].join('\n')
+    )
   })
 
   it('escapes a pipe inside a cell so it cannot open a column', () => {
@@ -32,8 +48,25 @@ describe('markdown tables come out in the layout the formatter keeps', () => {
     )
   })
 
+  it('writes the blank cells a ragged table leaves the way the formatter does', () => {
+    expect(
+      mdTable(
+        ['a', 'b', 'c'],
+        [
+          ['x', '', ''],
+          ['y', '1', '2'],
+        ],
+        ['left', 'right', 'right']
+      )
+    ).toBe(['| a | b | c |', '| :--- | ---: | ---: |', '| x | | |', '| y | 1 | 2 |'].join('\n'))
+  })
+
   it('does not pad: a cell of one character and a cell of thirty share one layout', () => {
-    const table = mdTable(['a', 'b'], [['x', 'a very long value indeed, over thirty characters']], ['left', 'right'])
+    const table = mdTable(
+      ['a', 'b'],
+      [['x', 'a very long value indeed, over thirty characters']],
+      ['left', 'right']
+    )
     expect(table.split('\n').every((l) => l.startsWith('| ') && l.endsWith(' |'))).toBe(true)
     expect(table).toContain('| a | b |')
   })
@@ -44,6 +77,7 @@ describe('markdown tables come out in the layout the formatter keeps', () => {
       [
         ['hazard|json', '0.0', '81.3'],
         ['plain|freeform', '0.0', '100.0'],
+        ['spread (max − min)', '', ''],
       ],
       ['left', 'right', 'right']
     )
