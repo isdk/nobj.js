@@ -4,7 +4,7 @@ Every table below is produced by `npx tsx paper/gen-tables.mts`. `paper/paper.md
 between markers; `paper/paper.test.ts` fails if a table drifted from its sources or if the
 manuscript contains a number that only appears in hand-written prose.
 
-- generated from nobj HEAD `ebf73a5` (clean)
+- generated from nobj HEAD `966776e` (clean)
 - source fingerprint `5c4ed16d9fa7` · scorer fingerprint `6fe5bf678f5e`
 - criteria `41ae6e8` generator fingerprint `2709f23792a3` · corpus `1f909d8ebdf3`
 
