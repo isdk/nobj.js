@@ -1,7 +1,7 @@
 **Punctuation of the reading prompt: one row per contrast, each paired against that model’s own baseline**
 
 | what changes in the reading prompt | 1B en | 1B zh | 2B en | 2B zh | 4B en | 4B zh |
-|:---|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | every value line closed with a stop | −0.8 n.s. | +3.9 p<0.01 | −1.1 n.s. | −1.1 n.s. | +0.0 n.s. | +0.3 n.s. |
 | no space after the separator | −0.6 n.s. | −8.3 p<0.01 | −1.4 n.s. | +0.0 n.s. | +0.0 n.s. | −0.3 n.s. |
 | two spaces after the separator | −2.2 p<0.05 | +0.8 n.s. | −1.4 p<0.10 | +0.3 n.s. | +0.0 n.s. | −0.3 n.s. |
@@ -10,7 +10,7 @@
 | ASCII `:` in the field lines of CJK content | same bytes | −3.6 p<0.01 | same bytes | −0.3 n.s. | same bytes | +0.0 n.s. |
 
 | range across the arms of the pass | 1B en | 1B zh | 2B en | 2B zh | 4B en | 4B zh |
-|:---|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | _range across the 10 value-edge arms (pp)_ | 7.5 | 20.8 | 2.2 | 2.5 | 0.0 | 0.6 |
 | _range across the 10 register-coherence arms (pp)_ | 5.0 | 10.8 | 3.3 | 2.8 | 0.0 | 0.6 |
 

@@ -1,7 +1,7 @@
 **The same key-name arms replayed on a second inference backend (1B, English, CPU)**
 
 | key-name arm | keys as rendered (capital · currency · flag colours) | acc% [95%CI] | n | noans% | McNemar vs `nobj_snake` | depth slope pp/level |
-|:---|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `display` | `Capital · Currency · Number of colours on the flag` | 90.8 [90.8±3.0] | 360 | 0.0 | 6/33 z=-4.32 p<0.01 | -0.42 |
 | `camel` | `capital · currency · flagColors` | 90.3 [90.3±3.1] | 360 | 0.0 | 3/28 z=-4.49 p<0.01 | -0.42 |
 | `verbose` | `country_capital_city · country_currency · flag_number_of_colors` | 90.3 [90.3±3.1] | 360 | 0.0 | 11/36 z=-3.65 p<0.01 | 0.97 |

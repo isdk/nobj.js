@@ -3,7 +3,7 @@
 _1B, content in en: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
 
 | mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc\|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | the content's own mark | nothing | — | 92.2 | 0.0 | 92.2 | — | (baseline) | 0.0% | A |
 | ASCII `:` | nothing | ASCII mark, CJK content | 92.2 | 0.0 | 92.2 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
 | full-width `：` | nothing | CJK mark, Latin content | 91.9 | 0.0 | 91.9 | -0.3 | 3/2 n.s. | 0.0% | A |
@@ -18,7 +18,7 @@ _1B, content in en: the block's marks come from one script or the other; keys, v
 _1B, content in zh: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
 
 | mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc\|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | the content's own mark | nothing | — | 24.2 | 66.7 | 72.5 | — | (baseline) | 0.0% | A |
 | ASCII `:` | nothing | ASCII mark, CJK content | 20.6 | 70.8 | 70.5 | -3.6 | 15/2 p<0.01 | +1.1% | A |
 | full-width `：` | nothing | CJK mark, Latin content | 17.2 | 75.0 | 68.9 | -6.9 | 26/1 p<0.01 | 0.0% | A |
@@ -33,7 +33,7 @@ _1B, content in zh: the block's marks come from one script or the other; keys, v
 _2B, content in en: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
 
 | mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc\|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | the content's own mark | nothing | — | 94.7 | 0.0 | 94.7 | — | (baseline) | 0.0% | A |
 | ASCII `:` | nothing | ASCII mark, CJK content | 94.7 | 0.0 | 94.7 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
 | full-width `：` | nothing | CJK mark, Latin content | 97.8 | 0.0 | 97.8 | +3.1 | 1/12 p<0.01 | 0.0% | A |
@@ -48,7 +48,7 @@ _2B, content in en: the block's marks come from one script or the other; keys, v
 _2B, content in zh: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
 
 | mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc\|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | the content's own mark | nothing | — | 91.1 | 0.0 | 91.1 | — | (baseline) | 0.0% | A |
 | ASCII `:` | nothing | ASCII mark, CJK content | 90.8 | 0.0 | 90.8 | -0.3 | 3/2 n.s. | 0.0% | A |
 | full-width `：` | nothing | CJK mark, Latin content | 92.2 | 0.0 | 92.2 | +1.1 | 0/4 p<0.05 | 0.0% | A |
@@ -63,7 +63,7 @@ _2B, content in zh: the block's marks come from one script or the other; keys, v
 _4B, content in en: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
 
 | mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc\|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | the content's own mark | nothing | — | 100.0 | 0.0 | 100.0 | — | (baseline) | 0.0% | A |
 | ASCII `:` | nothing | ASCII mark, CJK content | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
 | full-width `：` | nothing | CJK mark, Latin content | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
@@ -78,7 +78,7 @@ _4B, content in en: the block's marks come from one script or the other; keys, v
 _4B, content in zh: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
 
 | mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc\|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | the content's own mark | nothing | — | 90.8 | 0.0 | 90.8 | — | (baseline) | 0.0% | A |
 | ASCII `:` | nothing | ASCII mark, CJK content | 90.8 | 0.0 | 90.8 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
 | full-width `：` | nothing | CJK mark, Latin content | 90.8 | 0.0 | 90.8 | +0.0 | 0/0 no discordant pairs | 0.0% | A |

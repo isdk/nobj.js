@@ -3,7 +3,7 @@
 _no message given (the model cannot have read the facts)_:
 
 | model | format arm | acc% with no message | n |
-|:---|---:|---:|---:|
+| :--- | ---: | ---: | ---: |
 | MiniCPM5-1B | `json` | 0.0 [0.0±5.7] | 30 |
 | MiniCPM5-1B | `nobj` | 0.0 [0.0±5.7] | 30 |
 | MiniCPM5-1B | `prose` | 0.0 [0.0±5.7] | 30 |
@@ -18,7 +18,7 @@ _no message given (the model cannot have read the facts)_:
 _the YAML arms are YAML 1.2 (js-yaml), including the hazard arm_:
 
 | depth | arm | parse | top-level keys |
-|:---|---:|---:|---:|
+| :--- | ---: | ---: | ---: |
 | `depth=1` | `yaml` | parses | top-level keys=18 |
 | `depth=1` | `yaml_hazard` | parses | top-level keys=19 |
 | `depth=1` | `yaml_ind4` | parses | top-level keys=18 |

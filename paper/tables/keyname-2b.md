@@ -1,7 +1,7 @@
 **The same arms at 2B: what scale absorbs and what it does not**
 
 | key-name arm | keys as rendered (capital · currency · flag colours) | acc% [95%CI] | n | noans% | McNemar vs `nobj_snake` | depth slope pp/level |
-|:---|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `camel` | `capital · currency · flagColors` | 96.7 [96.7±1.9] | 360 | 0.0 | 3/6 z=-1.00 n.s. | 0.28 |
 | `snake` | `capital · currency · flag_colors` | 95.8 [95.8±2.1] | 360 | 0.0 | (reference) | 0.14 |
 | `rare` | `administrative_seat · legal_tender · vexillary_colour_count` | 94.7 [94.7±2.3] | 360 | 0.0 | 10/6 z=1.00 n.s. | -1.39 |

@@ -3,7 +3,7 @@
 _1B, lang=en, same keys, same values, same order, same questions_
 
 | arm (punctuation of the line) | acc% | noans% | n | Δ vs bare labels (pp) | paired McNemar vs bare labels | mean tokens (this model’s tokenizer) | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | bare `Key: value` | 91.9 | 0.0 | 360 | — | (reference) | 475.1 | +0.0% |
 | `bullet` | 91.4 | 0.0 | 360 | -0.6 | z=0.71 n.s. | 523.1 | +10.1% |
 | `bold` | 91.7 | 0.0 | 360 | -0.3 | z=0.26 n.s. | 532.1 | +12.0% |
@@ -13,7 +13,7 @@ _1B, lang=en, same keys, same values, same order, same questions_
 _2B, lang=en, same keys, same values, same order, same questions_
 
 | arm (punctuation of the line) | acc% | noans% | n | Δ vs bare labels (pp) | paired McNemar vs bare labels | mean tokens (this model’s tokenizer) | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | bare `Key: value` | 94.2 | 0.0 | 360 | — | (reference) | 519.8 | +0.0% |
 | `bullet` | 92.5 | 0.0 | 360 | -1.7 | z=1.90 p<0.10 | 567.8 | +9.2% |
 | `bold` | 93.1 | 0.0 | 360 | -1.1 | z=1.26 n.s. | 570.8 | +9.8% |
@@ -23,7 +23,7 @@ _2B, lang=en, same keys, same values, same order, same questions_
 _1B, lang=zh, same keys, same values, same order, same questions_
 
 | arm (punctuation of the line) | acc% | noans% | n | Δ vs bare labels (pp) | paired McNemar vs bare labels | mean tokens (this model’s tokenizer) | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | bare `Key: value` | 24.4 | 66.7 | 360 | — | (reference) | 556.8 | +0.0% |
 | `bullet` | 24.7 | 66.7 | 360 | +0.3 | z=1.00 n.s. | 604.8 | +8.6% |
 | `bold` | 25.3 | 66.7 | 360 | +0.8 | z=1.73 p<0.10 | 574.8 | +3.2% |
@@ -32,7 +32,7 @@ _1B, lang=zh, same keys, same values, same order, same questions_
 _2B, lang=zh, same keys, same values, same order, same questions_
 
 | arm (punctuation of the line) | acc% | noans% | n | Δ vs bare labels (pp) | paired McNemar vs bare labels | mean tokens (this model’s tokenizer) | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | bare `Key: value` | 92.2 | 0.0 | 360 | — | (reference) | 606.9 | +0.0% |
 | `bullet` | 91.9 | 0.0 | 360 | -0.3 | z=0.58 n.s. | 654.9 | +7.9% |
 | `bold` | 90.8 | 0.0 | 360 | -1.4 | z=2.24 p<0.05 | 648.9 | +6.9% |
@@ -41,7 +41,7 @@ _2B, lang=zh, same keys, same values, same order, same questions_
 _4B, lang=en, same keys, same values, same order, same questions_
 
 | arm (punctuation of the line) | acc% | noans% | n | Δ vs bare labels (pp) | paired McNemar vs bare labels | mean tokens (this model’s tokenizer) | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | bare `Key: value` | 100.0 | 0.0 | 360 | — | (reference) | 519.8 | +0.0% |
 | `bullet` | 100.0 | 0.0 | 360 | +0.0 | no discordant pairs | 567.8 | +9.2% |
 | `bold` | 100.0 | 0.0 | 360 | +0.0 | no discordant pairs | 570.8 | +9.8% |
@@ -51,7 +51,7 @@ _4B, lang=en, same keys, same values, same order, same questions_
 _4B, lang=zh, same keys, same values, same order, same questions_
 
 | arm (punctuation of the line) | acc% | noans% | n | Δ vs bare labels (pp) | paired McNemar vs bare labels | mean tokens (this model’s tokenizer) | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | bare `Key: value` | 90.0 | 0.0 | 360 | — | (reference) | 606.9 | +0.0% |
 | `bullet` | 90.0 | 0.0 | 360 | +0.0 | no discordant pairs | 654.9 | +7.9% |
 | `bold` | 90.0 | 0.0 | 360 | +0.0 | no discordant pairs | 648.9 | +6.9% |

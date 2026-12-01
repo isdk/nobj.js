@@ -1,7 +1,7 @@
 **Key names carry the effect; structure markers do not (1B, English)**
 
 | key-name arm | keys as rendered (capital · currency · flag colours) | acc% [95%CI] | n | noans% | McNemar vs `nobj_snake` | depth slope pp/level |
-|:---|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `display` | `Capital · Currency · Number of colours on the flag` | 91.4 [91.4±2.9] | 360 | 0.0 | 6/27 z=-3.66 p<0.01 | -0.69 |
 | `verbose` | `country_capital_city · country_currency · flag_number_of_colors` | 91.4 [91.4±2.9] | 360 | 0.0 | 7/28 z=-3.55 p<0.01 | 0.97 |
 | `camel` | `capital · currency · flagColors` | 90.6 [90.6±3.0] | 360 | 0.0 | 2/20 z=-3.84 p<0.01 | 0.00 |

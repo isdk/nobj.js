@@ -4,12 +4,12 @@ Every table below is produced by `npx tsx paper/gen-tables.mts`. `paper/paper.md
 between markers; `paper/paper.test.ts` fails if a table drifted from its sources or if the
 manuscript contains a number that only appears in hand-written prose.
 
-- generated from nobj HEAD `2997ae2` (clean)
-- source fingerprint `5c4ed16d9fa7` · scorer fingerprint `ef804cb6e4fc`
+- generated from nobj HEAD `ebf73a5` (clean)
+- source fingerprint `5c4ed16d9fa7` · scorer fingerprint `6fe5bf678f5e`
 - criteria `41ae6e8` generator fingerprint `2709f23792a3` · corpus `1f909d8ebdf3`
 
 | table | paper id | source of numbers |
-|:---|---:|---:|
+| :--- | ---: | ---: |
 | `keyname-1b.md` | T1 | `bench/model-read/out/keys6-en-vk.jsonl`<br>`bench/model-read/out/rare-en-vk.jsonl` |
 | `keyname-1b-cpu.md` | T2 | `bench/model-read/out/keys1b-en-cpu.jsonl`<br>`bench/model-read/out/keys1b-en-cpu-rare.jsonl` |
 | `keyname-2b.md` | T3 | `bench/model-read/out/keys7-2b-en.jsonl` |

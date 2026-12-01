@@ -3,7 +3,7 @@
 _field recall % per tolerance rung (key identity judged after scorer normalization)_
 
 | output group | L0 | L1 | L2 | L3 | L4 | L5 | L6 | L7 |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | hazard\|freeform | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
 | hazard\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 81.3 |
 | hazard\|nobj | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
@@ -16,7 +16,7 @@ _field recall % per tolerance rung (key identity judged after scorer normalizati
 _the same recalls when the declared key must match BYTE-EXACT (what a name-indexed consumer sees)_
 
 | output group | L0 | L1 | L2 | L3 | L4 | L5 | L6 | L7 |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | hazard\|freeform | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
 | hazard\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 81.3 |
 | hazard\|nobj | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
@@ -29,7 +29,7 @@ _the same recalls when the declared key must match BYTE-EXACT (what a name-index
 _what one rung does (Δpp, gained/lost fields, changed-value/helped/hurt, significance)_
 
 | output group | rung step | Δpp | gained/lost | changed/helped/hurt | sig. |
-|:---|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: |
 | hazard\|freeform | L0→L1 | +75.0 | 96/0 | 0/0/0 | p<0.01 |
 | hazard\|freeform | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | hazard\|freeform | L2→L3 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
@@ -90,7 +90,7 @@ _what one rung does (Δpp, gained/lost fields, changed-value/helped/hurt, signif
 _key-name compliance, counted BEFORE normalization_
 
 | output group | keys typed | byte-exact hit | only normalized | renamed/invented | markdown-decorated |
-|:---|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: |
 | plain\|json | 80 | 80 | 0 | 0 | 80 |
 | plain\|yaml | 128 | 0 | 96 | 32 | 0 |
 | plain\|nobj | 80 | 80 | 0 | 0 | 0 |
@@ -103,7 +103,7 @@ _key-name compliance, counted BEFORE normalization_
 _how many output groups moved at each rung step (the unit is the group, not the field)_
 
 | rung step | groups improved | groups worsened | groups moved | sign test p |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | L0→L1 | 7 | 0 | 7 | 0.016 |
 | L1→L2 | 0 | 0 | 0 | — |
 | L2→L3 | 3 | 0 | 3 | 0.250 |

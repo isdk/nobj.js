@@ -1,7 +1,7 @@
 **Question wording moves the score further than any naming convention does**
 
 | key-name arm | natural (baseline) acc% | + per-question instruction acc% (Δpp) | paired McNemar | field-reference wording acc% (Δpp) | paired McNemar |
-|:---|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: |
 | `display` | 91.4 | 53.6 (-37.8) | 143/7 z=11.10 p<0.01 | 73.9 (-17.5) | 67/4 z=7.48 p<0.01 |
 | `snake` | 85.6 | 57.8 (-27.8) | 106/6 z=9.45 p<0.01 | 74.7 (-10.8) | 59/20 z=4.39 p<0.01 |
 | `verbose` | 91.4 | 77.8 (-13.6) | 54/5 z=6.38 p<0.01 | 75.6 (-15.8) | 61/4 z=7.07 p<0.01 |
