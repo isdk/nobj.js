@@ -11,7 +11,7 @@
 **论文不主张"NObj 比 JSON/YAML 更好读"**——手上这批数据不支持这种排名式主张（`nobj_snake` 在安全子集里与纯 YAML 字节相同，格式臂在 4B 上全同分）。论文主张是下面三条：
 
 | 主张 | 一句话 | 证据（表 = `paper/tables/` 生成物） |
-|---|---|---|
+| --- | --- | --- |
 | **P1 效应可拆解** | "格式"是一捆处理，而且每一臂买的是不同通道：键名语义买的是**理解**（最大，0.8B/1B/2B 都宽），问法买的是**应答意愿**，边界标点买的是**应答通道**（`noans%`，不是理解），结构标记在高档位直接归零。混成一个"格式排名"就不可复现 | `keyname-1b` `keyname-2b` `keyname-08b` `wording` `answer-protocol` `stop` `punctuation` `decode-blocks` |
 | **P2 效应被能力门控** | 格式维度随**实测能力**塌缩（同家族 Qwen3.5：0.8B 5.9 → 2B 4.4 → 4B 恰好为 0，有泄漏对照）；跨家族时参数最小的检查点反而更不敏感，所以不写成"规模"；键名维度在每个测过的检查点都宽 | `formats-by-scale` `keyname-2b` `keyname-08b` `representation-cost` `controls` |
 | **P3 宽容度可定价** | 对模型输出每撤一档格式约束，字段级 gained/lost/changed 可测；档位就是规格里的选项域，不是修辞 | `ladder` `reader-bracket` `criteria` |
@@ -28,7 +28,7 @@
 ### 被降级的一根轴：标点（细节，不是主张）
 
 | 项目 | 内容 |
-|---|---|
+| --- | --- |
 | 现在的份量 | 正文只在 §5.9 留一小节 + Table `punctuation`（一个对比一行、六个 tier×语言列）；十臂 × 两 pass 的全表移到 **Appendix C**（Tables `stop`、`token-forms`、`coherence`） |
 | 为什么降级 | 事实表语料里标记**不携带信息**：`Capital: Berlin` 与 `Capital Berlin` 是同一命题。那两套 grid 测的是"哪个档位还依赖哪些惯例"，不是"标点让模型更懂"。跨档方向会翻向（1B 亏 4.4 pp 的整块 CJK 标记，2B 赚 2.2 pp），唯一同向重复的对比只有"ASCII `:` 用在中文内容里"（1B −3.6 pp，4B 关闭） |
 | 写侧因此**不动** | NObj 仍输出 ASCII `:` + 空格，不加 `separator` 选项，不给 zh 键换默认渲染 |
@@ -37,7 +37,7 @@
 ## 不是论文主张（工程侧，别引）
 
 | 东西 | 作用 | 为什么不进论文 |
-|---|---|---|
+| --- | --- | --- |
 | `conformance/` 语料与套件 | 语义是**可实现的规范**而不是某个文件的偶然行为；回归保险 | 它评的是**实现**，一次也没评模型 |
 | `@isdk/nobj-conformance` 的 `py/nobj_core.py`（报告里 `role: core`） | 独立实现：证明 `core-0.1` 的文本能脱离 JS 被实现，并**探测规格的过拟合点**（I-32 就是它照出来的） | 它是规格质量的探针；两边一致不等于格式对模型更好 |
 | 往返性质 `parse(stringify(parse(t))) === parse(t)` | 写侧与读侧形状自洽（`test/nobj-roundtrip.test.ts`） | 格式自洽性，与模型行为无关 |

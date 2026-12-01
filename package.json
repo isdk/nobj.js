@@ -1,7 +1,7 @@
 {
   "name": "@isdk/nobj",
   "version": "0.1.0",
-  "description": "NObj \u2014 read, adjust and write JSON values written as text, guided by a JSON Schema (the schema is a parameter, not the content).",
+  "description": "NObj — read, adjust and write JSON values written as text, guided by a JSON Schema (the schema is a parameter, not the content).",
   "license": "Apache-2.0",
   "author": "Riceball LEE <snowyu.lee@gmail.com>",
   "homepage": "https://github.com/isdk/nobj.js",
@@ -63,6 +63,7 @@
     "@antfu/eslint-config": "^7.0.1",
     "@eslint/eslintrc": "^3.3.5",
     "@eslint/js": "^9.39.4",
+    "@isdk/nobj-conformance": "workspace:^",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^22.10.2",
     "eslint": "^9.39.2",
@@ -70,6 +71,7 @@
     "eslint-plugin-tsdoc": "^0.5.0",
     "js-yaml": "^4.3.2",
     "prettier": "^3.8.0",
+    "prettier-plugin-markdown-table-layout": "^0.2.1",
     "terser": "^5.46.0",
     "tsup": "^8.5.1",
     "tsx": "^4.21.0",
@@ -78,8 +80,7 @@
     "typescript": "~5.7.3",
     "vite": "^7.3.1",
     "vite-tsconfig-paths": "^6.0.4",
-    "vitest": "^4.0.17",
-    "@isdk/nobj-conformance": "workspace:^"
+    "vitest": "^4.0.17"
   },
   "files": [
     "docs",

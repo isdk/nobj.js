@@ -42,7 +42,7 @@ Tags:
 五个具体开关，没有预设包，也没有让你猜的组合层：
 
 | 开关 | 取值 | `core-0.1` 默认 | `full` 默认 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `keyNames` | `literal` \| `normalized` | `literal` | `normalized` |
 | `boundaries` | `declared-only` \| `any-field-line` | `declared-only` | `declared-only` |
 | `fences` | `extract` \| `off` | `off` | `extract` |
@@ -80,7 +80,7 @@ pruneEmptyValues(value, { maxDepth: 3 }) // 数据裁剪 helper（喂给下一�
 ```
 
 | 函数 | 方向 | 说明 |
-|---|---|---|
+| --- | --- | --- |
 | `NObjParseNext(text, schema?, options?)` | 文本 → 值 | Schema 引导的递归下降解析 |
 | `adjustNObjValue(value, schema?, options?)` | 值 → 值 | **底层**：`emptyValue`、契约字段（`skipDirectives`）在这里落地；读写两侧都走它 |
 | `stringifyNObj(value, schema?, options?)` | 值 → 文本 | 薄封装 `textify`（`@isdk/ai-tool`）；默认 `objectPrefix:''`/`arrayPrefix:'-'`/`indent:2`/`inlineStyle:'never'`/`stringQuoting:'auto'` |
@@ -122,7 +122,7 @@ pnpm run conformance:validate # 语料本身健不健康（拼错的开关、不
 读侧和模型是两个问题，所以分开测，目录名直接写方向：
 
 | 目录 | 问什么 | 怎么跑 |
-|---|---|---|
+| --- | --- | --- |
 | `bench/model-read/` | 模型能不能**读**序列化结构（格式、嵌套深度、键名、问法、模型规模、语言） | `npx tsx bench/model-read/collect.mts …` → `analyze.mts`（Wilson CI + 配对 McNemar；改过评分器必须 `--rescore=1`） |
 | `bench/model-write/` | 我们的读侧能不能恢复模型**写出来**的东西（围栏、伪 JSON、危险标量、值边界、续写约定） | `npx tsx bench/model-write/collect.mts …` 只录一次模型输出，之后 `report.mts` / `probes/reader-option-ablation.mts` 离线重评**同一批**行 |
 

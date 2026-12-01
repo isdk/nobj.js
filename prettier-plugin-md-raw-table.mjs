@@ -40,6 +40,9 @@ import markdownPlugin from 'prettier/plugins/markdown'
  *
  * 用法：`.prettierrc` → `"plugins": ["./prettier-plugin-md-raw-table.mjs"]`
  * （config 里的相对路径按 config 所在目录解析，从子目录跑 prettier 也不会找不到）。
+ *
+ * 现状：各包 `.prettierrc` 已改用 npm 的 prettier-plugin-markdown-table-layout
+ * （tableLayout: fixed，接受一次性归一化），本文件保留备档，不再被 config 引用。
  */
 const base = markdownPlugin.printers.mdast
 

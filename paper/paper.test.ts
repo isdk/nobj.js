@@ -16,11 +16,11 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { buildFigures, buildTables, renderTable } from './gen-tables.mts'
 
-/** compare content, not formatting: prettier aligns table pipes inside the manuscript */
+/** compare content, not formatting: the markdown-table-layout plugin pads table pipes and separator rows */
 const norm = (s: string): string =>
   s
     .split('\n')
-    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .map((l) => l.replace(/\s+/g, ' ').replace(/\s*\|\s*/g, '|').trim())
     .filter(Boolean)
     .join('\n')
 

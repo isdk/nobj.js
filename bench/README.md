@@ -5,7 +5,7 @@
 本目录回答两个**不同**的问题，所以是两个套件，不是一个。目录名直接写测量对象：
 
 | 套件 | 问什么 | 谁是被测物 | 入口 → 分析 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **`model-read/`** | 模型能不能**读**序列化结构（格式 × 嵌套深度 × 键名 × 问法 × 语言 × 模型档位） | 模型 | `collect.mts` → `analyze.mts` / `failure-cases.mts` / `pairwise-compare.mts` |
 | **`model-write/`** | 模型自由写文本时，我们的 reader 能不能把它变回**值**（围栏、伪 JSON、危险标量、值边界、续写约定） | **parser** | `collect.mts` → `report.mts` / `probes/*.mts` |
 
@@ -56,12 +56,12 @@ npx tsx bench/<suite>/analyze.mts ...  /  report.mts ...                      # 
 ## 3. `bench/lib/` —— 两侧共用
 
 | 文件 | 作用 | 为什么单独存在（都是踩过的坑） |
-|---|---|---|
+| --- | --- | --- |
 | `cli.mts` | `flag` / `flagOpt` / `numFlag` / `listFlag` / `hasFlag` / `positional` / `knownFlags` | `--x y` 与 `--x=y` 都认；不认识的选项**直接报错**。拼错的选项曾被静默当默认值 → 一个"测出来的结果"其实是默认条件（ISSUES I-17）。 |
 | `sampling.mts` | `SAMPLING.protocol`（greedy）/ `samplingFor('replicate', rep)` / `NO_THINK` | 采样是**协议决定**，不是 per-model 小动作。两个 block 排序会不一样，都要报。思考开关（`chat_template_kwargs`）不写 → MiniCPM5-1B 64 行 `content=""` 且无 error。 |
 | `llm.mts` | 唯一的 OpenAI 兼容 chat 客户端 | 失败**返回**不抛：一次坏回复不能毁掉几百次调用，`error` / `finish` / `reasoningChars` 都进数据。不依赖厂商 SDK，论文数字要能对着裸 llama.cpp/vLLM 复现。 |
 | `jsonl.mts` | `readRows` / `readMany` / `outFiles` / `writeRows` / `describeExisting` | 坏行 → 报 `file:line` 并中止：被截断的实验文件绝不能"少几行"照常评分。重跑前打印被覆盖文件的行数与设计。 |
-| `answer-score.mts` | 判分器（两侧共用）：归一化精确匹配 + 数值/布尔/中文与英文数词感知 + 短答案包含；`extractAnswers` / `looksLikeQuestion` / `grade` | 曾经把模型**复述的问卷**当答案判错，zh 侧 51.9 pp 的"格式差距"大部分是判分伪影 → 现在 `noans%`（未作答）与 `acc|ans` 分开报。 |
+| `answer-score.mts` | 判分器（两侧共用）：归一化精确匹配 + 数值/布尔/中文与英文数词感知 + 短答案包含；`extractAnswers` / `looksLikeQuestion` / `grade` | 曾经把模型**复述的问卷**当答案判错，zh 侧 51.9 pp 的"格式差距"大部分是判分伪影 → 现在 `noans%`（未作答）与 `acc | ans` 分开报。 |
 | `stats.mts` | `wilson` / `wilsonStr` / `slope`（OLS）/ `mcNemar` | 论文里引用的区间和配对检验只能有一个实现；两处算法不同 = 迟早互相矛盾。 |
 | `table.mts` | `printTable` / `mdTable` | 终端、日志、论文附录同一个渲染器，两处对齐方式不同就会有人抄错表。 |
 | `gguf-metadata.mts` | GGUF 头部解析 + `provenance()`（CLI：`model-read/gguf-provenance.mts`） | 量化档、文件 hash、作者声明的采样参数（`general.sampling.*`，实测本实验室的检查点都是 `null`）必须写进每一行，否则数字不可比。 |

@@ -223,7 +223,7 @@ declared domains**, defined in the criteria package and used verbatim as the run
 §5:
 
 | switch | domain | what it decides |
-|:---|:---|:---|
+| :--- | :--- | :--- |
 | `profile` | `core-0.1`, `full` | the interop subset vs the model-output-tolerant profile |
 | `keyNames` | `literal`, `normalized` | whether `official_language` may bind the declared label `Official language` |
 | `boundaries` | `declared-only`, `any-field-line` | whether an undeclared `key:` line ends the previous value |
@@ -593,7 +593,7 @@ what a grammar is responsible for; it is not a decoder benchmark.
 _fields recovered by the reader ladder over the recorded bytes (key identity judged after scorer normalization); the two instructions with no grammar are the same 8 tasks and the same corpus_
 
 | model | writing condition | corpus | recall at L0 (strict JSON) | recall at L1 (declared key on a line) |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | 1B | instruction only: "NObj lines" | plain | 0.0 | 75.0 |
 | 1B | instruction only: "NObj lines" | hazard | 0.0 | 0.0 |
 | 1B | instruction only: "JSON object" | plain | 0.0 | 75.0 |
@@ -626,7 +626,7 @@ _fields recovered by the reader ladder over the recorded bytes (key identity jud
 _positional value accuracy: values read in the order the grammar emits them (fixed-order grammar, so slot i is field i). Only defined for the grammar runs, where the order is the grammar’s_
 
 | model | writing condition | values in slot | value correct % | value byte-identical % | rows truncated |
-|:---|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: |
 | 1B | line/display | 256 | 100.0 | 100.0 | 0 |
 | 1B | line/abbrev | 256 | 68.8 | 68.8 | 0 |
 | 1B | line/opaque | 136 | 23.5 | 23.5 | 8 |
@@ -641,7 +641,7 @@ _positional value accuracy: values read in the order the grammar emits them (fix
 _the typing hazard (hazard corpus: the six fields whose values are scalars a lenient reader would coerce, e.g. `0644`, `no`, `null`), matched by the label shown to the model_
 
 | model | writing condition | bound | byte-identical | correct but rewritten | wrong | unbound |
-|:---|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1B | line/display | 48 | 48 | 0 | 0 | 0 |
 | 1B | line/abbrev | 0 | 0 | 0 | 0 | 48 |
 | 1B | line/opaque | 0 | 0 | 0 | 0 | 48 |
@@ -709,7 +709,7 @@ score - by more than any label decoration in this table, and through a different
 _1B, lang=en, same keys, same values, same order, same questions_
 
 | arm (punctuation of the line) | acc% | noans% | n | Δ vs bare labels (pp) | paired McNemar vs bare labels | mean tokens (this model’s tokenizer) | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | bare `Key: value` | 91.9 | 0.0 | 360 | — | (reference) | 475.1 | +0.0% |
 | `bullet` | 91.4 | 0.0 | 360 | -0.6 | z=0.71 n.s. | 523.1 | +10.1% |
 | `bold` | 91.7 | 0.0 | 360 | -0.3 | z=0.26 n.s. | 532.1 | +12.0% |
@@ -719,7 +719,7 @@ _1B, lang=en, same keys, same values, same order, same questions_
 _2B, lang=en, same keys, same values, same order, same questions_
 
 | arm (punctuation of the line) | acc% | noans% | n | Δ vs bare labels (pp) | paired McNemar vs bare labels | mean tokens (this model’s tokenizer) | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | bare `Key: value` | 94.2 | 0.0 | 360 | — | (reference) | 519.8 | +0.0% |
 | `bullet` | 92.5 | 0.0 | 360 | -1.7 | z=1.90 p<0.10 | 567.8 | +9.2% |
 | `bold` | 93.1 | 0.0 | 360 | -1.1 | z=1.26 n.s. | 570.8 | +9.8% |
@@ -729,7 +729,7 @@ _2B, lang=en, same keys, same values, same order, same questions_
 _1B, lang=zh, same keys, same values, same order, same questions_
 
 | arm (punctuation of the line) | acc% | noans% | n | Δ vs bare labels (pp) | paired McNemar vs bare labels | mean tokens (this model’s tokenizer) | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | bare `Key: value` | 24.4 | 66.7 | 360 | — | (reference) | 556.8 | +0.0% |
 | `bullet` | 24.7 | 66.7 | 360 | +0.3 | z=1.00 n.s. | 604.8 | +8.6% |
 | `bold` | 25.3 | 66.7 | 360 | +0.8 | z=1.73 p<0.10 | 574.8 | +3.2% |
@@ -738,7 +738,7 @@ _1B, lang=zh, same keys, same values, same order, same questions_
 _2B, lang=zh, same keys, same values, same order, same questions_
 
 | arm (punctuation of the line) | acc% | noans% | n | Δ vs bare labels (pp) | paired McNemar vs bare labels | mean tokens (this model’s tokenizer) | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | bare `Key: value` | 92.2 | 0.0 | 360 | — | (reference) | 606.9 | +0.0% |
 | `bullet` | 91.9 | 0.0 | 360 | -0.3 | z=0.58 n.s. | 654.9 | +7.9% |
 | `bold` | 90.8 | 0.0 | 360 | -1.4 | z=2.24 p<0.05 | 648.9 | +6.9% |
@@ -747,7 +747,7 @@ _2B, lang=zh, same keys, same values, same order, same questions_
 _4B, lang=en, same keys, same values, same order, same questions_
 
 | arm (punctuation of the line) | acc% | noans% | n | Δ vs bare labels (pp) | paired McNemar vs bare labels | mean tokens (this model’s tokenizer) | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | bare `Key: value` | 100.0 | 0.0 | 360 | — | (reference) | 519.8 | +0.0% |
 | `bullet` | 100.0 | 0.0 | 360 | +0.0 | no discordant pairs | 567.8 | +9.2% |
 | `bold` | 100.0 | 0.0 | 360 | +0.0 | no discordant pairs | 570.8 | +9.8% |
@@ -757,7 +757,7 @@ _4B, lang=en, same keys, same values, same order, same questions_
 _4B, lang=zh, same keys, same values, same order, same questions_
 
 | arm (punctuation of the line) | acc% | noans% | n | Δ vs bare labels (pp) | paired McNemar vs bare labels | mean tokens (this model’s tokenizer) | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | bare `Key: value` | 90.0 | 0.0 | 360 | — | (reference) | 606.9 | +0.0% |
 | `bullet` | 90.0 | 0.0 | 360 | +0.0 | no discordant pairs | 654.9 | +7.9% |
 | `bold` | 90.0 | 0.0 | 360 | +0.0 | no discordant pairs | 648.9 | +6.9% |
@@ -812,7 +812,7 @@ closed at every tier above the smallest.
 **Punctuation of the reading prompt: one row per contrast, each paired against that model’s own baseline**
 
 | what changes in the reading prompt | 1B en | 1B zh | 2B en | 2B zh | 4B en | 4B zh |
-|:---|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | every value line closed with a stop | −0.8 n.s. | +3.9 p<0.01 | −1.1 n.s. | −1.1 n.s. | +0.0 n.s. | +0.3 n.s. |
 | no space after the separator | −0.6 n.s. | −8.3 p<0.01 | −1.4 n.s. | +0.0 n.s. | +0.0 n.s. | −0.3 n.s. |
 | two spaces after the separator | −2.2 p<0.05 | +0.8 n.s. | −1.4 p<0.10 | +0.3 n.s. | +0.0 n.s. | −0.3 n.s. |
@@ -821,7 +821,7 @@ closed at every tier above the smallest.
 | ASCII `:` in the field lines of CJK content | same bytes | −3.6 p<0.01 | same bytes | −0.3 n.s. | same bytes | +0.0 n.s. |
 
 | range across the arms of the pass | 1B en | 1B zh | 2B en | 2B zh | 4B en | 4B zh |
-|:---|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | _range across the 10 value-edge arms (pp)_ | 7.5 | 20.8 | 2.2 | 2.5 | 0.0 | 0.6 |
 | _range across the 10 register-coherence arms (pp)_ | 5.0 | 10.8 | 3.3 | 2.8 | 0.0 | 0.6 |
 
@@ -879,7 +879,7 @@ reason, and §6 states what a single-version write-side number can and cannot su
 _exact-copy score of the long value (% of gold tokens recovered by the production reader), same content in every row, only the delimiter and the instruction differ_
 
 | how the long value is asked for | 1B v7 | 2B v7 | 1B v8 | 2B v8 | 1B v7r | 2B v7r |
-|:---|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `Notice text: "<the notice>"` | 9.4 | 98.0 | — | — | — | — |
 | `Notice text: '<the notice>'` | 0.0 | 96.8 | — | — | — | — |
 | `"Notice text": "<the notice>"` | 27.4 | 100.0 | 86.3 | 100.0 | — | 98.5 |
@@ -889,7 +889,7 @@ _exact-copy score of the long value (% of gold tokens recovered by the productio
 _what the failures look like on the 1B (v7): dropped fields, quote debris left inside the value, and degenerate runs (a 6-gram repeated ≥ 4 times, max repeat in that cell)_
 
 | how the long value is asked for | dropped / 36 | quote debris | degenerate runs | max 6-gram repeat |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | `Notice text: "<the notice>"` | 28 / 36 | 0 | 1 | 88 |
 | `Notice text: '<the notice>'` | 36 / 36 | 0 | 0 | 1 |
 | `"Notice text": "<the notice>"` | 25 / 36 | 3 | 1 | 33 |
@@ -943,7 +943,7 @@ ceiling in every arm; it is recorded as a warning about what "saturated" means, 
 _1B, lang=en, same keys, same values, same order, same nesting, same line punctuation_
 
 | margin unit | acc% | noans% | acc\|ans | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | flush left (no margin) | 90.0 | 0.0 | 90.0 | 180 | +1.1 | n.s. | 432.5 | -9.0% |
 | 1 space per level | 90.0 | 0.0 | 90.0 | 180 | +1.1 | n.s. | 448.5 | -5.7% |
 | 2 spaces per level (reference) | 88.9 | 0.0 | 88.9 | 180 | — | (reference) | 475.5 | +0.0% |
@@ -955,7 +955,7 @@ _1B, lang=en, same keys, same values, same order, same nesting, same line punctu
 _depth profile of the same pass (question-level accuracy by payload depth)_
 
 | margin unit | d1 | d4 | d7 | d7 − d1 (pp) |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | flush left (no margin) | 93.3 | 91.7 | 85.0 | -8.3 |
 | 1 space per level | 91.7 | 91.7 | 86.7 | -5.0 |
 | 2 spaces per level (reference) | 90.0 | 90.0 | 86.7 | -3.3 |
@@ -967,7 +967,7 @@ _depth profile of the same pass (question-level accuracy by payload depth)_
 _2B, lang=en, same keys, same values, same order, same nesting, same line punctuation_
 
 | margin unit | acc% | noans% | acc\|ans | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | flush left (no margin) | 96.1 | 0.0 | 96.1 | 180 | +1.1 | n.s. | 466.0 | -10.4% |
 | 1 space per level | 95.0 | 0.0 | 95.0 | 180 | +0.0 | n.s. | 493.0 | -5.2% |
 | 2 spaces per level (reference) | 95.0 | 0.0 | 95.0 | 180 | — | (reference) | 520.0 | +0.0% |
@@ -979,7 +979,7 @@ _2B, lang=en, same keys, same values, same order, same nesting, same line punctu
 _depth profile of the same pass (question-level accuracy by payload depth)_
 
 | margin unit | d1 | d4 | d7 | d7 − d1 (pp) |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | flush left (no margin) | 98.3 | 95.0 | 95.0 | -3.3 |
 | 1 space per level | 95.0 | 95.0 | 95.0 | +0.0 |
 | 2 spaces per level (reference) | 95.0 | 95.0 | 95.0 | +0.0 |
@@ -991,7 +991,7 @@ _depth profile of the same pass (question-level accuracy by payload depth)_
 _4B, lang=en, same keys, same values, same order, same nesting, same line punctuation_
 
 | margin unit | acc% | noans% | acc\|ans | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | flush left (no margin) | 100.0 | 0.0 | 100.0 | 180 | +0.0 | no discordant pairs | 466.0 | -10.4% |
 | 1 space per level | 100.0 | 0.0 | 100.0 | 180 | +0.0 | no discordant pairs | 493.0 | -5.2% |
 | 2 spaces per level (reference) | 100.0 | 0.0 | 100.0 | 180 | — | (reference) | 520.0 | +0.0% |
@@ -1003,7 +1003,7 @@ _4B, lang=en, same keys, same values, same order, same nesting, same line punctu
 _depth profile of the same pass (question-level accuracy by payload depth)_
 
 | margin unit | d1 | d4 | d7 | d7 − d1 (pp) |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | flush left (no margin) | 100.0 | 100.0 | 100.0 | +0.0 |
 | 1 space per level | 100.0 | 100.0 | 100.0 | +0.0 |
 | 2 spaces per level (reference) | 100.0 | 100.0 | 100.0 | +0.0 |
@@ -1015,7 +1015,7 @@ _depth profile of the same pass (question-level accuracy by payload depth)_
 _1B, lang=zh, same keys, same values, same order, same nesting, same line punctuation_
 
 | margin unit | acc% | noans% | acc\|ans | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | flush left (no margin) | 5.6 | 91.7 | 66.7 | 180 | -10.6 | p<0.01 | 455.3 | -18.2% |
 | 1 space per level | 15.6 | 75.0 | 62.2 | 180 | -0.6 | n.s. | 529.3 | -4.9% |
 | 2 spaces per level (reference) | 16.1 | 75.0 | 64.4 | 180 | — | (reference) | 556.3 | +0.0% |
@@ -1027,7 +1027,7 @@ _1B, lang=zh, same keys, same values, same order, same nesting, same line punctu
 _depth profile of the same pass (question-level accuracy by payload depth)_
 
 | margin unit | d1 | d4 | d7 | d7 − d1 (pp) |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | flush left (no margin) | 16.7 | 0.0 | 0.0 | -16.7 |
 | 1 space per level | 15.0 | 16.7 | 15.0 | +0.0 |
 | 2 spaces per level (reference) | 16.7 | 16.7 | 15.0 | -1.7 |
@@ -1039,7 +1039,7 @@ _depth profile of the same pass (question-level accuracy by payload depth)_
 _2B, lang=zh, same keys, same values, same order, same nesting, same line punctuation_
 
 | margin unit | acc% | noans% | acc\|ans | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | flush left (no margin) | 88.3 | 0.0 | 88.3 | 180 | -3.9 | p<0.01 | 493.3 | -18.8% |
 | 1 space per level | 89.4 | 0.0 | 89.4 | 180 | -2.8 | p<0.10 | 580.3 | -4.4% |
 | 2 spaces per level (reference) | 92.2 | 0.0 | 92.2 | 180 | — | (reference) | 607.3 | +0.0% |
@@ -1051,7 +1051,7 @@ _2B, lang=zh, same keys, same values, same order, same nesting, same line punctu
 _depth profile of the same pass (question-level accuracy by payload depth)_
 
 | margin unit | d1 | d4 | d7 | d7 − d1 (pp) |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | flush left (no margin) | 90.0 | 90.0 | 85.0 | -5.0 |
 | 1 space per level | 90.0 | 90.0 | 88.3 | -1.7 |
 | 2 spaces per level (reference) | 93.3 | 93.3 | 90.0 | -3.3 |
@@ -1132,7 +1132,7 @@ second implementation must do, so the ruling has to precede the code.
 **reads it: 1B, lang=en, questions answered correctly (%)**
 
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 2 spaces at every level (reference) | 88.9 | 0.0 | 180 | - | (reference) | 475.5 | +0.0% |
 | one tab at every level (uniform) | 88.9 | 0.0 | 180 | +0.0 | n.s. | 514.5 | +8.2% |
 | a child one space deeper than its siblings | 88.9 | 0.0 | 180 | +0.0 | n.s. | 475.5 | +0.0% |
@@ -1142,7 +1142,7 @@ second implementation must do, so the ruling has to precede the code.
 **reads it: 1B, lang=zh, questions answered correctly (%)**
 
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 2 spaces at every level (reference) | 16.1 | 75.0 | 180 | - | (reference) | 556.3 | +0.0% |
 | one tab at every level (uniform) | 15.6 | 75.0 | 180 | -0.6 | n.s. | 542.3 | -2.5% |
 | a child one space deeper than its siblings | 16.1 | 75.0 | 180 | +0.0 | n.s. | 556.3 | +0.0% |
@@ -1152,7 +1152,7 @@ second implementation must do, so the ruling has to precede the code.
 **reads it: 2B, lang=en, questions answered correctly (%)**
 
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 2 spaces at every level (reference) | 95.0 | 0.0 | 180 | - | (reference) | 520.0 | +0.0% |
 | one tab at every level (uniform) | 94.4 | 0.0 | 180 | -0.6 | n.s. | 554.0 | +6.5% |
 | a child one space deeper than its siblings | 95.0 | 0.0 | 180 | +0.0 | n.s. | 520.0 | +0.0% |
@@ -1162,7 +1162,7 @@ second implementation must do, so the ruling has to precede the code.
 **reads it: 2B, lang=zh, questions answered correctly (%)**
 
 | margin agreement | acc% | noans% | n | Δ vs 2-space (pp) | paired McNemar vs 2-space | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 2 spaces at every level (reference) | 92.2 | 0.0 | 180 | - | (reference) | 607.3 | +0.0% |
 | one tab at every level (uniform) | 91.1 | 0.0 | 180 | -1.1 | n.s. | 580.3 | -4.4% |
 | a child one space deeper than its siblings | 90.0 | 0.0 | 180 | -2.2 | p<0.05 | 607.3 | +0.0% |
@@ -1172,7 +1172,7 @@ second implementation must do, so the ruling has to precede the code.
 **copies it: 1B re-emits a 9-line block (4 documents per layout, greedy)**
 
 | input layout | byte-exact copies (of 4) | ceiling: leaves the reader keeps from the block as shown % | leaves the reader keeps from the model reply % | reply minus ceiling (pp) | replies with a tab margin | replies that flatten the margin | replies that invent ragged margins |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | no margin anywhere (control) | 3 | 50.0 | 45.8 | -4.2 | 0 | 0 | 0 |
 | two spaces per level (canonical) | 3 | 100.0 | 95.8 | -4.2 | 0 | 1 | 0 |
 | three spaces per level | 2 | 100.0 | 91.7 | -8.3 | 0 | 2 | 0 |
@@ -1184,7 +1184,7 @@ second implementation must do, so the ruling has to precede the code.
 **copies it: 2B re-emits a 9-line block (4 documents per layout, greedy)**
 
 | input layout | byte-exact copies (of 4) | ceiling: leaves the reader keeps from the block as shown % | leaves the reader keeps from the model reply % | reply minus ceiling (pp) | replies with a tab margin | replies that flatten the margin | replies that invent ragged margins |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | no margin anywhere (control) | 4 | 50.0 | 50.0 | +0.0 | 0 | 0 | 0 |
 | two spaces per level (canonical) | 2 | 100.0 | 83.3 | -16.7 | 0 | 0 | 0 |
 | three spaces per level | 3 | 100.0 | 91.7 | -8.3 | 0 | 0 | 0 |
@@ -1196,7 +1196,7 @@ second implementation must do, so the ruling has to precede the code.
 **and what the reader returns: the same document in both implementations (conformance probes, not judged)**
 
 | case | the document | profile | nobj-ref returns | nobj-py returns |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | ind-mix-005 | siblings where one is indented with a tab and the other with two spaces (probe, not judged) | core-0.1 | {"Outer":{"A":1}} | {"Outer":{"A":1},"B":"2"} |
 | ind-ragged-down-003 | a sibling shallower than the previous one: does it close the block? (probe, not judged) | core-0.1 | {"Outer":{"A":1}} | {"Outer":{"A":1,"B":2}} |
 | ind-ragged-up-002 | a sibling one space deeper: sibling, or child of the previous key? (probe, not judged) | core-0.1 | {"Outer":{"A":1}} | {"Outer":{"A":1,"B":2}} |
@@ -1606,15 +1606,15 @@ blocks, payload count, fingerprint, and whether it carries capture-time provenan
 **The format axis tracks measured capability, not parameters: 23.3 pp at MiniCPM5-1B, 5.9 pp at Qwen3.5-0.8B, 0.0 pp at Qwen3.5-4B**
 
 | format arm | 0.8B acc% (Qwen3.5) | 1B acc% (MiniCPM5) | 2B acc% (Qwen3.5) | 4B acc% (Qwen3.5) | 0.8B slope | 1B slope | 2B slope | 4B slope |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | prose | 93.3 | 92.2 | 95.6 | 100.0 | 0.00 | -0.28 | 0.00 | 0.00 |
 | nobj | 97.8 | 88.9 | 94.8 | 100.0 | 0.00 | -0.28 | -0.37 | 0.00 |
 | json | 98.5 | 83.9 | 97.8 | 100.0 | 0.37 | -3.33 | 0.74 | 0.00 |
 | xml | 97.8 | 68.9 | 96.3 | 100.0 | 0.00 | -3.61 | -0.37 | 0.00 |
 | yaml | 99.3 | 82.8 | 98.5 | 100.0 | 0.37 | -0.56 | -0.37 | 0.00 |
 | yaml_hazard | 93.3 | 89.4 | 94.1 | 100.0 | 0.00 | 0.56 | -0.74 | 0.00 |
-| **spread (max − min)** | 5.9 | 23.3 | 4.4 | 0.0 |  |  |  |  |
-| **mean over these arms** | 96.7 | 84.4 | 96.2 | 100.0 |  |  |  |  |
+| **spread (max − min)** | 5.9 | 23.3 | 4.4 | 0.0 | | | | |
+| **mean over these arms** | 96.7 | 84.4 | 96.2 | 100.0 | | | | |
 
 <!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
 
@@ -1632,7 +1632,7 @@ Note: the 0.8B pass also collected `nobj_verbose`, whose rendering has changed s
 **Representation overhead per arm, counted by the model’s own tokenizer**
 
 | arm (lang/format) | tokenizer | mean tokens | d1 | d7 | token growth d1→d7 | chars/token |
-|:---|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `en/nobj` | MiniCPM5-1B-Q4_K_M | 475.1 | 448 | 502 | +12.1% | 3.96 |
 | `en/nobj_snake` | MiniCPM5-1B-Q4_K_M | 457.1 | 430 | 484 | +12.6% | 3.52 |
 | `en/nobj_camel` | MiniCPM5-1B-Q4_K_M | 460.1 | 433 | 487 | +12.5% | 3.71 |
@@ -1666,7 +1666,7 @@ Note: Two collections measured the same `en/nobj` and `en/nobj_snake` arms; the 
 **Key names carry the effect; structure markers do not (1B, English)**
 
 | key-name arm | keys as rendered (capital · currency · flag colours) | acc% [95%CI] | n | noans% | McNemar vs `nobj_snake` | depth slope pp/level |
-|:---|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `display` | `Capital · Currency · Number of colours on the flag` | 91.4 [91.4±2.9] | 360 | 0.0 | 6/27 z=-3.66 p<0.01 | -0.69 |
 | `verbose` | `country_capital_city · country_currency · flag_number_of_colors` | 91.4 [91.4±2.9] | 360 | 0.0 | 7/28 z=-3.55 p<0.01 | 0.97 |
 | `camel` | `capital · currency · flagColors` | 90.6 [90.6±3.0] | 360 | 0.0 | 2/20 z=-3.84 p<0.01 | 0.00 |
@@ -1689,7 +1689,7 @@ Note: pairing: question level, reference arm fixed to `nobj_snake` (a design cho
 **The same key-name arms replayed on a second inference backend (1B, English, CPU)**
 
 | key-name arm | keys as rendered (capital · currency · flag colours) | acc% [95%CI] | n | noans% | McNemar vs `nobj_snake` | depth slope pp/level |
-|:---|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `display` | `Capital · Currency · Number of colours on the flag` | 90.8 [90.8±3.0] | 360 | 0.0 | 6/33 z=-4.32 p<0.01 | -0.42 |
 | `camel` | `capital · currency · flagColors` | 90.3 [90.3±3.1] | 360 | 0.0 | 3/28 z=-4.49 p<0.01 | -0.42 |
 | `verbose` | `country_capital_city · country_currency · flag_number_of_colors` | 90.3 [90.3±3.1] | 360 | 0.0 | 11/36 z=-3.65 p<0.01 | 0.97 |
@@ -1713,7 +1713,7 @@ Note: replication check against the other pass: the rendered prompt has the same
 **The same arms at 2B: what scale absorbs and what it does not**
 
 | key-name arm | keys as rendered (capital · currency · flag colours) | acc% [95%CI] | n | noans% | McNemar vs `nobj_snake` | depth slope pp/level |
-|:---|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `camel` | `capital · currency · flagColors` | 96.7 [96.7±1.9] | 360 | 0.0 | 3/6 z=-1.00 n.s. | 0.28 |
 | `snake` | `capital · currency · flag_colors` | 95.8 [95.8±2.1] | 360 | 0.0 | (reference) | 0.14 |
 | `rare` | `administrative_seat · legal_tender · vexillary_colour_count` | 94.7 [94.7±2.3] | 360 | 0.0 | 10/6 z=1.00 n.s. | -1.39 |
@@ -1736,7 +1736,7 @@ Note: pairing: question level, reference arm fixed to `nobj_snake` (a design cho
 **The same arms at 0.8B, the family the 2B and 4B tiers came from: the naming effect is still 47.8 pp wide**
 
 | key-name arm | keys as rendered (capital · currency · flag colours) | acc% [95%CI] | n | noans% | McNemar vs `nobj_snake` | depth slope pp/level |
-|:---|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `camel` | `capital · currency · flagColors` | 96.9 [96.9±1.8] | 360 | 0.0 | 1/8 z=-2.33 p<0.05 | 0.56 |
 | `display` | `Capital · Currency · Number of colours on the flag` | 95.6 [95.6±2.2] | 360 | 0.0 | 4/6 z=-0.63 n.s. | 0.14 |
 | `snake` | `capital · currency · flag_colors` | 95.0 [95.0±2.3] | 360 | 0.0 | (reference) | 1.11 |
@@ -1759,7 +1759,7 @@ Note: replication check against the other pass: the rendered prompt has the same
 **Question wording moves the score further than any naming convention does**
 
 | key-name arm | natural (baseline) acc% | + per-question instruction acc% (Δpp) | paired McNemar | field-reference wording acc% (Δpp) | paired McNemar |
-|:---|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: |
 | `display` | 91.4 | 53.6 (-37.8) | 143/7 z=11.10 p<0.01 | 73.9 (-17.5) | 67/4 z=7.48 p<0.01 |
 | `snake` | 85.6 | 57.8 (-27.8) | 106/6 z=9.45 p<0.01 | 74.7 (-10.8) | 59/20 z=4.39 p<0.01 |
 | `verbose` | 91.4 | 77.8 (-13.6) | 54/5 z=6.38 p<0.01 | 75.6 (-15.8) | 61/4 z=7.07 p<0.01 |
@@ -1783,7 +1783,7 @@ Note: nobj_verbose: n=360 paired questions
 _MiniCPM5-1B-Q4_K_M, lang=zh, spread 28.6 pp_
 
 | key-name arm | acc% | noans% | acc\|ans | n | McNemar vs best |
-|:---|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: |
 | `display` | 24.7 | 66.7 | 74.2 | 360 | 75/15 z=6.32 p<0.01 |
 | `cjkstack` | 20.3 | 70.8 | 69.5 | 360 | 85/9 z=7.84 p<0.01 |
 | `snake` | 19.7 | 70.8 | 67.6 | 360 | 87/9 z=7.96 p<0.01 |
@@ -1794,7 +1794,7 @@ _MiniCPM5-1B-Q4_K_M, lang=zh, spread 28.6 pp_
 _Qwen3.5-2B-Q4_K_M, lang=zh, spread 44.4 pp_
 
 | key-name arm | acc% | noans% | acc\|ans | n | McNemar vs best |
-|:---|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: |
 | `display` | 91.9 | 0.0 | 91.9 | 360 | (reference) |
 | `verbose` | 82.2 | 0.0 | 82.2 | 360 | 39/4 z=5.34 p<0.01 |
 | `opaque` | 47.5 | 0.0 | 47.5 | 360 | 165/5 z=12.27 p<0.01 |
@@ -1811,7 +1811,7 @@ Note: The ranking by `acc%` and by `acc|ans` is not the same: at 1B the CJK disp
 **Greedy and sampled decode rank the same formats differently**
 
 | model | decode block | format arm | acc% | noans% | acc\|ans | n |
-|:---|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | MiniCPM5-1B-fixed | protocol | `json` | 83.9 | 8.3 | 91.5 | 180 |
 | MiniCPM5-1B-fixed | protocol | `nobj` | 88.9 | 0.0 | 88.9 | 180 |
 | MiniCPM5-1B-fixed | protocol | `nobj_snake` | 84.4 | 0.0 | 84.4 | 180 |
@@ -1871,7 +1871,7 @@ Note: `protocol` = temperature 0, top_p 1, seed 42. `replicate` = temperature 0.
 **Same recorded outputs, seven readers (nothing re-run)**
 
 | output group | reader | recall% | wrong% | miss% | fail% | extra fields | raw presence cap |
-|:---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | hazard\|freeform | `json_strict` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
 | hazard\|freeform | `json_repair` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
 | hazard\|freeform | `yaml` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
@@ -1942,7 +1942,7 @@ Note: `yaml`/`json_*` receive fence stripping as preprocessing (without it they 
 **On the read side, a forgiving extractor buys almost nothing**
 
 | run (question wording) | arm | positional acc% | binding ceiling acc% | gap pp | answered facts |
-|:---|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: |
 | natural wording | `display` | 91.4 | 91.4 | +0.00 | 360 |
 | natural wording | `snake` | 85.6 | 85.8 | +0.28 | 360 |
 | natural wording | `abbrev` | 69.2 | 71.1 | +1.94 | 360 |
@@ -1977,7 +1977,7 @@ Note: The one large extraction artifact this project found on the read side was 
 _field recall % per tolerance rung (key identity judged after scorer normalization)_
 
 | output group | L0 | L1 | L2 | L3 | L4 | L5 | L6 | L7 |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | hazard\|freeform | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
 | hazard\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
 | hazard\|nobj | 0.0 | 9.4 | 9.4 | 9.4 | 9.4 | 9.4 | 9.4 | 0.0 |
@@ -1990,7 +1990,7 @@ _field recall % per tolerance rung (key identity judged after scorer normalizati
 _the same recalls when the declared key must match BYTE-EXACT (what a name-indexed consumer sees)_
 
 | output group | L0 | L1 | L2 | L3 | L4 | L5 | L6 | L7 |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | hazard\|freeform | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
 | hazard\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
 | hazard\|nobj | 0.0 | 9.4 | 9.4 | 9.4 | 9.4 | 9.4 | 9.4 | 0.0 |
@@ -2003,7 +2003,7 @@ _the same recalls when the declared key must match BYTE-EXACT (what a name-index
 _what one rung does (Δpp, gained/lost fields, changed-value/helped/hurt, significance)_
 
 | output group | rung step | Δpp | gained/lost | changed/helped/hurt | sig. |
-|:---|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: |
 | hazard\|freeform | L0→L1 | +75.0 | 96/0 | 0/0/0 | p<0.01 |
 | hazard\|freeform | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | hazard\|freeform | L2→L3 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
@@ -2064,7 +2064,7 @@ _what one rung does (Δpp, gained/lost fields, changed-value/helped/hurt, signif
 _key-name compliance, counted BEFORE normalization_
 
 | output group | keys typed | byte-exact hit | only normalized | renamed/invented | markdown-decorated |
-|:---|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: |
 | plain\|json | 80 | 80 | 0 | 0 | 80 |
 | plain\|yaml | 121 | 0 | 105 | 16 | 0 |
 | plain\|nobj | 80 | 80 | 0 | 0 | 0 |
@@ -2077,7 +2077,7 @@ _key-name compliance, counted BEFORE normalization_
 _how many output groups moved at each rung step (the unit is the group, not the field)_
 
 | rung step | groups improved | groups worsened | groups moved | sign test p |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | L0→L1 | 7 | 0 | 7 | 0.016 |
 | L1→L2 | 0 | 0 | 0 | — |
 | L2→L3 | 2 | 0 | 2 | 0.500 |
@@ -2105,7 +2105,7 @@ Note: L6 (`boundaries: any-field-line`) measures a rule the specification has NO
 _field recall % per tolerance rung (key identity judged after scorer normalization)_
 
 | output group | L0 | L1 | L2 | L3 | L4 | L5 | L6 | L7 |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | hazard\|freeform | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
 | hazard\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
 | hazard\|nobj | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
@@ -2118,7 +2118,7 @@ _field recall % per tolerance rung (key identity judged after scorer normalizati
 _the same recalls when the declared key must match BYTE-EXACT (what a name-indexed consumer sees)_
 
 | output group | L0 | L1 | L2 | L3 | L4 | L5 | L6 | L7 |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | hazard\|freeform | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
 | hazard\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
 | hazard\|nobj | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
@@ -2131,7 +2131,7 @@ _the same recalls when the declared key must match BYTE-EXACT (what a name-index
 _what one rung does (Δpp, gained/lost fields, changed-value/helped/hurt, significance)_
 
 | output group | rung step | Δpp | gained/lost | changed/helped/hurt | sig. |
-|:---|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: |
 | hazard\|freeform | L0→L1 | +75.0 | 96/0 | 0/0/0 | p<0.01 |
 | hazard\|freeform | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | hazard\|freeform | L2→L3 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
@@ -2192,7 +2192,7 @@ _what one rung does (Δpp, gained/lost fields, changed-value/helped/hurt, signif
 _key-name compliance, counted BEFORE normalization_
 
 | output group | keys typed | byte-exact hit | only normalized | renamed/invented | markdown-decorated |
-|:---|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: |
 | plain\|json | 80 | 80 | 0 | 0 | 80 |
 | plain\|yaml | 128 | 0 | 96 | 32 | 0 |
 | plain\|nobj | 80 | 80 | 0 | 0 | 0 |
@@ -2205,7 +2205,7 @@ _key-name compliance, counted BEFORE normalization_
 _how many output groups moved at each rung step (the unit is the group, not the field)_
 
 | rung step | groups improved | groups worsened | groups moved | sign test p |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | L0→L1 | 7 | 0 | 7 | 0.016 |
 | L1→L2 | 0 | 0 | 0 | — |
 | L2→L3 | 3 | 0 | 3 | 0.250 |
@@ -2231,12 +2231,12 @@ Note: L6 (`boundaries: any-field-line`) measures a rule the specification has NO
 **The criteria package: what the tolerance rungs are defined on**
 
 | implementation | role | graded pass | graded fail | ungraded probe | skipped |
-|:---|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: |
 | `nobj-ref` | reference | 155 | 0 | 6 | 0 |
 | `nobj-py` | core | 79 | 0 | 6 | 76 |
 
 | claim | denominator | value |
-|:---|---:|---:|
+| :--- | ---: | ---: |
 | engineering conformance of the reference implementation | 155 graded cases | 155/155 |
 | core-profile independence (second implementation, written from the profile text) | 79 graded cases | 79/79 |
 | cross-implementation coverage | 155 graded cases | 79 (51%) |
@@ -2259,7 +2259,7 @@ Note: skipped reasons on the second implementation: {"requires profile 'full'":7
 _no message given (the model cannot have read the facts)_:
 
 | model | format arm | acc% with no message | n |
-|:---|---:|---:|---:|
+| :--- | ---: | ---: | ---: |
 | MiniCPM5-1B | `json` | 0.0 [0.0±5.7] | 30 |
 | MiniCPM5-1B | `nobj` | 0.0 [0.0±5.7] | 30 |
 | MiniCPM5-1B | `prose` | 0.0 [0.0±5.7] | 30 |
@@ -2274,7 +2274,7 @@ _no message given (the model cannot have read the facts)_:
 _the YAML arms are YAML 1.2 (js-yaml), including the hazard arm_:
 
 | depth | arm | parse | top-level keys |
-|:---|---:|---:|---:|
+| :--- | ---: | ---: | ---: |
 | `depth=1` | `yaml` | parses | top-level keys=18 |
 | `depth=1` | `yaml_hazard` | parses | top-level keys=19 |
 | `depth=1` | `yaml_ind4` | parses | top-level keys=18 |
@@ -2298,7 +2298,7 @@ Note: The hazard arm uses anchors/aliases, `<<` merge keys, block scalars, `!!st
 **Recorded runs cited by the manuscript**
 
 | file | rows | model | lang | arm | qstyle | decode blocks | depths | payloads | constraint | sha12 | capture stamp | serving config |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `keys6-en-vk.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | c5f9ec2384cd | — (pre-provenance) | — (not recorded) |
 | `keys7-2b-en.jsonl` | 168 | Qwen3.5-2B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | 746da8fb0160 | — (pre-provenance) | — (not recorded) |
 | `keys1b-en-cpu.jsonl` | 144 | MiniCPM5-1B-Q4_K_M | en | cs | natural | protocol | 1 4 7 | 8 | none | 0a26a74b4c40 | stored | n_ctx=? · alias=`/home/riceball/.local/share/ai/brain/MiniCPM5-1B-Q4_K_M.gguf` · build=b12187-cf659f240 |
@@ -2387,7 +2387,7 @@ carries a `pass` column rather than a pooled estimate: the arms' signs are not c
 _1B, lang=en: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
 
 | what moves in the prompt | acc% | noans% | acc\|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | bare `Key: value` | 92.2 | 0.0 | 92.2 | 360 | — | (reference) | 475.1 | +0.0% |
 | value ends `.` | 91.4 | 0.0 | 91.4 | 360 | -0.8 | 7/4 n.s. | 476.1 | +0.2% |
 | value ends `;` | 91.7 | 0.0 | 91.7 | 360 | -0.6 | 3/1 n.s. | 476.1 | +0.2% |
@@ -2402,7 +2402,7 @@ _1B, lang=en: same payload, keys, values, order, depth and questions; only the p
 _depth profile of the same pass (question-level accuracy by payload depth)_
 
 | what moves in the prompt | d1 | d4 | d7 | d7 − d1 (pp) |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | bare `Key: value` | 94.2 | 90.8 | 91.7 | -2.5 |
 | value ends `.` | 95.0 | 90.0 | 89.2 | -5.8 |
 | value ends `;` | 94.2 | 89.2 | 91.7 | -2.5 |
@@ -2417,7 +2417,7 @@ _depth profile of the same pass (question-level accuracy by payload depth)_
 _1B, lang=zh: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
 
 | what moves in the prompt | acc% | noans% | acc\|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | bare `键： value` | 24.2 | 66.7 | 72.5 | 360 | — | (reference) | 556.8 | +0.0% |
 | value ends `。` | 28.1 | 62.5 | 74.8 | 360 | +3.9 | 0/14 p<0.01 | 557.8 | +0.2% |
 | value ends `；` | 25.6 | 62.5 | 68.1 | 360 | +1.4 | 6/11 n.s. | 557.8 | +0.2% |
@@ -2432,7 +2432,7 @@ _1B, lang=zh: same payload, keys, values, order, depth and questions; only the p
 _depth profile of the same pass (question-level accuracy by payload depth)_
 
 | what moves in the prompt | d1 | d4 | d7 | d7 − d1 (pp) |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | bare `键： value` | 27.5 | 28.3 | 16.7 | -10.8 |
 | value ends `。` | 28.3 | 28.3 | 27.5 | -0.8 |
 | value ends `；` | 25.0 | 26.7 | 25.0 | +0.0 |
@@ -2447,7 +2447,7 @@ _depth profile of the same pass (question-level accuracy by payload depth)_
 _2B, lang=en: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
 
 | what moves in the prompt | acc% | noans% | acc\|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | bare `Key: value` | 94.7 | 0.0 | 94.7 | 360 | — | (reference) | 519.8 | +0.0% |
 | value ends `.` | 93.6 | 0.0 | 93.6 | 360 | -1.1 | 6/2 n.s. | 567.8 | +9.2% |
 | value ends `;` | 93.1 | 0.0 | 93.1 | 360 | -1.7 | 8/2 p<0.10 | 567.8 | +9.2% |
@@ -2462,7 +2462,7 @@ _2B, lang=en: same payload, keys, values, order, depth and questions; only the p
 _depth profile of the same pass (question-level accuracy by payload depth)_
 
 | what moves in the prompt | d1 | d4 | d7 | d7 − d1 (pp) |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | bare `Key: value` | 95.0 | 94.2 | 95.0 | +0.0 |
 | value ends `.` | 94.2 | 92.5 | 94.2 | +0.0 |
 | value ends `;` | 92.5 | 92.5 | 94.2 | +1.7 |
@@ -2477,7 +2477,7 @@ _depth profile of the same pass (question-level accuracy by payload depth)_
 _2B, lang=zh: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
 
 | what moves in the prompt | acc% | noans% | acc\|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | bare `键： value` | 91.1 | 0.0 | 91.1 | 360 | — | (reference) | 606.9 | +0.0% |
 | value ends `。` | 90.0 | 0.0 | 90.0 | 360 | -1.1 | 5/1 n.s. | 654.9 | +7.9% |
 | value ends `；` | 91.4 | 0.0 | 91.4 | 360 | +0.3 | 2/3 n.s. | 654.9 | +7.9% |
@@ -2492,7 +2492,7 @@ _2B, lang=zh: same payload, keys, values, order, depth and questions; only the p
 _depth profile of the same pass (question-level accuracy by payload depth)_
 
 | what moves in the prompt | d1 | d4 | d7 | d7 − d1 (pp) |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | bare `键： value` | 92.5 | 91.7 | 89.2 | -3.3 |
 | value ends `。` | 90.0 | 91.7 | 88.3 | -1.7 |
 | value ends `；` | 91.7 | 92.5 | 90.0 | -1.7 |
@@ -2507,7 +2507,7 @@ _depth profile of the same pass (question-level accuracy by payload depth)_
 _4B, lang=en: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
 
 | what moves in the prompt | acc% | noans% | acc\|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | bare `Key: value` | 100.0 | 0.0 | 100.0 | 360 | — | (reference) | 519.8 | +0.0% |
 | value ends `.` | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 567.8 | +9.2% |
 | value ends `;` | 100.0 | 0.0 | 100.0 | 360 | +0.0 | 0/0 no discordant pairs | 567.8 | +9.2% |
@@ -2522,7 +2522,7 @@ _4B, lang=en: same payload, keys, values, order, depth and questions; only the p
 _depth profile of the same pass (question-level accuracy by payload depth)_
 
 | what moves in the prompt | d1 | d4 | d7 | d7 − d1 (pp) |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | bare `Key: value` | 100.0 | 100.0 | 100.0 | +0.0 |
 | value ends `.` | 100.0 | 100.0 | 100.0 | +0.0 |
 | value ends `;` | 100.0 | 100.0 | 100.0 | +0.0 |
@@ -2537,7 +2537,7 @@ _depth profile of the same pass (question-level accuracy by payload depth)_
 _4B, lang=zh: same payload, keys, values, order, depth and questions; only the punctuation written into the reading prompt changes_
 
 | what moves in the prompt | acc% | noans% | acc\|ans% (answered only) | n | Δ vs bare (pp) | paired McNemar vs bare | mean tokens | Δ tokens |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | bare `键： value` | 90.8 | 0.0 | 90.8 | 360 | — | (reference) | 606.9 | +0.0% |
 | value ends `。` | 91.1 | 0.0 | 91.1 | 360 | +0.3 | 0/1 n.s. | 654.9 | +7.9% |
 | value ends `；` | 90.8 | 0.0 | 90.8 | 360 | +0.0 | 0/0 no discordant pairs | 654.9 | +7.9% |
@@ -2552,7 +2552,7 @@ _4B, lang=zh: same payload, keys, values, order, depth and questions; only the p
 _depth profile of the same pass (question-level accuracy by payload depth)_
 
 | what moves in the prompt | d1 | d4 | d7 | d7 − d1 (pp) |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | bare `键： value` | 91.7 | 91.7 | 89.2 | -2.5 |
 | value ends `。` | 91.7 | 91.7 | 90.0 | -1.7 |
 | value ends `；` | 91.7 | 91.7 | 89.2 | -2.5 |
@@ -2584,7 +2584,7 @@ Note: the Chinese 1B blocks are dominated by the answer channel, not the compreh
 _MiniCPM5-1B-Q4_K_M (the tokenizer of the model that ran the grid)_
 
 | lang | line (`·`=space `⏎`=newline) | tokens | token sequence | token carrying the value edge |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | en | `Capital:·Berlin⏎` | 4 | `Capital` `:` `·Berlin` `⏎` | `·Berlin` |
 | en | `Capital:·Berlin.⏎` | 4 | `Capital` `:` `·Berlin` `.⏎` | `·Berlin` |
 | en | `Capital:·Berlin,⏎` | 4 | `Capital` `:` `·Berlin` `,⏎` | `·Berlin` |
@@ -2604,7 +2604,7 @@ _MiniCPM5-1B-Q4_K_M (the tokenizer of the model that ran the grid)_
 _Qwen3.5-2B-Q4_K_M (the tokenizer of the model that ran the grid)_
 
 | lang | line (`·`=space `⏎`=newline) | tokens | token sequence | token carrying the value edge |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | en | `Capital:·Berlin⏎` | 4 | `Capital` `:` `·Berlin` `⏎` | `·Berlin` |
 | en | `Capital:·Berlin.⏎` | 5 | `Capital` `:` `·Berlin` `.` `⏎` | `·Berlin` |
 | en | `Capital:·Berlin,⏎` | 5 | `Capital` `:` `·Berlin` `,` `⏎` | `·Berlin` |
@@ -2624,7 +2624,7 @@ _Qwen3.5-2B-Q4_K_M (the tokenizer of the model that ran the grid)_
 _Qwen3.5-4B-Q4_K_M (the tokenizer of the model that ran the grid)_
 
 | lang | line (`·`=space `⏎`=newline) | tokens | token sequence | token carrying the value edge |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | en | `Capital:·Berlin⏎` | 4 | `Capital` `:` `·Berlin` `⏎` | `·Berlin` |
 | en | `Capital:·Berlin.⏎` | 5 | `Capital` `:` `·Berlin` `.` `⏎` | `·Berlin` |
 | en | `Capital:·Berlin,⏎` | 5 | `Capital` `:` `·Berlin` `,` `⏎` | `·Berlin` |
@@ -2657,7 +2657,7 @@ Note: the Chinese tight separator DELETES a token (the space after `：` is its 
 _1B, content in en: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
 
 | mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc\|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | the content's own mark | nothing | — | 92.2 | 0.0 | 92.2 | — | (baseline) | 0.0% | A |
 | ASCII `:` | nothing | ASCII mark, CJK content | 92.2 | 0.0 | 92.2 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
 | full-width `：` | nothing | CJK mark, Latin content | 91.9 | 0.0 | 91.9 | -0.3 | 3/2 n.s. | 0.0% | A |
@@ -2672,7 +2672,7 @@ _1B, content in en: the block's marks come from one script or the other; keys, v
 _1B, content in zh: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
 
 | mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc\|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | the content's own mark | nothing | — | 24.2 | 66.7 | 72.5 | — | (baseline) | 0.0% | A |
 | ASCII `:` | nothing | ASCII mark, CJK content | 20.6 | 70.8 | 70.5 | -3.6 | 15/2 p<0.01 | +1.1% | A |
 | full-width `：` | nothing | CJK mark, Latin content | 17.2 | 75.0 | 68.9 | -6.9 | 26/1 p<0.01 | 0.0% | A |
@@ -2687,7 +2687,7 @@ _1B, content in zh: the block's marks come from one script or the other; keys, v
 _2B, content in en: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
 
 | mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc\|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | the content's own mark | nothing | — | 94.7 | 0.0 | 94.7 | — | (baseline) | 0.0% | A |
 | ASCII `:` | nothing | ASCII mark, CJK content | 94.7 | 0.0 | 94.7 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
 | full-width `：` | nothing | CJK mark, Latin content | 97.8 | 0.0 | 97.8 | +3.1 | 1/12 p<0.01 | 0.0% | A |
@@ -2702,7 +2702,7 @@ _2B, content in en: the block's marks come from one script or the other; keys, v
 _2B, content in zh: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
 
 | mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc\|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | the content's own mark | nothing | — | 91.1 | 0.0 | 91.1 | — | (baseline) | 0.0% | A |
 | ASCII `:` | nothing | ASCII mark, CJK content | 90.8 | 0.0 | 90.8 | -0.3 | 3/2 n.s. | 0.0% | A |
 | full-width `：` | nothing | CJK mark, Latin content | 92.2 | 0.0 | 92.2 | +1.1 | 0/4 p<0.05 | 0.0% | A |
@@ -2717,7 +2717,7 @@ _2B, content in zh: the block's marks come from one script or the other; keys, v
 _4B, content in en: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
 
 | mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc\|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | the content's own mark | nothing | — | 100.0 | 0.0 | 100.0 | — | (baseline) | 0.0% | A |
 | ASCII `:` | nothing | ASCII mark, CJK content | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
 | full-width `：` | nothing | CJK mark, Latin content | 100.0 | 0.0 | 100.0 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
@@ -2732,7 +2732,7 @@ _4B, content in en: the block's marks come from one script or the other; keys, v
 _4B, content in zh: the block's marks come from one script or the other; keys, values, order, depth and questions are identical_
 
 | mark between label and value | what closes the value | do the marks match the content? | acc% | noans% | acc\|ans% | Δ vs baseline (pp) | paired McNemar vs baseline | Δ tokens | pass |
-|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | the content's own mark | nothing | — | 90.8 | 0.0 | 90.8 | — | (baseline) | 0.0% | A |
 | ASCII `:` | nothing | ASCII mark, CJK content | 90.8 | 0.0 | 90.8 | +0.0 | 0/0 no discordant pairs | 0.0% | A |
 | full-width `：` | nothing | CJK mark, Latin content | 90.8 | 0.0 | 90.8 | +0.0 | 0/0 no discordant pairs | 0.0% | A |

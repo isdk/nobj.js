@@ -9,7 +9,7 @@ manuscript contains a number that only appears in hand-written prose.
 - criteria `c98c071` generator fingerprint `2709f23792a3` · corpus `1f909d8ebdf3`
 
 | table | paper id | source of numbers |
-|:---|---:|---:|
+| :--- | ---: | ---: |
 | `keyname-1b.md` | T1 | `bench/model-read/out/keys6-en-vk.jsonl`<br>`bench/model-read/out/rare-en-vk.jsonl` |
 | `keyname-1b-cpu.md` | T2 | `bench/model-read/out/keys1b-en-cpu.jsonl`<br>`bench/model-read/out/keys1b-en-cpu-rare.jsonl` |
 | `keyname-2b.md` | T3 | `bench/model-read/out/keys7-2b-en.jsonl` |

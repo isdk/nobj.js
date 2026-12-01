@@ -3,7 +3,7 @@
 _MiniCPM5-1B-Q4_K_M (the tokenizer of the model that ran the grid)_
 
 | lang | line (`·`=space `⏎`=newline) | tokens | token sequence | token carrying the value edge |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | en | `Capital:·Berlin⏎` | 4 | `Capital` `:` `·Berlin` `⏎` | `·Berlin` |
 | en | `Capital:·Berlin.⏎` | 4 | `Capital` `:` `·Berlin` `.⏎` | `·Berlin` |
 | en | `Capital:·Berlin,⏎` | 4 | `Capital` `:` `·Berlin` `,⏎` | `·Berlin` |
@@ -23,7 +23,7 @@ _MiniCPM5-1B-Q4_K_M (the tokenizer of the model that ran the grid)_
 _Qwen3.5-2B-Q4_K_M (the tokenizer of the model that ran the grid)_
 
 | lang | line (`·`=space `⏎`=newline) | tokens | token sequence | token carrying the value edge |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | en | `Capital:·Berlin⏎` | 4 | `Capital` `:` `·Berlin` `⏎` | `·Berlin` |
 | en | `Capital:·Berlin.⏎` | 5 | `Capital` `:` `·Berlin` `.` `⏎` | `·Berlin` |
 | en | `Capital:·Berlin,⏎` | 5 | `Capital` `:` `·Berlin` `,` `⏎` | `·Berlin` |
@@ -43,7 +43,7 @@ _Qwen3.5-2B-Q4_K_M (the tokenizer of the model that ran the grid)_
 _Qwen3.5-4B-Q4_K_M (the tokenizer of the model that ran the grid)_
 
 | lang | line (`·`=space `⏎`=newline) | tokens | token sequence | token carrying the value edge |
-|:---|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: |
 | en | `Capital:·Berlin⏎` | 4 | `Capital` `:` `·Berlin` `⏎` | `·Berlin` |
 | en | `Capital:·Berlin.⏎` | 5 | `Capital` `:` `·Berlin` `.` `⏎` | `·Berlin` |
 | en | `Capital:·Berlin,⏎` | 5 | `Capital` `:` `·Berlin` `,` `⏎` | `·Berlin` |

@@ -11,7 +11,7 @@ n=8/格，`temperature=0, seed=42, thinking off`，同一输出用**两个 reade
 fid%（解析后的 Note 完全等于 gold）摘要：
 
 | 条件 | 1B schema reader | 2B schema reader |
-|---|---|---|
+| --- | --- | --- |
 | `oneline` / shape / 只条款 | 38 | **88** |
 | `oneline` / shape / +例子 | 0 | 13 |
 | `none` / shape / 只条款 | 13 | 63 |
@@ -53,7 +53,7 @@ fid%（解析后的 Note 完全等于 gold）摘要：
 评分在**解析后的值**上算（`full` 默认），`RESCORE=<file> npx tsx bench/model-write/long-value-quoting.mts` 只重算指标不重跑模型，`DUMP=1` 打印提示词。
 
 | 版本 | 提示做了什么 | 1B fid | 2B fid（dq / flip / indent / oneline） | 这一版实际测到了什么 |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | v1 | 数据用 `sq-0` 这类条件标签 + 提示里有 `NAME: VALUE` | — | — | **作废**：模型抄提示片段，测的是抄写 |
 | v2 | 加了 `<record>` 包裹、gold 用 `«»`、加占位示例 | 全 0 | 97.2 / 97.2 / 91.7 / 36.1 | `</record>` 被吞进值 **74.3%**；`«»` 被抄 **61.1%**；占位示例被抄 **19–39%** |
 | v3 | 去掉一切装饰、只有一个字段，但**没有写出输出形状** | 0 / 38.9 / 2.8 / 0 | 0 / 0 / 50.0 / 8.3（`missing` dq 97.2、flip 100） | 形状不明 → 模型只写值不写字段名 |
@@ -62,7 +62,7 @@ fid%（解析后的 Note 完全等于 gold）摘要：
 | v7r | v7 的两块**前后调换**（形状先、数据后）——纯顺序对照 | 0.0（indent） | indent 97.2，但 oneline 38.9、jsonish 5.6 | 顺序单独就能差 94 pp |
 | v8 | 逐字模板：直接把目标行给出，要求照抄（reader 天花板对照） | 22.2 / 80.6 / 61.1 | 三臂全 **100.0** | 2B 证明 reader 无损，损失全在遵从度；1B 连照抄都会抹掉标签引号 |
 | v7 | 数据放最前、形状单独一行、形状就是后训练常见写法；新增 `jsonish` 臂（`"Notice text": "<...>"`） | **91.7**（indent）；dq/flip/oneline 0、jsonish 11.1（转义 63 次/条） | dq 88.9 / flip 88.9 / indent 88.9 / oneline **100.0** / jsonish **100.0** | 措辞按你的方向改完，1B 终于有可用信号；转义类写法对 1B 仍是灾难 |
-| v6 | 形状行里把引号画在**值**外面：`Notice text: "<the notice>"` / `Notice text: '<the notice>'` | 0 / 0 / 5.6 / 0 | 72.2 / 41.7 / 11.1 / 77.8 | 引号只圈值的说法确实让 dq 从 27.8 升到 72.2；但同一轮 indent 从 97.2 掉到 11.1（模型把提示里的 `Copy this notice word for word:` 抄进值）|
+| v6 | 形状行里把引号画在**值**外面：`Notice text: "<the notice>"` / `Notice text: '<the notice>'` | 0 / 0 / 5.6 / 0 | 72.2 / 41.7 / 11.1 / 77.8 | 引号只圈值的说法确实让 dq 从 27.8 升到 72.2；但同一轮 indent 从 97.2 掉到 11.1（模型把提示里的 `Copy this notice word for word:` 抄进值） |
 
 v5 的 2B 明细：`indent`/`oneline` 都是 fid 97.2、`missing` 0；`dq` `missing` 72.2、转义 2.06 次/条；`flip` `missing` 88.9。
 原因不是模型没写引号，而是它把**整行**包进一对引号：
@@ -98,7 +98,7 @@ PROMPT=v8  FORMS=oneline,indent,jsonish MODEL=MiniCPM5-1B-Q4_K_M OUT=bench/model
 fid%：
 
 | 因子 | 臂 | 1B | 2B |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 缩进单位（`Notice text:` 换行后续写） | 2 空格 | **91.7** | 86.1 |
 | | 4 空格 | 50.0 | 63.9 |
 | | tab | 55.6 | 63.9 |
@@ -124,7 +124,7 @@ npx tsx bench/model-write/probes/json-channel-coercion.mts bench/model-write/out
 64 行里 **40 行走 JSON 通道**（```json 围栏或以 `{` 开头）。对同一批 body 只换 json-repair 参数：
 
 | 参数 | 精确字段 | 造出的键 | 备注 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 现在的映射（`keyMatching:true, aggressive`） | 272/640 | 56 | |
 | `keyMatching:false` | 208/640 | 48 | **I-24 映射在此语料 +64 精确字段（+23%）** |
 | `additionalProperties:'remove'` | 272/640 | **0** | 精确数不变、造键清零 → 该映射可加 |
@@ -144,7 +144,7 @@ npx tsx bench/model-write/probes/reader-option-ablation.mts bench/model-write/ou
 `dependency: @isdk/json-repair <版本> + entry mtime`，因为**这张表曾经被依赖 bug 完全翻错**：
 
 | 变体 | 8 格 recall 合计 | vs full 默认 |
-|---|---|---|
+| --- | --- | --- |
 | full（生产默认） | **525** | — |
 | `pseudoJson: off` | 525 | 0 |
 | `fences: off` | 506.3 | **−18.7** |
@@ -171,7 +171,7 @@ npx tsx bench/model-write/probes/reader-option-ablation.mts bench/model-write/ou
 **有没有 schema 是写侧最大的单一杠杆**（recall%，同一批模型输出，只换 reader）：
 
 | 模型输出 | `json_strict` | `json_repair` | `yaml` | `nobj`（无 schema） | **`nobj_schema`** | `regex_line` |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | freeform / plain | 0（失败） | 0（失败） | 93.8 | **0（拒绝）** | **100.0** | 100.0 |
 | freeform / hazard | 0 | 0 | 0（失败） | 0 | 75.0（wrong 6.3） | 81.3 |
 | nobj 臂 / plain | 0 | 0 | 0（失败） | 0 | **75.0** | 81.3 |
@@ -195,7 +195,7 @@ npx tsx bench/model-write/probes/reader-option-ablation.mts bench/model-write/ou
 ## 0.1 别名修复（I-10）的实测影响（同一批 64 行模型输出，只重跑评分）
 
 | 模型输出 | 修复前 | 修复后 | 变化 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | yaml 臂 / hazard | 43.8（miss 37.5，extra 8） | **50.0**（miss 31.3，**extra 0**） | 键绑定修好，不再产出伪键 |
 | freeform / plain | 100.0 | 100.0 | 本来就对 |
 | freeform / hazard | 75.0 | 75.0 | 损失在值层，不在键名层 |
@@ -243,7 +243,7 @@ npx tsx bench/model-write/probes/reader-option-ablation.mts bench/model-write/ou
 ## 3. 文件
 
 | 文件 | 作用 |
-|---|---|
+| --- | --- |
 | `writer-tasks.mts` | 任务构建：输入记录、写臂指令、gold 标签-值、`hazard` 覆盖表 |
 | `collect.mts` | 采集原始输出（含 `finish`/`truncated`/`reasoning_chars`/`thinking`）。采样与思考开关来自 `../lib/sampling.mts`，客户端来自 `../lib/llm.mts`（失败**返回**不抛） |
 | `readers.mts` | reader 套件：`json_strict` / `json_extract` / `json_repair` / `yaml` / `nobj` / `nobj_core` / `nobj_schema` / `nobj_schema_core` / `nobj_bounded` / `regex_line` / `line_clean` |
@@ -291,6 +291,7 @@ npx tsx bench/model-write/report.mts bench/model-write/out/writer-1b.jsonl --key
 
 ## 6. 失败模式清单（写侧观察，逐条对应"reader 要实现哪种容忍"）
 
+<!-- prettier-ignore-start -->
 | # | 模型行为 | 严格 reader 后果 | NObj 现状 |
 |---|---|---|---|
 | F1 | ``` 围栏（标签可能是实体名，如 ```` ```france ````） | YAML/JSON 直接报错 | **原生处理**（设计意图：通用模型几乎总是带围栏） |
@@ -300,6 +301,7 @@ npx tsx bench/model-write/report.mts bench/model-write/out/writer-1b.jsonl --key
 | F5 | 键名整批丢失，只留值序列 | 全部 reader 0 | **只在 `nobj` 臂 + hazard 语料出现，8/8 行**（plain 同臂正常）→ 值太"垃圾"会让小模型丢掉结构；按序定位的容忍**暂不实现**（见 §7 边界） |
 | F6 | `no` / `0644` / `null` / `119` 裸标量 | YAML 静默改写（`no→false`、`0644→八进制`） | **schema 声明 `string` 时全部保持原样**（`test/nobj-model-output.test.ts`）。写侧 40 个 wrong 全是 I-11（值吞掉不认识的 `key:` 行），不是类型污染 |
 | F7 | `---` 文档起始行 | 无害 | 无 schema 时使推断放弃（有 schema 时待测）I-8 |
+<!-- prettier-ignore-end -->
 
 ## 7. 提示词暗示预算（hint budget）——评测轴（不是 parser 需求）
 
@@ -307,7 +309,7 @@ npx tsx bench/model-write/report.mts bench/model-write/out/writer-1b.jsonl --key
 把暗示做成可数阶梯（`--hint-level`）：
 
 | level | 提示词内容 | 度量 |
-|---|---|---|
+| --- | --- | --- |
 | 0 | 完全不说格式（"把这条记录写下来"） | 字段找回率、F1–F7 发生率、reader 需要的容忍种类数 |
 | 1 | 只说"每行一个属性" | 同上 |
 | 2 | 说"每行 `名字: 值`"（不指定键名/引号/缩进） | 同上 |

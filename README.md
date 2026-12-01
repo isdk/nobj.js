@@ -48,7 +48,7 @@ default on `core-0.1` so that core text comes back byte-verbatim.
 Five concrete switches, no presets and no bundle to guess through:
 
 | switch | values | `core-0.1` default | `full` default |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `keyNames` | `literal` \| `normalized` | `literal` | `normalized` |
 | `boundaries` | `declared-only` \| `any-field-line` | `declared-only` | `declared-only` |
 | `fences` | `extract` \| `off` | `off` | `extract` |
@@ -89,7 +89,7 @@ pruneEmptyValues(value, { maxDepth: 3 })
 ```
 
 | Function | Direction | Notes |
-|---|---|---|
+| --- | --- | --- |
 | `NObjParseNext(text, schema?, options?)` | text → value | schema-guided recursive descent |
 | `adjustNObjValue(value, schema?, options?)` | value → value | the **low level**: `emptyValue` and skip directives become concrete data here; both directions call it |
 | `stringifyNObj(value, schema?, options?)` | value → text | thin wrapper over `textify` (`@isdk/ai-tool`); defaults `objectPrefix:''` / `arrayPrefix:'-'` / `indent:2` / `inlineStyle:'never'` / `stringQuoting:'auto'`, all overridable |
@@ -122,7 +122,7 @@ pnpm run conformance:validate # is the corpus itself well-formed (typo'd options
 ```
 
 | What | Where |
-|---|---|
+| --- | --- |
 | Normative example files (human + machine) | `examples/nobj/` in `@isdk/nobj-conformance` |
 | Corpus (case files; `20-doc-examples.json` alone is generated from its `examples/nobj/` — `pnpm run examples:check`) | `cases/` in `@isdk/nobj-conformance` |
 | Reference implementation runner | `conformance/conformance.test.ts` (vitest; loads the heavy dependency chain that plain tsx cannot) |
@@ -138,9 +138,9 @@ The reader and the model are separate problems, so they are measured separately,
 for the direction:
 
 | Directory | Question | How |
-|---|---|---|
+| --- | --- | --- |
 | `bench/model-read/` | can a model **read** serialized structure? (format, nesting depth, key naming, question wording, model size, language) | `npx tsx bench/model-read/collect.mts …` → `analyze.mts` (Wilson CI + paired McNemar, `--rescore=1` after any scorer change) |
-| `bench/model-write/` | can our reader recover what a model **wrote**? (fences, pseudo-JSON, hazards, value boundaries, continuation conventions) | `npx tsx bench/model-write/collect.mts …` records model output once, then `report.mts` / `probes/reader-option-ablation.mts` re-score the *same* rows offline |
+| `bench/model-write/` | can our reader recover what a model **wrote**? (fences, pseudo-JSON, hazards, value boundaries, continuation conventions) | `npx tsx bench/model-write/collect.mts …` records model output once, then `report.mts` / `probes/reader-option-ablation.mts` re-score the _same_ rows offline |
 
 Both are judge-free (gold spans, not model votes), record their condition in every output row, and keep
 a bug ledger (`bench/*/README.md`, `bench/model-read/RESULTS.md`) because several conclusions were produced by benchmark

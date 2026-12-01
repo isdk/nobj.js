@@ -7,7 +7,7 @@
 ## 这一侧的东西
 
 | 路径 | 角色 |
-|---|---|
+| --- | --- |
 | `conformance/ISSUES.md` | **只记未决项** + 「已结 → 提交」索引：修好的缺陷从账本删掉，证据在修它的那次提交注释里。判据侧的裁决账本在套件包的 `OPEN-QUESTIONS.md` |
 | `conformance/conformance.test.ts` | **工程实现的主跑法**：语料作为 vitest 用例逐条断言 → 信封写入 `conformance/.out/` |
 | `conformance/run-ref.ts` | 工程实现的跑法封装：在进程内跑 `src/`，产出结果信封 |
@@ -47,7 +47,7 @@ pnpm run examples:check      # CI：语料是否与规范示例同步（套件�
 两道检查是**分开的**，因为它们问的不是同一个问题：
 
 | 检查 | 问的是 | 失败时 |
-|---|---|---|
+| --- | --- | --- |
 | 完整性（`STALE`/`SUITE`/`DUP`/`DUPIMPL`/`UNKNOWN`/`MISSING`） | 这些信封配不配被合并 | 不写报告，exit 1 |
 | 可引用性（`citable`） | 这份结果能不能当成证据 | 打 `NOT CITABLE`；提交路径不写，exit 1 |
 

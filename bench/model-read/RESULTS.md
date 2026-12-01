@@ -19,7 +19,7 @@
 ## 1) 单记录、纯深度阶梯（`--depths 1,4,7 --items 3`，54 次调用）
 
 | format | d1 | d4 | d7 | slope pp/层 | 平均字符数 |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | json | 100.0% | 100.0% | 100.0% | 0.0 | 340 |
 | xml | 100.0% | 100.0% | 100.0% | 0.0 | 417 |
 | yaml | 100.0% | 100.0% | 100.0% | 0.0 | 245 |
@@ -80,7 +80,7 @@ tsx bench/model-read/collect.mts --base-url http://127.0.0.1:8080/v1 \
 ## 采样协议（本轮起写死）
 
 | block | 参数 | 用途 |
-|---|---|---|
+| --- | --- | --- |
 | `protocol`（主） | `temperature=0, top_p=1, seed=42` | 所有档位同一。归因用；不掺采样噪声 |
 | `replicate` | `temperature=0.7, top_p=0.8, seed=1337+rep`，`--repeat 3` | 只用来量**噪声地板**（同格 3 seed 的 SD）与检查 greedy 是否假象 |
 
@@ -93,7 +93,7 @@ tsx bench/model-read/collect.mts --base-url http://127.0.0.1:8080/v1 \
 `protocol`（greedy，每格式 108 个答案）：
 
 | format | acc% ±95%CI | vs best（McNemar 配对 b/c，z） | d1 | d4 | d7 | slope pp/层 |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | prose | 94.4 ±4.5 | (reference) | 94.4 | 94.4 | 94.4 | 0.00 |
 | yaml | 93.5 ±4.8 | 2/1 z=0.58 n.s. | 97.2 | 88.9 | 94.4 | −0.46 |
 | nobj | 92.6 ±5.1 | 2/0 z=1.41 n.s. | 94.4 | 88.9 | 94.4 | 0.00 |
@@ -154,7 +154,7 @@ npx tsx bench/model-read/meta.ts ~/.local/share/ai/brain/<file>.gguf
 ## 2. 修正后的主结果（MiniCPM5-1B，CPU 后端，greedy，4 个真实 payload × 15 题 × 3 深度）
 
 | 格式 | acc ±95%CI | 配对 vs prose（b/c, z） | d1 | d4 | d7 |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | prose | 92.2 ±4.0 | (ref) | 93.3 | 91.7 | 91.7 |
 | **nobj**（显示名键 `Capital:` + `dossier_N:` 块） | **88.9 ±4.6** | 9/3 z=1.73 (p<.10) | 90.0 | 88.3 | 88.3 |
 | json | 69.4 ±6.7 | 41/0 z=6.40 p<.01 | 68.3 | 70.0 | 70.0 |
@@ -182,15 +182,15 @@ prose 64.4 ±8.0 ｜ nobj_snake 26.7 ｜ nobj 20.0 ｜ yaml 12.6（spread 51.9 p
 ## 4. 后端 A/B（CPU vs Vulkan，同模型同网格同 greedy）
 
 | 格式 | CPU | Vulkan |
-|---|---|---|
+| --- | --- | --- |
 | json / nobj / prose / xml / yaml_hazard | 73.3 / 77.8 / 80.0 / 75.6 / 80.0 | **完全相同** |
 | yaml | 75.0 | 63.3 |
 | nobj_snake | 72.8 | 47.8（d1: 80→0） |
-spread：CPU 7.2 pp → Vulkan 32.2 pp。
-即：**温度 0 的读数在 1B 档不是后端不变的**——同 prompt 下 argmax 近似并列被数值差异翻掉，级联成 20+ pp 的差。
-（注：这一组是修正前数据，保留就是为了展示后端敏感性。）
-速度：`llama-bench` 1B `tg256`：CPU 88.1 tok/s，Vulkan 120.0 tok/s（`Vulkan0: AMD Radeon 780M (RADV PHOENIX)`, 33.6 GiB）。
-ROCm 后端在 gfx1103 上：FA over K/V 被禁用 + 今天 3 次 GPU 复位（`MES might be in unrecoverable state`），不适合跑批量。
+| spread：CPU 7.2 pp → Vulkan 32.2 pp。 | | |
+| 即：**温度 0 的读数在 1B 档不是后端不变的**——同 prompt 下 argmax 近似并列被数值差异翻掉，级联成 20+ pp 的差。 | | |
+| （注：这一组是修正前数据，保留就是为了展示后端敏感性。） | | |
+| 速度：`llama-bench` 1B `tg256`：CPU 88.1 tok/s，Vulkan 120.0 tok/s（`Vulkan0: AMD Radeon 780M (RADV PHOENIX)`, 33.6 GiB）。 | | |
+| ROCm 后端在 gfx1103 上：FA over K/V 被禁用 + 今天 3 次 GPU 复位（`MES might be in unrecoverable state`），不适合跑批量。 | | |
 
 结论：**主测用 CPU（确定性、无驱动风险）**；Vulkan 用于提速与"后端稳健性"因子；每格必须至少 2 后端 + replicate block 复现，否则不进论文。
 
@@ -219,7 +219,7 @@ npx tsx bench/model-read/failcases.ts out/fixed-en-cpu.jsonl --corpus=cs --arm=c
 MiniCPM5-1B，zh 臂（CJK 键 + 全角冒号 `：`），4 个真实 payload × 15 题 × 3 深度：
 
 | 格式 | acc% | **noans%** | acc\|ans |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | prose | 64.4 | **0** | 64.4 |
 | nobj_snake | 26.7 | 56 | 60.0 |
 | nobj | 20.0 | 67 | 60.0 |
@@ -231,7 +231,7 @@ MiniCPM5-1B，zh 臂（CJK 键 + 全角冒号 `：`），4 个真实 payload × 
 ## 2. EN 同口径（greedy / 采样）
 
 | 格式 | greedy acc | noans | acc\|ans | 采样 acc | noans | acc\|ans |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | prose | 92.2 | 0 | 92.2 | 89.2 | 0 | 89.2 |
 | yaml_hazard | 89.4 | 0 | 89.4 | 74.4 | 13 | 85.1 |
 | nobj | 88.9 | 0 | 88.9 | 74.2 | 13 | 84.8 |
@@ -246,7 +246,7 @@ prose 在**任何档位、任何解码**下 noans 都是 0：自然散文能锁�
 ## 3. 规模阶梯（同语料同网格，Vulkan）
 
 | 档位 | greedy spread | noans% | 采样 spread | noans% |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | MiniCPM5-1B | 23.3 pp | 0–17 | 24.2 pp | 13–21（prose 0） |
 | Qwen3.5-2B | **4.4 pp** | **全 0** | 5.9 pp | **全 0** |
 | Qwen3.5-4B | **0.0 pp**（全 100%） | 0 | 0.0 pp | 0 |
@@ -256,7 +256,7 @@ prose 在**任何档位、任何解码**下 noans 都是 0：自然散文能锁�
 ## 4. 长度 vs 嵌套（回答"是不是文本太长"）
 
 | 格式 | d1 tokens | d7 tokens | token 增长 | 深度斜率 pp/level | acc | 不作答 |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | json | 522 | 660 | +26.4% | −3.33 | 83.9 | 8% |
 | xml | 625 | 793 | +26.9% | −3.61 | 68.9 | 17% |
 | yaml_hazard | 507 | 585 | +15.4% | +0.56 | 89.4 | 0% |
@@ -275,7 +275,7 @@ prose 在**任何档位、任何解码**下 noans 都是 0：自然散文能锁�
 1B / Vulkan / greedy，同布局只换键名（`nobj` 显示名 / `nobj_snake` / `nobj_verbose` 自解释长键）：
 
 | 问题措辞 | display | snake | verbose |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | natural（"what is its capital?"） | **90.6** | 85.0 | 83.9 |
 | fieldref（"what is written in the field `capital`?"） | **90.0** | 83.9 | 83.9 |
 
@@ -318,7 +318,7 @@ JSONL 新增 `qstyle` 与 `questions[]` 字段供审计。）
 用 `analyze.mts --maxitem=2` 把两次 `--items` 不同的跑限制到**同一 payload 子集**（items 0–2，n=135，同一判分器）：
 
 | 条件 | nobj（显示名键） | nobj_snake | nobj_verbose（自解释长键） | 极差 |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | natural 第 1 次 | 88.9 | 88.1 | 85.9 | 3.0 pp（全部 n.s.） |
 | natural 第 2 次（重复） | 88.1 | 86.7 | 85.9 | 2.2 pp（全部 n.s.） |
 | **fieldref（真臂）** | 80.7 | 80.0 | 77.8 | 2.9 pp（全部 n.s.） |
@@ -350,7 +350,7 @@ CS 语料 EN，`--records 3 --depths 1,4,7 --items 8`，Vulkan，protocol block�
 与「重复指令」两个混淆拆开——`fieldref` 同时改了这两件事）。
 
 | 键名风格 | natural | instr（+每题指令） | fieldref（引用字段名+指令） |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 显示名 `Capital` | **91.7** | 52.8 | 73.9 |
 | snake `capital` | 85.0 | 59.4 | 74.4 |
 | 自解释长键 `country_capital_city` | 82.8 | 48.1 | **77.2** |
@@ -377,7 +377,7 @@ CS 语料 EN，`--records 3 --depths 1,4,7 --items 8`，Vulkan，protocol block�
 用**同一个判分器**扫描回复的**每一行**做贪心匹配，测可挽回上限：
 
 | 文件 | 臂 | positional% | 读取器上限% | binding gap |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | key8-instr | nobj | 52.8 | 55.8 | **+3.1 pp** |
 | key8-instr | nobj_snake / verbose | 59.4 / 48.1 | 60.0 / 49.2 | +0.6 / +1.1 |
 | key8-natural | 三臂 | 91.7 / 85.0 / 82.8 | 相同 | 0.0–0.3 |
@@ -402,7 +402,7 @@ CS 语料 EN，`--records 3 --depths 1,4,7 --items 8`，Vulkan，protocol block�
 ## 7.1 七臂设计（结构固定 = NObj，只改键名；自然措辞；n=360/格）
 
 | 臂 | 键名例子 | token | acc% | vs 规范短键（McNemar） |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | `nobj_opaque` | `attr_01` | 508.5 | **5.3** | `296/7 z=16.60 p<0.01` |
 | `nobj_abbrev` | `cap`, `lang` | **418.5**（最短） | 69.2 | `68/9 z=6.72 p<0.01` |
 | `nobj_rare` | `vernacular_tongue`, `vexillary_colour_count` | 604.5 | 78.1 | `51/24 z=3.12 p<0.01` |
@@ -425,7 +425,7 @@ CS 语料 EN，`--records 3 --depths 1,4,7 --items 8`，Vulkan，protocol block�
 ## 7.2 措辞 × 键名（修正版，n=360/格）
 
 | 键名 | natural | instr（每题追加指令） | fieldref（引用字段名） |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 显示名 | 91.4 | 53.6 | 73.9 |
 | 规范短键 | 85.6 | 57.8 | 74.7 |
 | 显式堆叠键 | 91.4 | **77.8** | 75.6 |
@@ -448,7 +448,7 @@ PPL 测的是序列可预测性，不是词频惯例。`llama-tokenize --scores`
 ## 8.1 七臂在 1B / 2B（EN，natural，n=360/格，同 payload）
 
 | 键名臂 | 键名例子 | 1B acc% | 2B acc% | 2B 相对规范短键 |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | `opaque` | `attr_01` | 5.3 | **63.3** | −32.5 pp（`118/1 z=10.73 p<0.01`） |
 | `abbrev` | `cap` `lang` | 69.2 | 92.2 | −3.6 pp（`18/5 z=2.71 p<0.01`） |
 | `rare` | `vernacular_tongue` | 78.1 | 94.7 | −1.1 n.s. |
@@ -467,7 +467,7 @@ PPL 测的是序列可预测性，不是词频惯例。`llama-tokenize --scores`
 ## 8.2 中文提问下的六臂（1B，n=360/格）
 
 | 键名臂 | acc% | noans% | acc\|ans |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `verbose`（英文堆叠键） | **41.4** | 33 | 62.1 |
 | `nobj`（CJK 显示名 `首都`） | 24.7 | 67 | **74.2** |
 | `cjkstack`（`国家首都城市`） | 20.3 | 71 | 69.5 |
@@ -485,7 +485,7 @@ PPL 测的是序列可预测性，不是词频惯例。`llama-tokenize --scores`
 ## 8.3 三臂 @2B / 中文提问（控制实验）
 
 | 键名臂 | acc% | noans% | vs CJK 显示名 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `nobj`（`首都`） | **91.9** | 0 | (reference) |
 | `verbose`（`country_capital_city`） | 82.2 | 0 | −9.7 pp（`39/4 z=5.34 p<0.01`） |
 | `opaque`（`attr_01`） | 47.5 | 0 | −44.4 pp（`165/5 z=12.27 p<0.01`） |

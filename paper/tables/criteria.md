@@ -1,12 +1,12 @@
 **The criteria package: what the tolerance rungs are defined on**
 
 | implementation | role | graded pass | graded fail | ungraded probe | skipped |
-|:---|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: |
 | `nobj-ref` | reference | 155 | 0 | 6 | 0 |
 | `nobj-py` | core | 79 | 0 | 6 | 76 |
 
 | claim | denominator | value |
-|:---|---:|---:|
+| :--- | ---: | ---: |
 | engineering conformance of the reference implementation | 155 graded cases | 155/155 |
 | core-profile independence (second implementation, written from the profile text) | 79 graded cases | 79/79 |
 | cross-implementation coverage | 155 graded cases | 79 (51%) |

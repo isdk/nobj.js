@@ -1,7 +1,7 @@
 **On the read side, a forgiving extractor buys almost nothing**
 
 | run (question wording) | arm | positional acc% | binding ceiling acc% | gap pp | answered facts |
-|:---|---:|---:|---:|---:|---:|
+| :--- | ---: | ---: | ---: | ---: | ---: |
 | natural wording | `display` | 91.4 | 91.4 | +0.00 | 360 |
 | natural wording | `snake` | 85.6 | 85.8 | +0.28 | 360 |
 | natural wording | `abbrev` | 69.2 | 71.1 | +1.94 | 360 |

@@ -21,7 +21,7 @@ I-21（档位收口与功能开关）。
 ## 索引（已修复 / 已裁决 / 已结案：证据在提交里；本表截至 2026-11-13）
 
 | ID | 结论 | 提交 |
-|---|---|---|
+| --- | --- | --- |
 | I-1 | `core-0.1` 的布尔词表只有英文，与"CJK 键与值"冲突 → 按档位补齐词表，裁决 D4 | `75a9bc7` |
 | I-2 | 无 schema 的推断模式文档/实现/语料三者不一致 → 裁决 D5：`undefined` ≡ `{}`，推断只在 `full` | `75a9bc7` |
 | I-3 | 无 schema 模式下往返性质被破坏 → 随 D5 修复；论文措辞限定为 full 档 | `75a9bc7` |
@@ -55,7 +55,7 @@ I-21（档位收口与功能开关）。
 复现：在 `src/nobj-parse.ts` 的两处 fastpath（含 ` ``` ` 围栏且语言为 json；或 `isJsonObjectStr(text.trim())`）上加 `process.env.NOBJ_NO_JSON_FASTPATH === '1'` 门控，然后跑一遍语料的 parse 用例，逐条比对开/关结果。
 
 | 指标 | 数 |
-|---|---|
+| --- | --- |
 | 计分的 parse 用例 | 85 |
 | 开 fastpath 通过 | 72 |
 | 关 fastpath 通过 | 70 |
@@ -79,7 +79,7 @@ I-21（档位收口与功能开关）。
 实测边界（当时的复现脚本 `dbg4.ts` 已删除；下表摘录保留，行为现由 `test/nobj-parse.fieldlabel.test.ts` 固定）：
 
 | 输入 | 无 schema | **有 schema（声明该显示名）** |
-|---|---|---|
+| --- | --- | --- |
 | `Official language: Italian\nCapital: Berlin` | 返回原始字符串 | `{"Official language":"Italian","Capital":"Berlin"}` |
 | `official_language: Italian`（schema 声明的是 `Official language`） | 字符串 | 只拿到 `Capital`（不会把 snake 猜成显示名） |
 
@@ -93,7 +93,7 @@ I-21（档位收口与功能开关）。
 `NObjParseNext(text, {}, {profile:'full'})`：
 
 | 输入 | 结果 |
-|---|---|
+| --- | --- |
 | `country: France\ncapital: Berlin` | `{country:'France',capital:'Berlin'}` |
 | `Country: France\nOfficial language: Italian` | **返回原始字符串**（推断不出任何键） |
 
@@ -116,7 +116,7 @@ I-21（档位收口与功能开关）。
 当时的复现脚本 `dbg9.ts` 已删除；该边界现由 `test/nobj-tolerance.test.ts` 固定（declared-only vs any-field-line 两种边界规则）：
 
 | 输入 | 输出 |
-|---|---|
+| --- | --- |
 | `Capital: Berlin\nOfficial language: Italian` | `{"capital":"Berlin","language":"Italian"}` |
 | `Capital: Berlin\nlanguage: Italian` | `{"capital":"Berlin\\nlanguage: Italian"}` |
 | `Capital: Berlin\nregion: Corsica\nOfficial language: Italian` | `{"capital":"Berlin\\nregion: Corsica","language":"Italian"}` |
@@ -176,7 +176,7 @@ if (line.indent === baseIndent && (isDirective || i > maxKnownLineIdx)
 提示因子 = 值只含 `'` / 只含 `"` / 两者都含；写法 = 双引号 / 按内容翻转引号（不转义）/ 缩进块 / 一行不引号。
 
 | 值类别 | 双引号 | 翻转引号 | 缩进块 | 一行 |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | 只含 `'` | 0 | 0 | 0 | 0 |
 | 只含 `"` | 33 | 0 | 0 | 17 |
 | 两者都含 | 33 | 67 | **83** | 33 |
@@ -212,7 +212,7 @@ if (line.indent === baseIndent && (isDirective || i > maxKnownLineIdx)
 实测收益（`bench/model-write/probes/whole-line-quote-rule.mts`，只改预处理、重解析、重评分）：
 
 | 记录集 | 含整行引号的行 | 精确恢复字段：现产 → 加 I-23 容忍 |
-|---|---|---|
+| --- | --- | --- |
 | `quote-2b-v5.jsonl` | 56/144 (38.9%) | 83 → **122**（+47% 相对） |
 | `quote-2b-v6.jsonl` | 10/144 (6.9%) | 73 → 83（+14%） |
 | `quote-1b-v3.jsonl` | 26/144 (18.1%) | 15 → 17（+13%） |
@@ -223,7 +223,7 @@ if (line.indent === baseIndent && (isDirective || i > maxKnownLineIdx)
 fid%（每格 n=36，`temperature=0, seed=42, thinking off`）：
 
 | 因子 | 臂 | MiniCPM5-1B | Qwen3.5-2B |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 续写缩进单位 | 2 空格 | **91.7** | 86.1 |
 | | 4 空格 | 50.0 | 63.9 |
 | | tab | 55.6 | 63.9 |

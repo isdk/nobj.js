@@ -24,7 +24,7 @@
 ## 1. 协议条款（写死，避免自己骗自己）
 
 | 条款 | 内容 |
-|---|---|
+| --- | --- |
 | **canary tier** | 主测体是本地量化小模型；前沿模型只作 control。理由：Format Tax 类论文自陈近期闭源模型几乎无 tax；relay 论文（arXiv 2607.09678）自陈强 relay 全格式 ≥0.973、弱 relay 离散度 ×8.7。实测确认：1B 极差 23.3 pp，2B 4.4 pp，4B 0.0 pp。 |
 | **同事实控制** | 每种深度下事实条数恒定（`--facts`），变的只有嵌套层数与渲染语法。 |
 | **答案格式恒定** | 所有处理组都用 `Q<n>: <value>` 行格式作答；它是常量，故不影响组间比较。它本身是一笔格式税，`free` 对照臂仍未做。 |
@@ -43,7 +43,7 @@
 ### 2.1 语料与渲染（处理组的定义）
 
 | 文件 | 作用 |
-|---|---|
+| --- | --- |
 | **`corpus-synthetic.mts`** | 合成语料：确定性生成**同一批事实**，按指定深度装进 1..D 层嵌套。`buildItems(n, depth, _, facts)` 必须用返回数组的第 `i` 个（不是 `[0]`，见伪重复 bug）。含 `questions()` 的订单字段问句。 |
 | **`corpus-near-miss-records.mts`** | 多记录 payload：目标记录 + **近似诱饵记录**（near-miss decoys），使答题需要**属性绑定**（锁对记录）而不是读叶子。`buildRecordSets()`。 |
 | **`corpus-commonsense-records.mts`** | 常识语料的**记录构造层**：国家档案，值**故意违反先验**（法国的首都=柏林），每题 gold 是短跨度。含 `CS_PRIOR`（先验值，用于避免「分配值恰好等于真实值」的泄漏）、`CS_VERBOSE`（自解释长键名表）、`QStyle = 'natural' \| 'fieldref'`、`ask()`（两种提问措辞）。`buildCS(items, depth, decoys, lang, qstyle)`；`useCommonsenseKeyMaps()` 把键名表注入 `serialization-arms.mts`（入口必须调用）。 |
@@ -54,14 +54,14 @@
 ### 2.2 跑测
 
 | 文件 | 作用 |
-|---|---|
+| --- | --- |
 | **`collect.mts`** | 唯一产生模型调用的入口（昂贵）。写 JSONL，每行一次调用：`arm / corpus / qstyle / block / rep / sampling / prov / item / depth / format / facts / questions[] / expected[] / got[] / correct / missing / raw`。`raw` 存**模型原文**，因此判分修复可离线重放。臂自动标记：`leak` > `cs` > `bind`（有诱饵）> `single`（深度地板）。选项一律走 `../lib/cli.mts`（同时认 `--x y` 和 `--x=y`，不认识的选项直接报错）。 |
-| **`model-ladder.sh`** | 规模阶梯运维：起**一个** router server（`--models-dir` + `/models/load|unload`），逐模型加载跑网格。端口 8081；**绝不碰 8080（agent 自己的模型）**；`-np 1` 是必须的（iGPU 共享内存下默认 slot 并行在 4B 崩过）。`/models/load` 收的是**文件主名**（`MiniCPM5-1B-Q4_K_M`），带 `.gguf` 会 404。 |
+| **`model-ladder.sh`** | 规模阶梯运维：起**一个** router server（`--models-dir` + `/models/load | unload`），逐模型加载跑网格。端口 8081；**绝不碰 8080（agent 自己的模型）**；`-np 1` 是必须的（iGPU 共享内存下默认 slot 并行在 4B 崩过）。`/models/load` 收的是**文件主名**（`MiniCPM5-1B-Q4_K_M`），带 `.gguf` 会 404。 |
 
 ### 2.3 判分与统计（离线，免费）
 
 | 文件 | 作用 |
-|---|---|
+| --- | --- |
 | **`../lib/answer-score.mts`** | 判分器（两侧共用）。归一化精确匹配 + 数值感知（剥货币/单位）+ 布尔感知 + `zhToDigits()`（`十一`↔`11`）+ `wordToNumber()`（`eleven`）+ 短答案包含。`extractAnswers()` 取**最后一条短候选**（避免模型把问卷复述在前段时抓错），`looksLikeQuestion()` 把「复述问题」判为**未作答**而不是答错（zh 臂实测被标记的行 100% 以问号结尾，关键词误伤 0 例）。 |
 | **`analyze.mts`** | 主统计器：`analyze.mts <jsonl...> --blocks=protocol,replicate --arm=cs --rescore=1 [--maxitem=2]`。`--maxitem` 把行限制到 payload 子集，用来让 `--items` 不同的两次跑可比（第五轮就是靠它发现键名效应对抽样敏感）。输出 `acc% [95%CI]`、`noans%`、`acc\|ans`、对最优臂的**配对 McNemar**、每风格**深度斜率**、极差。`--rescore=1` 用 `raw` 重算判分 → **判分 bug 修复不需要重跑模型**（这是本轮最省钱的机制）。 |
 | **`../lib/stats.mts`** | 统计工具：OLS `slope()`、Wilson `wilson()` / `wilsonStr()`、McNemar `mcNemar()`（`analyze.mts` / `pairwise-compare.mts` 共用，别复制粘贴两份）。 |
@@ -73,7 +73,7 @@
 ### 2.4 诊断与辅助（不调模型，除注明外）
 
 | 文件 | 作用 |
-|---|---|
+| --- | --- |
 | **`yaml-validity-gate.mts`** | 论文级 sanity gate：`yaml` / `yaml_hazard` 臂必须是**合法 YAML-1.2**（`js-yaml` 解析），不能是稻草人。 |
 | **`gguf-provenance.mts`** | provenance 记录 CLI：`npx tsx bench/model-read/gguf-provenance.mts file.gguf` → quant、文件、hash、tensor 数；若存在 `general.sampling.*` 则记录作者建议采样参数（测过的模型都是 `null`，所以采样由协议写死）。解析实现在 `../lib/gguf-metadata.mts`，两个采集器把它写进每一行。 |
 | **`token-cost.mts`** | 每风格 token 开销，用服务端 tokenizer：`POST /tokenize`（注意**在根路径**，`/v1/tokenize` 会 404；router 未载模型时 body 必须带 `model`）。按深度报 d1/d4/d7 与 chars/token。 |
@@ -83,7 +83,7 @@
 ### 2.5 共享库 `bench/lib/`（两侧都用，别在套件里重写）
 
 | 文件 | 作用 |
-|---|---|
+| --- | --- |
 | **`lib/cli.mts`** | 选项解析：`--x y` 与 `--x=y` 都认，`--x --y` 不当值；未知选项报错（曾有过拼错选项被静默当默认值）。 |
 | **`lib/sampling.mts`** | 采样协议常量：`SAMPLING.protocol` / `samplingFor('replicate', rep)` / `NO_THINK`。协议决定只写一处。 |
 | **`lib/llm.mts`** | OpenAI 兼容 chat 客户端。失败**返回**不抛（`error` / `finish` / `reasoningChars` 都要入库）：`finish_reason=length` 的空回复是数据条件，不是传输 bug。 |
