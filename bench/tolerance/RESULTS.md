@@ -13,7 +13,7 @@
 `bench/model-write/out/cd-line-opaque-2b.jsonl`：采数时实现 commit `771fd16`（clean）· 源指纹 `5c4ed16d9fa7` · 评分代码 `a7d3081f838d` · 判据 `1f909d8ebdf3` · 判据包 commit `41ae6e8` · 生成器 `2709f23792a3` · 输入字节 sha `7ac9f89f4673`。
 `bench/model-write/out/writer-1b.jsonl`：采数时实现 commit `771fd16`（clean）· 源指纹 `5c4ed16d9fa7` · 评分代码 `a7d3081f838d` · 判据 `1f909d8ebdf3` · 判据包 commit `41ae6e8` · 生成器 `2709f23792a3` · 输入字节 sha `ec8f30e2d499`。
 `bench/model-write/out/writer-2b.jsonl`：采数时实现 commit `771fd16`（clean）· 源指纹 `5c4ed16d9fa7` · 评分代码 `a7d3081f838d` · 判据 `1f909d8ebdf3` · 判据包 commit `41ae6e8` · 生成器 `2709f23792a3` · 输入字节 sha `18fb5e17b15d`。
-本次生成时 HEAD 是 `c62b157`——与采数 commit 不同并不作废结果，但引用时要说清引用的是采数那一个。
+本次生成时 HEAD 是 `3958f24`——与采数 commit 不同并不作废结果，但引用时要说清引用的是采数那一个。
 输入：`bench/model-write/out/cd-json-display-1b.jsonl` `bench/model-write/out/cd-json-display-2b.jsonl` `bench/model-write/out/cd-json-object-1b.jsonl` `bench/model-write/out/cd-json-object-2b.jsonl` `bench/model-write/out/cd-line-abbrev-1b.jsonl` `bench/model-write/out/cd-line-abbrev-2b.jsonl` `bench/model-write/out/cd-line-display-1b.jsonl` `bench/model-write/out/cd-line-display-2b.jsonl` `bench/model-write/out/cd-line-opaque-1b.jsonl` `bench/model-write/out/cd-line-opaque-2b.jsonl` `bench/model-write/out/writer-1b.jsonl` `bench/model-write/out/writer-2b.jsonl`（共 288 条模型输出；
 其中 79 条以 ``` 围栏开头、64 条能整体 `JSON.parse` ——
 所以 L0/L7 那两列的 0 是这批字节的性质，不是 reader 的 bug。
