@@ -374,3 +374,41 @@ GitHub 推送 2026-11-30T23:05:40Z），不是 stamp 上印的 `0.1.2`。
 `bd99943..v0.1.3` 之间 `src/` 逐字相同，只动了 docs/CHANGELOG/版本号，stamp 里从此有 commit）。
 那 12 份报告还没重新 derive，所以 ladder 表的注与记录下的 stamp 现在不一致，`paper.test.ts` 的漂移检查
 因此红——这是闸门在说话，不是回归。本条等重新 derive 完再进索引。
+
+**2026-12-01 晚：选“钉最新 0.2.0”**。`@isdk/json-repair@0.2.0` 已发（npm `latest`，GitHub `v0.2.0`），
+依赖工仓干净，因此路 A/B 已落地、重新 derive 不再被拦。代价由 `I-40` 承担：0.2.0 把几个修复变成默认，
+ladder 要按新行为重测。**外部复现条件从此是装 `@isdk/json-repair@0.2.0`**，不是 stamp 上印的 `0.1.2`，
+也不是 2026-11-29 那天那份工作树。
+
+## I-40（已钉住，待重测）依赖的**默认开关**会渗进 ladder 的档位含义：0.2.0 把“在散文里定位 JSON”变成默认（截至 2026-12-01）
+
+**怎么发现的**：发布 0.2.0 之后跑 `bench/tolerance/ladder.test.mts`，`brackets the NObj ladder ...` 那条红了——
+L7（`channel: 'repair'`，note 写的是 "a general repair tool handed the raw bytes"）现在能读围栏里的 JSON。
+探针显示 NObj 自己的 R5/R6 也在渗：
+
+- `'{ Capital: Berlin } sure, and then: { Capital: Paris }'` 在 `profile: 'full'` 下给出 `Capital: Paris`——
+  库的片段排名挑了后一个片段，**不是** NObj 被交给的那一段；
+- `{ Country: France, Note: None }`（`Note` 未声明类型）给出 `Note: null`，而 NObj 的规范是
+  “契约没指名类型的值按字面取文本”。
+
+**为什么算缺陷**：ladder 的每一档是“生产者只需要遵守这些”的**契约声明**，档位含义只能由 NObj 的开关决定。
+依赖的默认值决定的事若进了表，就等于宣告了一条没人申请过的容差；而 0.2.0 自己的 changelog 把
+`locate`/`wrapArrays` 标成 BREAKING，说明“升级不改语义”这个假设不成立（`I-22` 是同一事故的测量版本，
+`I-39` 是它的出处版本问题）。
+
+**钉住了什么**：
+
+- `src/options.ts` 的 `REPAIR_BASE` 把 NObj 依赖的 7 个依赖开关**写出来**：`locate:false`、`literals:false`、
+  `wrapArrays:true`、`dangling:true`、`escapes:'json5'`、`unescapedQuotes:'keep'`、`comments:false`。
+  类型取它与依赖 `RepairOptions` 的交集：依赖改名/删开关就编译不过，而不是静默回到它的默认值。
+  其中 `wrapArrays` 与 `escapes` 是**有意接受**的新行为（声明列表下的单个对象成一项；值里的 `\n`
+  按换行读），因此 `test/nobj-json-repair-options.test.ts` 把这两条按行为钉住。
+- `bench/tolerance/ladder.mts` 的 `REPAIR_BRACKET` 记下 bracket 是**哪个库的哪个版本**（`@isdk/json-repair@0.2.0`）。
+  bracket 故意不传选项（测的就是它自己的默认值），所以版本就是它的含义：`repairBracketIssues()` 进了
+  `rungIssues`，装了别的 minor 就拒绝跑仪器。
+- `fences` 与 `locate` 的分工从此明确：读围栏只有 R3（`fences: extract`）一档，`locate:false` 保证上沿
+  不会替 NObj 做这件事。
+
+**待做**：12 份 ladder 报告与依赖 reader 的评分表要按 0.2.0 重新 derive（模型字节不变）；数字动了的档
+要改 `bench/tolerance/ladder.mts` 里的 note 与论文相应数字。若之后想把 0.2.0 的“定位/片段排名”本身
+当成一个测量对象，那要**新增一档并明说**，不能让它藏在 R5/R6 里。

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+import type { RepairOptions as LibRepairOptions } from '@isdk/json-repair'
+
 /**
  * Shared option surface for both directions of NObj.
  *
@@ -176,10 +178,49 @@ export interface JsonRepairOptions {
   keyMatching: boolean
   /** What ends a captured value: at declared keys only, or at any key-shaped text. */
   stringCaptureStrategy: 'conservative' | 'aggressive'
+  /** Finding JSON inside prose. NObj's own `fences` switch owns that; the repair rung must not buy it. */
+  locate: boolean
+  /** Reading another language's bare tokens (`None`, `undefined`) as a literal. A value whose
+   *  contract names no type stays the text the model wrote. */
+  literals: boolean
+  /** A record where the contract declares a list is read as one item of it. */
+  wrapArrays: boolean
+  /** A key or separator the output was cut off at is dropped, and reported by the library. */
+  dangling: boolean
+  /** How much a backslash is trusted as an escape. */
+  escapes: 'json5' | 'json' | 'raw'
+  /** Where a quoted value ends when its own quote was left open. NObj's boundary rules decide that. */
+  unescapedQuotes: 'keep' | 'declared' | 'lookahead'
+  /** Skipping comment syntax between members. In a label-per-line contract `#` is content. */
+  comments: boolean
+}
+
+/**
+ * What NObj relies on from the repair library, stated rather than inherited (ISSUES I-40).
+ *
+ * `@isdk/json-repair@0.2.0` turned locating, list-wrapping, foreign literals and escape decoding on
+ * by default. Those are its choices, and a dependency's defaults are not this contract: a rung whose
+ * behaviour moves when the library upgrades reports a tolerance nobody asked for (ISSUES I-22 is the
+ * same accident, measured). So every switch the parse depends on is written here. The two that change
+ * 0.1.x behaviour are `wrapArrays` and `escapes`, and they are written down because they are wanted:
+ * a record under a declared list is one item, and a backslash-n written in a value means the newline
+ * the model typed rather than the two characters it spelled.
+ * The intersection type is the guard: if the library renames a switch, this stops compiling instead
+ * of quietly going back to its defaults.
+ */
+const REPAIR_BASE: LibRepairOptions & Omit<JsonRepairOptions, 'keyMatching' | 'stringCaptureStrategy'> = {
+  locate: false,
+  literals: false,
+  wrapArrays: true,
+  dangling: true,
+  escapes: 'json5',
+  unescapedQuotes: 'keep',
+  comments: false,
 }
 
 export function jsonRepairOptionsOf(options: ResolvedNObjOptions): JsonRepairOptions {
   return {
+    ...REPAIR_BASE,
     keyMatching: options.keyNames === 'normalized',
     stringCaptureStrategy: options.boundaries === 'any-field-line' ? 'conservative' : 'aggressive',
   }

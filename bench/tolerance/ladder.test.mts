@@ -11,7 +11,7 @@
  *     cannot — a tolerance that can never be seen is not a rung, it is decoration.
  */
 import { describe, it, expect } from 'vitest'
-import { LADDER, nobjRungs, rungIssues, parseAt } from './ladder.mts'
+import { LADDER, REPAIR_BRACKET, nobjRungs, repairBracketIssues, rungIssues, parseAt } from './ladder.mts'
 import { OPTION_DOMAINS } from '@isdk/nobj-conformance'
 import { keyNorm, litEq } from '../model-write/field-score.mts'
 import { NObjParseNext } from '../../src/nobj-parse.ts'
@@ -113,9 +113,38 @@ describe('the tolerance ladder is an instrument, not a wish', () => {
     expect(await parseAt(LADDER[0], fenced, SCHEMA, NObjParseNext)).toBeNull()
     expect(await parseAt(LADDER[0], lines, SCHEMA, NObjParseNext)).toBeNull()
     expect(Object.keys((await parseAt(nobjRungs(LADDER)[0], lines, SCHEMA, NObjParseNext)) ?? {})).toHaveLength(3)
-    // the repair bracket takes the bytes as-is: it is not the fence-stripping json_repair reader
-    expect(await parseAt(LADDER.at(-1)!, fenced, SCHEMA, NObjParseNext)).toBeNull()
+    // the repair bracket is what a general repair tool makes of the bytes, at the version named by
+    // REPAIR_BRACKET. Since 0.2.0 that tool locates JSON inside prose, so the fence fixture reads:
+    // the bracket stopped being fence-blind on 2026-12-01, and the rung note says so out loud.
+    expect(Object.keys((await parseAt(LADDER.at(-1)!, fenced, SCHEMA, NObjParseNext)) ?? {})).toHaveLength(3)
     expect(Object.keys((await parseAt(LADDER.at(-1)!, '{ Country: France, Capital: Berlin }', SCHEMA, NObjParseNext)) ?? {})).toEqual(['Country', 'Capital'])
+  })
+})
+
+/**
+ * ISSUES I-40. The bracket above the ladder is not an NObj claim, but it is a measured number in a
+ * table, and a table has to say which tool and which version produced it. A dependency that changes
+ * its defaults changes the bracket's meaning underneath the paper — 0.2.0 did exactly that by turning
+ * locating on — so the version is part of the instrument and a mismatch is a defect, not a detail.
+ */
+describe('the repair bracket names the library and the version it means', () => {
+  it('declares the dependency and the version the bracket was written against', () => {
+    expect(REPAIR_BRACKET.name).toBe('@isdk/json-repair')
+    expect(REPAIR_BRACKET.pinned).toMatch(/^\d+\.\d+\.\d+$/)
+  })
+
+  it('the installed dependency is the one the bracket describes', () => {
+    expect(repairBracketIssues()).toEqual([])
+  })
+
+  it('a different dependency version is an instrument defect until the bracket is re-read', () => {
+    expect(repairBracketIssues('@isdk/json-repair 9.9.9+deadbee')).toHaveLength(1)
+    // a patch release does not change what the bracket means
+    expect(repairBracketIssues(`${REPAIR_BRACKET.pinned}+1a2b3c4`)).toEqual([])
+  })
+
+  it('the bracket hands the tool its own defaults, so the version is what pins the meaning', () => {
+    expect(REPAIR_BRACKET.options).toEqual({})
   })
 })
 

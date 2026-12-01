@@ -21,6 +21,7 @@
  * the NObj claim, so they are scored but never quoted as "NObj parses X%".
  */
 import { OPTION_DOMAINS } from '@isdk/nobj-conformance'
+import { implDeps } from '../../conformance/stamps.ts'
 import { resolveOptions, type NObjOptions } from '../../src/options.ts'
 import { flattenKeys, type LeafMap, type Reader } from '../model-write/readers.mts'
 
@@ -79,9 +80,10 @@ export const LADDER: Rung[] = [
     'an undeclared `Junk: x` line ends the value above it instead of joining it — measured, but NOT production (ISSUES I-11)'),
   {
     id: 'L7', label: '+ external JSON repair, bytes as-is', tolerates: [...R6, 'external json-repair'], channel: 'repair', options: {},
-    note: 'outside the format claim: a general repair tool handed the raw bytes (no fence stripping, '
-      + 'unlike the json_repair reader in bench/model-write/readers.mts, which pre-strips fences — '
-      + 'the two numbers are NOT the same quantity)',
+    note: 'outside the format claim: a general repair tool handed the raw bytes, at the release named by '
+      + 'REPAIR_BRACKET. Since 0.2.0 that tool also locates JSON inside prose, so this bracket is no longer '
+      + 'fence-blind; it still differs from the json_repair reader in bench/model-write/readers.mts, which '
+      + 'strips fences before the tool sees them — the two numbers are NOT the same quantity)',
   },
 ]
 
@@ -124,7 +126,41 @@ export function rungIssues(ladder: Rung[] = LADDER): string[] {
     for (const s of SWITCHES)
       if (mine[s] !== shipped[s]) issues.push(`${top.id} resolves ${s}=${String(mine[s])}, production resolves ${s}=${String(shipped[s])}`)
   }
+  issues.push(...repairBracketIssues())
   return issues
+}
+
+/**
+ * The bracket above the ladder is a named tool at a named version, not a mood (ISSUES I-40).
+ *
+ * It is scored but never quoted as "NObj parses X%", so it is tempting to let it mean whatever the
+ * installed library happens to do. That is how a table quietly changes: `@isdk/json-repair@0.2.0`
+ * turned locating-on-by-default into part of "hand the bytes to a general repair tool", which is a
+ * different quantity from the one written on 2026-11-29. So the release the bracket was written
+ * against is recorded here, and the instrument refuses to run until the notes are re-read.
+ */
+export const REPAIR_BRACKET = {
+  name: '@isdk/json-repair',
+  /** the release whose defaults this bracket describes; a patch is fine, another minor is a new meaning */
+  pinned: '0.2.0',
+  /** deliberately empty — the tool is measured at its own defaults, which is exactly why the version has to be pinned */
+  options: {},
+} as const
+
+/** Why the bracket cannot be quoted, in the words a gate prints. */
+export function repairBracketIssues(
+  installed: string | undefined = implDeps()[REPAIR_BRACKET.name]
+): string[] {
+  if (!installed)
+    return [`${REPAIR_BRACKET.name} is not installed, so the repair bracket measures nothing`]
+  const [got, want] = [installed.split('+')[0].split('.'), REPAIR_BRACKET.pinned.split('.')]
+  if (got[0] !== want[0] || got[1] !== want[1])
+    return [
+      `the repair bracket describes ${REPAIR_BRACKET.name}@${REPAIR_BRACKET.pinned}, the tree holds ${installed}: `
+      + 'a dependency moves its defaults between minors (0.2.0 turned locating on), so the rung notes '
+      + 'and any quoted number have to be re-read before this ladder runs',
+    ]
+  return []
 }
 
 export type Parse = (text: string, schema: unknown, options: NObjOptions) => Promise<unknown>
@@ -135,7 +171,7 @@ async function externalRepair(text: string): Promise<unknown> {
   const m: any = mod
   const fn = m.jsonRepair ?? m.default?.jsonRepair ?? m.default
   if (typeof fn !== 'function') throw new Error(`@isdk/json-repair exports no repair function (got ${Object.keys(m).join(',')})`)
-  return fn(text, {}, {})
+  return fn(text, {}, REPAIR_BRACKET.options)
 }
 
 /** One rung, one text, one leaf map — or null when this rung cannot read the row at all. */
