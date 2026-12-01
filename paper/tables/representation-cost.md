@@ -1,7 +1,7 @@
 **Representation overhead per arm, counted by the model’s own tokenizer**
 
 | arm (lang/format) | tokenizer | mean tokens | d1 | d7 | token growth d1→d7 | chars/token |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+|:---|---:|---:|---:|---:|---:|---:|
 | `en/nobj` | MiniCPM5-1B-Q4_K_M | 475.1 | 448 | 502 | +12.1% | 3.96 |
 | `en/nobj_snake` | MiniCPM5-1B-Q4_K_M | 457.1 | 430 | 484 | +12.6% | 3.52 |
 | `en/nobj_camel` | MiniCPM5-1B-Q4_K_M | 460.1 | 433 | 487 | +12.5% | 3.71 |

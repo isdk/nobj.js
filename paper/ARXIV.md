@@ -103,14 +103,27 @@ the negative results are in `PRIOR-ART-2026-12-01.md`. Short form:
   undeclared keys). It is therefore the earliest dated statement of that apparatus in this neighbourhood,
   and the manuscript now discloses that the upper rungs of the ladder call it — npm `0.1.1` and `0.1.2` on
   2026-01-30, `0.1.3` on 2026-11-30T23:19:07Z, the 26 commits between them public since the push of
-  2026-11-30T23:05:40Z — while `core-0.1` and the Python second implementation never do.
-- **What the version stamp does not buy**: the ladder runs carry `@isdk/json-repair: 0.1.2`, because the
-  dependency's version field did not move between January and the `0.1.3` release, even though the fixes its
-  rows depend on landed on 2026-11-09/10. Under a workspace dependency the stamp reads the linked package's
-  version string, so it names a January tarball that would not reproduce those rows. Open ledger item
-  `I-39`: stamp the dependency's commit, not its version, and let a dirty dependency tree fail the gate.
-  Reproducing the ladder numbers from outside this monorepo now needs `0.1.3` installed, which npm has had
-  since 2026-11-30.
+  2026-11-30T23:05:40Z, and `0.2.0` on 2026-12-01T11:12:32Z — while `core-0.1` and the Python second
+  implementation never do.
+- **What the release changed, and what it did not change**: `0.2.0` makes locating JSON inside prose, and
+  reading a record as one item of a declared list, its defaults (its own changelog marks both BREAKING).
+  NObj states the switches it relies on instead of inheriting them, so re-deriving the 12 ladder reports on
+  `0.2.0` left every NObj rung (L1–L6) unchanged field for field; only the external repair bracket moved,
+  0.0 → 81.3 field recall on the two brace-shaped output groups and 0.0 on the other six. The manuscript
+  now states the bracket as a release (§4, §5.5, and the table note prints
+  `@isdk/json-repair@0.2.0+5dd9e86`), and `bench/tolerance/ladder.mts` refuses the instrument when the tree
+  holds another minor (`I-40`). For the disclosure ledger this means one more own-publication date:
+  locating JSON inside prose, multi-fragment ranking against a schema, and the discard accounting
+  (`discarded`, `onDiscard`, the repair flags) are **public A-pool material from 2026-12-01**.
+- **What the version stamp used not to buy, now closed**: the ladder runs first collected on 2026-11-29
+  carried `@isdk/json-repair: 0.1.2`, because under a workspace dependency the stamp read the linked
+  package's version string, which had not moved between January and the `0.1.3` release, even though the
+  fixes those rows depend on landed on 2026-11-09/10 — so the stamp named a January tarball that would not
+  reproduce them. The stamp now carries `version+commit` for a linked dependency, a dirty dependency tree
+  fails the gate (`src`, `dist`, `py`, `package.json`), and recorded runs are never rewritten after the fact:
+  they get a drift note instead (`depDrift()`). Ledger `I-39`, closed by re-deriving these rows against the
+  clean release. **Reproducing the ladder from outside this monorepo needs `@isdk/json-repair@0.2.0`**
+  installed — not `latest`, and not the version the old stamp printed.
 - **New open item this creates**: `isdk/nobj.js` and the criteria package are **not** public (the org's 54
   public repos do not include them, and `@isdk/nobj` has never reached npm). If the A-pool route is taken,
   the criteria package — corpus, profiles, adjudicated cases, the second implementation — has to be
@@ -133,9 +146,10 @@ Position that follows from this, for the owner's decision:
 - **Therefore A-pool defensive publication is the recommendation**, and the two open items are the
   owner's one-line confirmation and, if filing is contemplated at all, a classified search by counsel.
 - **The clock already started on part of it.** Our own json-repair publication is dated 2026-01-30 by
-  GitHub and npm. Where an inventor's own disclosure carries a grace period, a filing that claims that
-  tolerance-switch content has to be on file by **2027-01-30**; in absolute-novelty practice (EP, CN) the
-  same publication is itself the bar. That leaves the fileable residue, if any, as what json-repair does
+  GitHub and npm, and its November and December releases are dated 2026-11-30 and 2026-12-01. Where an
+  inventor's own disclosure carries a grace period, a filing that claims that tolerance-switch content has
+  to be on file by **2027-01-30** for the January material, and by **2027-12-01** for what `0.2.0` added;
+  in absolute-novelty practice (EP, CN) each of those publications is itself the bar from its own date. That leaves the fileable residue, if any, as what json-repair does
   not contain — specification-defined conformance profiles graded case by case by an independently written
   implementation, and the fixed-layout read-side arm design — and counsel has to confirm the January 2026
   README and API pages do not anticipate that either.

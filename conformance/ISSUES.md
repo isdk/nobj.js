@@ -49,6 +49,7 @@ I-21（档位收口与功能开关）。
 | I-35 | 判据与被判的实现同仓：读判据必须先拿一个实现 → 拆成独立包/仓库 `@isdk/nobj-conformance@0.1.0`（语料指纹 `d35ecabc7163fe63` 搬迁前后不变） | `c15e75a` |
 | I-36 | 合并两个 run 目录后同一实现被判两次（每行列和都对、旧检查全过）→ 新增完整性码 `DUPIMPL`，`loadRuns` 的 `file` 带目录 | `c15e75a` |
 | I-37 | 工程侧消费套件包 `dist`：生成器会无声落后于判据源码；只发 ESM 还会让 CJS 侧崩 → 双格式产物 + `needsBuild()` 新鲜度闸门（`conformance/suite-build.mts`） | `6b95ace` |
+| I-39 | workspace 依赖下，provenance 里的**依赖版本号不指认代码**：ladder 的 stamp 印着 `0.1.2`，用的却是依赖仓库 2026-11-09/10 的修复（npm 上那份 1 月的包复现不了这些行）；依赖工作树脏也不被拦 → `implDeps()` 对被 symlink 到外部仓库的依赖输出 `版本+commit`，依赖仓库里**能进代码的**未提交路径（`src`、`dist`、`py`、`package.json`）同样算不可引用，已记录的 run 不事后改 stamp 但报告与表把漂移说出来（`depDrift()`）；12 份 ladder 报告按干净的 `0.2.0+5dd9e86` 重新 derive | `1b30631` |
 
 ## I-6（2026-11-07 实测）`@isdk/json-repair` 在评分面里的实际占比
 
@@ -333,54 +334,7 @@ Python `py/nobj_core.py` 取 `len(s) - len(s.lstrip(" "))`（**tab 记 0**，因
 
 裁决前，这四条探针在报告里显示为 **open disagreement**，不计入 divergence。
 
-## I-39（未决）workspace 依赖下，provenance 里的**依赖版本号不指认代码**（截至 2026-12-01，从论文 §4 的核对里发现）
-
-**怎么发现的**：论文 §4 要公开披露“阶梯上沿调用 `@isdk/json-repair`”。核版本时撞上不一致：
-`bench/tolerance/out/ladder-*.json` 的 stamp 写 `"@isdk/json-repair": "0.1.2"`，而这些 run 的实现提交是
-`3a2ead0`（2026-11-29），依赖那边 2026-11-09/10 的两个修复（`59c6d36` 认识未加引号文档里声明的多词键、
-`bd99943` 不再忽略声明类型）已在树里；可 `0.1.2` 这个版本号的 npm 发布日是 2026-01-30。
-**stamp 指到的那份包复现不了这些行。**
-
-**根因**：`conformance/stamps.ts` 的 `implDeps()` 读 `node_modules/<name>/package.json` 的 `version`。
-workspace 依赖下那被 symlink 到本地包，而本地包的版本字段从 1 月一直到 2026-11-30 发 `0.1.3` 都没动
-（`v0.1.2..v0.1.3` 共 26 个提交）。**版本号没 bump ≠ 代码没变**：provenance 在“依赖”这个维度上印的是标签，
-不是身份。这一条就是 I-22 当年那句“依赖版本必须进 provenance”没做完的部分。
-
-**另一半缺口**：新鲜度闸门只看本包 `src/` 与套件包语料指纹；**依赖包的工作树脏不会被拦**。
-依赖未提交的改动能静默进入一个标记为 clean 的 run。
-
-**裁决**（前两条会改变已有 run 的可比性，先写在这里再动实现）：
-
-- **路 A**：`implDeps()` 除版本外再记依赖的 **commit sha + 工作树是否 dirty**（workspace 内可直接解析；
-  外部依赖退化为 registry 的 `integrity` 字段）。代价：stamp 结构变 → 已记录的 run 要重新 derive 报告
-  （读同一批 jsonl，**不重跑模型**），`paper/gen-tables.mts` 里的注跟着重贴。
-- **路 B**：把依赖脏也计为 dirty（写 run / 报告即拒）。代价：跨包并行开发时会被频密挡住——但这正是
-  I-22 想要的效果。
-- **路 C**：只在文档里加一句“依赖版本不指认代码”的免责。代价：把可复现性推给读者，A 池的价值也跟着掉。
-
-裁决前，`ladder` 相关数字的外部复现条件是**装到 `@isdk/json-repair@0.1.3`**（npm 2026-11-30T23:19:07Z，
-GitHub 推送 2026-11-30T23:05:40Z），不是 stamp 上印的 `0.1.2`。
-
-**2026-12-01 定为路 A + 路 B**：`implDeps()` 从此对被 symlink 到外部仓库的依赖输出
-`版本+commit`（普通安装只给版本，同仓依赖不重复给 commit）；`staleness()` 把依赖仓库里**能进代码的**
-未提交路径（`src`、`dist`、`py` 目录与 `package.json`）也当不可引用——文档与编辑器噪声不算，不然人们只会靠
-`--allow-dirty` 过闸门；`storedStaleness()` 对存下来的 `depDirty` 同样拒。已记录的 run **不事后改 stamp**
-（那是伪造），但报告与表注会把“采数时记的版本”与“现在装的代码”的差说出来（`depDrift()`）。
-
-**它当场报了两件事**（重新 derive 那 12 份 ladder 报告时被拦住）：`@isdk/json-repair` 仓库里解析器源文件
-`parser.ts` 有未提交的转义处理改动，`@isdk/ai-tool` 仓库里 `iterable.ts` 未跟踪。
-阶梯的 reader 调的正是 json-repair，所以**现在这份树无法产出可引用的 ladder 数字**。要么先提交那个
-改动（那么 ladder 要按新行为重测，数字会变），要么先对干净的 `v0.1.3` 重新 derive（数字不变：
-`bd99943..v0.1.3` 之间 `src/` 逐字相同，只动了 docs/CHANGELOG/版本号，stamp 里从此有 commit）。
-那 12 份报告还没重新 derive，所以 ladder 表的注与记录下的 stamp 现在不一致，`paper.test.ts` 的漂移检查
-因此红——这是闸门在说话，不是回归。本条等重新 derive 完再进索引。
-
-**2026-12-01 晚：选“钉最新 0.2.0”**。`@isdk/json-repair@0.2.0` 已发（npm `latest`，GitHub `v0.2.0`），
-依赖工仓干净，因此路 A/B 已落地、重新 derive 不再被拦。代价由 `I-40` 承担：0.2.0 把几个修复变成默认，
-ladder 要按新行为重测。**外部复现条件从此是装 `@isdk/json-repair@0.2.0`**，不是 stamp 上印的 `0.1.2`，
-也不是 2026-11-29 那天那份工作树。
-
-## I-40（已钉住，待重测）依赖的**默认开关**会渗进 ladder 的档位含义：0.2.0 把“在散文里定位 JSON”变成默认（截至 2026-12-01）
+## I-40（已钉住、已重测；留一个未裁决的设计问题）依赖的**默认开关**会渗进 ladder 的档位含义：0.2.0 把“在散文里定位 JSON”变成默认（截至 2026-12-01）
 
 **怎么发现的**：发布 0.2.0 之后跑 `bench/tolerance/ladder.test.mts`，`brackets the NObj ladder ...` 那条红了——
 L7（`channel: 'repair'`，note 写的是 "a general repair tool handed the raw bytes"）现在能读围栏里的 JSON。
@@ -409,6 +363,12 @@ L7（`channel: 'repair'`，note 写的是 "a general repair tool handed the raw 
 - `fences` 与 `locate` 的分工从此明确：读围栏只有 R3（`fences: extract`）一档，`locate:false` 保证上沿
   不会替 NObj 做这件事。
 
-**待做**：12 份 ladder 报告与依赖 reader 的评分表要按 0.2.0 重新 derive（模型字节不变）；数字动了的档
-要改 `bench/tolerance/ladder.mts` 里的 note 与论文相应数字。若之后想把 0.2.0 的“定位/片段排名”本身
-当成一个测量对象，那要**新增一档并明说**，不能让它藏在 R5/R6 里。
+**已重测（2026-12-01 晚）**：12 份 ladder 报告按 `0.2.0+5dd9e86` 重新 derive，模型字节不变。结果干净：
+NObj 自己的六档 L1–L6 **逐字段未变**（`paper/tables/ladder*.md` 与旧表逐字相同），只有括号档动了——
+在两个带花括号的输出组上从 0.0 升到 81.3，另六组仍是 0.0（那些字节里没有花括号可找）。
+所以 0.2.0 的改动对本文主张没有影响，对“括号那一行是什么意思”有：**论文 §4/§5.5 与 ladder 表注已改成
+按 release 说话**（表注现在直接印 `@isdk/json-repair@0.2.0+5dd9e86`）。
+
+**留给裁决的一件事**：要不要把 0.2.0 的“在散文/围栏里定位 JSON + 多片段按 schema 打分排序”当成 ladder 的
+**新档**来测。测了就是一条新数字（并且要按 C2 的规矩说明它不是 NObj 的容差）；不测就维持现状：
+`locate:false` 明写，并在 §4 与表注里说明这件事被排除在外。不要把两种语义塑在同一档里。

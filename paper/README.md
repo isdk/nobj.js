@@ -154,3 +154,19 @@
   记为 `conformance/ISSUES.md` 未决项 **I-39**（provenance 要记依赖的 commit 而非版本；依赖脏=测量脏），
   §4 也照实写明。IP 侧：11 月那批内容自身公开日是 **2026-11-30**，自己的宽限期到 **2027-11-30**，同日起
   它对别人也是在先技术。
+
+- **2026-12-01（同日三补：钉住 `0.2.0`，按新依赖重新 derive，主张未动）**：owner 发布
+  `@isdk/json-repair@0.2.0`（npm **2026-12-01T11:12:32Z**，GitHub `v0.2.0` → `5dd9e86`；已把 npm 包解压到干净目录
+  与工仓 `v0.2.0` 源码逐项探针比对，7/7 行为一致，不是旧 dist）。它把 `locate`（在散文/围栏里定位 JSON）、
+  `wrapArrays`、`literals`、`escapes` 变成默认，changelog 自己把前两条标 BREAKING。所以 NObj 不再继承依赖默认：
+  `src/options.ts` 的 `REPAIR_BASE` 把依赖的 7 个开关**写出来**（`locate:false`、`literals:false`、`wrapArrays:true`、
+  `dangling:true`、`escapes:'json5'`、`unescapedQuotes:'keep'`、`comments:false`），类型取与依赖 `RepairOptions` 的交集
+  ——依赖改名就编译不过，而不是静默回到它的默认值。ladder 的括号档从此**按 release 定义**：`REPAIR_BRACKET.pinned`
+  记下它测的是哪个库的哪个版本（该档故意不传选项，测的就是库自己的默认值，所以版本=含义），装别的 minor 直接拒跑。
+  **重测结果**（12 份报告，模型字节不变）：NObj 自己的六档 L1–L6 **逐字段未变**；括号档在两个带花括号的输出组
+  0.0 → **81.3**，另六组仍 **0.0**（那些字节里没有花括号可定位）。论文改动：摘要措辞、§4 改为“按 release 说话 +
+  依赖 commit 进 stamp”、§5.5 括号条目重写、图 2 注重写、ladder 表注印 `@isdk/json-repair@0.2.0+5dd9e86`、
+  entry 39 补 `0.2.0` 与发布时刻。`I-39` 进索引（路 A/B 已落地，并按干净 release 重新 derive），`I-40` 记下“依赖默认
+  开关渗入档位含义”以及留下的裁决：要不要把 0.2.0 的“定位 + 按 schema 排序候选片段”当成 ladder 的**新档**来测。
+  IP 侧：`0.2.0` 新增的内容（散文内定位 JSON、按 schema 给候选片段排序、`discarded`/`onDiscard`/repair flags）
+  公开日是 **2026-12-01**，自身宽限期到 **2027-12-01**，同日起对别人也是在先技术——可申请的残留又少一块。

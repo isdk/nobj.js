@@ -3,7 +3,7 @@
 _fields recovered by the reader ladder over the recorded bytes (key identity judged after scorer normalization); the two instructions with no grammar are the same 8 tasks and the same corpus_
 
 | model | writing condition | corpus | recall at L0 (strict JSON) | recall at L1 (declared key on a line) |
-| :--- | ---: | ---: | ---: | ---: |
+|:---|---:|---:|---:|---:|
 | 1B | instruction only: "NObj lines" | plain | 0.0 | 75.0 |
 | 1B | instruction only: "NObj lines" | hazard | 0.0 | 0.0 |
 | 1B | instruction only: "JSON object" | plain | 0.0 | 75.0 |
@@ -36,7 +36,7 @@ _fields recovered by the reader ladder over the recorded bytes (key identity jud
 _positional value accuracy: values read in the order the grammar emits them (fixed-order grammar, so slot i is field i). Only defined for the grammar runs, where the order is the grammar’s_
 
 | model | writing condition | values in slot | value correct % | value byte-identical % | rows truncated |
-| :--- | ---: | ---: | ---: | ---: | ---: |
+|:---|---:|---:|---:|---:|---:|
 | 1B | line/display | 256 | 100.0 | 100.0 | 0 |
 | 1B | line/abbrev | 256 | 68.8 | 68.8 | 0 |
 | 1B | line/opaque | 136 | 23.5 | 23.5 | 8 |
@@ -51,7 +51,7 @@ _positional value accuracy: values read in the order the grammar emits them (fix
 _the typing hazard (hazard corpus: the six fields whose values are scalars a lenient reader would coerce, e.g. `0644`, `no`, `null`), matched by the label shown to the model_
 
 | model | writing condition | bound | byte-identical | correct but rewritten | wrong | unbound |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+|:---|---:|---:|---:|---:|---:|---:|
 | 1B | line/display | 48 | 48 | 0 | 0 | 0 |
 | 1B | line/abbrev | 0 | 0 | 0 | 0 | 48 |
 | 1B | line/opaque | 0 | 0 | 0 | 0 | 48 |

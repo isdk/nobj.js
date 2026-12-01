@@ -1,7 +1,7 @@
 **The same arms at 0.8B, the family the 2B and 4B tiers came from: the naming effect is still 47.8 pp wide**
 
 | key-name arm | keys as rendered (capital · currency · flag colours) | acc% [95%CI] | n | noans% | McNemar vs `nobj_snake` | depth slope pp/level |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+|:---|---:|---:|---:|---:|---:|---:|
 | `camel` | `capital · currency · flagColors` | 96.9 [96.9±1.8] | 360 | 0.0 | 1/8 z=-2.33 p<0.05 | 0.56 |
 | `display` | `Capital · Currency · Number of colours on the flag` | 95.6 [95.6±2.2] | 360 | 0.0 | 4/6 z=-0.63 n.s. | 0.14 |
 | `snake` | `capital · currency · flag_colors` | 95.0 [95.0±2.3] | 360 | 0.0 | (reference) | 1.11 |

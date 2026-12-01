@@ -30,7 +30,7 @@ scaling; repeating an answer-format instruction under every question costs **37.
 the largest naming-convention contrast (**16.4 pp**). Read side: a forgiving extractor recovers almost
 nothing; a wrong answer usually had no value in the reply. Write side: recorded replies are
 re-read by a ladder of readers whose rungs are option values in a conformance package — strict JSON
-recovers nothing, the released NObj reader most fields, a general JSON repair tool nothing. A
+recovers nothing, the released NObj reader most fields, a repair library only the brace-shaped output. A
 grammar-constrained baseline reproduces a published result — it removes every structural failure priced
 here — and leaves the naming effect (accuracy by slot **23.5** at 1B), gone at 2B. Both headline
 effects replicate: key naming on a second backend (85.6 pp against 86.1 pp), the ladder's first rung on
@@ -190,8 +190,9 @@ fact rather than of style:
   single place where the benchmark's renderer and the package writer differ — whether a value that would
   re-read as a number is quoted — has a cost on the other side of the pipe, and the hostile-construct
   arm measures what the unquoted form does. The repair layer the ladder's upper rungs call is a sibling
-  package with its own switch set, published by the same authors on 2026-01-30 (§4 names it and §9,
-  entry 39 cites it), so the shape "tolerance is a switch set" is also not a claim of this paper.
+  package with its own switch set, published by the same authors on 2026-01-30 and known to move its
+  defaults between releases (§4 names it and pins what these rungs rely on; §9, entry 39 cites it), so the
+  shape "tolerance is a switch set" is also not a claim of this paper.
 
 The instrument that made those numbers available is itself a transplant: pinning a syntax with a case
 corpus and a second implementation is old practice in data-interchange testing and in parser differential
@@ -339,8 +340,9 @@ The ladder is built in code from the switches of §2, and pinned by tests: each 
 unit of tolerance; the rung marked "production" reproduces the published profile exactly; and a rung
 that rescues no gold field on the test fixtures is rejected as decoration rather than kept for the
 convenience of a complete-looking table. Two bracket rungs are included on purpose and are not
-formats we ship: strict JSON parsing, and a general-purpose JSON repair tool applied to the raw bytes
-without fence handling.
+formats we ship: strict JSON parsing, and a general-purpose JSON repair tool handed the bytes as
+written, at a named release (§4) — what that tool does with a fence or a fragment is its behaviour,
+not a tolerance this paper claims.
 
 One implementation fact belongs on the record, because it is part of what the ladder measures. The
 pseudo-JSON repair that the upper rungs turn on is not code written for this paper: it is
@@ -348,19 +350,32 @@ pseudo-JSON repair that the upper rungs turn on is not code written for this pap
 library's defaults — decide what is tolerated (§9, entry 39). That library is by the same authors and was
 public ten months before this manuscript: the first commit, the `v0.1.1`/`v0.1.2` tags and the npm publishes
 of both fall on 2026-01-30; the fixes it received in November 2026 became public with a push of
-2026-11-30T23:05Z and were released as `0.1.3` fourteen minutes later. It already exposes tolerance as
-switch values — case- and separator-insensitive key matching against the declared names, a
-`conservative`/`aggressive` boundary strategy in which a declared multi-word key ends a value even when the
-document left that key unquoted, coercion to the declared type that keeps a leading zero, and keep-or-drop
-for undeclared keys. So the top rung of Table `ladder` measures the behaviour of a published library, not of
-an unexamined implementation; the dependency is stamped because a fix inside it once turned a ladder number
-over (ISSUES `I-22`). What those runs stamped is written down here rather than tidied away: their stamp
-reads `0.1.2`, because the dependency's version field had not moved since January even though the two fixes
-those runs used — a declared multi-word key as a value boundary in an unquoted document, a declared `string`
-type honoured where a number was written — had been committed on 2026-11-09 and 2026-11-10. The January
-package that stamp names would not reproduce those rows; what identifies them is the dependency's commit,
-which the provenance layer does not record. Recording that, and treating a dirty dependency tree as a dirty
-measurement tree, is the unfinished half of that ledger (`I-39`). What stays independent of it: the
+2026-11-30T23:05Z and were released as `0.1.3` fourteen minutes later; `0.2.0` followed on
+2026-12-01T11:12Z. It already exposes tolerance as switch values — case- and separator-insensitive key
+matching against the declared names, a `conservative`/`aggressive` boundary strategy in which a declared
+multi-word key ends a value even when the document left that key unquoted, coercion to the declared type
+that keeps a leading zero, and keep-or-drop for undeclared keys — so "tolerance is a set of switches"
+is not a claim of this paper either. What the upper rungs call is a published library, not an
+unexamined implementation.
+
+The release has to be named, because this one moved the ground: `0.2.0` made locating JSON inside prose,
+and reading a record as one item of a declared list, into its defaults, and its own changelog marks both
+BREAKING. Two things are therefore pinned in code instead of remembered in prose. The switches the parse
+relies on are written out where they are translated (`locate: false`, `literals: false`,
+`wrapArrays: true`, `dangling: true`, `escapes`, `unescapedQuotes`, `comments`) and typed against the
+library's own option type, so a rename stops the build instead of quietly falling back to library
+defaults. And the bracket rung is stated as a release: it is scored at that library's own defaults, so the
+release is what gives the row its meaning, and an installed minor other than the pinned one refuses the
+instrument. The measured consequence is in Table `ladder`: at `0.2.0` the bracket reaches the level the
+NObj rungs reach on the two groups whose bytes carry braces, and stays at zero on the six whose bytes
+carry labels and margins only, while the NObj rungs themselves did not move by a single field across the
+upgrade. A dependency that changes a number without changing a claim is exactly the kind of thing a
+stamp has to catch, so these rows also carry the dependency's commit: the first collection stamped
+`0.1.2`, because the dependency's version field had not moved since January even though the fixes those
+runs used had been committed on 2026-11-09 and 2026-11-10, and the January package that stamp names would
+not reproduce them. Recording the dependency's commit, and treating a dirty dependency tree as a dirty
+measurement tree, is now enforced; the rows printed here were re-derived against the clean release, and
+their stamp reads `@isdk/json-repair@0.2.0+5dd9e86` (ISSUES `I-39`, `I-40`). What stays independent of it: the
 `core-0.1` profile never calls it, because the pseudo-JSON switch is off there and a test pins that, and the
 second implementation of the minimal profile is a separate Python reader that does not use any repair layer
 at all — which is why the core-tier rows are reproducible without the dependency installed.
@@ -502,8 +517,9 @@ intermediate accounting still shows is the qualitative part:
 
 _Figure 2 — mean field recall per rung over the same recorded replies. The shape to notice is not the
 height of the last bar but the size of the step: most of the recovery happens at one rung, which is
-what makes the ladder a design decision rather than a tuning knob. The two zero bars are brackets
-(§4), included so the reader can see what the alternatives are worth on this corpus._
+what makes the ladder a design decision rather than a tuning knob. The first bar is a bracket (§4):
+strict JSON parses none of these bytes. The last bar is the other bracket — a repair library at its own
+defaults, which recovers the brace-shaped groups and finds nothing in the rest._
 
 - treating a code fence as formatting rescues fields in the fenced output groups and corrupts none:
   a rule can be correct without being large, and the field-level decomposition is what shows the
@@ -515,10 +531,13 @@ what makes the ladder a design decision rather than a tuning knob. The two zero 
 - the not-yet-adopted boundary rule (`boundaries: any-field-line`) is worth a measurable amount on
   YAML-shaped output and nothing on the other groups; because the rule is not adopted, this row is
   priced evidence for a pending specification decision, not a claim about our parser;
-- the general-purpose repair tool over raw bytes recovers nothing on this corpus, which is a statement
-  about the composition (no fence handling before repair), and we label it as a bracket rather than
-  pretending it is a competing parser: re-read with it, seven of eight groups get _worse_ at both
-  models.
+- the external repair bracket is a bracket in the strict sense: it records what a published tool makes
+  of these bytes, not what this contract recovers. At the release used in the first collection it read
+  nothing, because there was no fence handling before repair; at `0.2.0`, which locates JSON inside prose
+  at its own defaults, it reaches the level of the NObj rungs on the two brace-shaped groups and stays at
+  zero on the six whose bytes carry labels and margins. The paper's claim did not move and the bracket's
+  number did — which is why the release is pinned in code rather than assumed (ISSUES `I-40`): a row whose
+  meaning changes on `npm install` is not a measurement.
 - one output group at 2B (YAML-shaped output asked of a compliant-looking record) is unrecoverable at
   every rung. Tolerance buys what the reply contains; it cannot buy what the model never wrote.
 
@@ -1575,13 +1594,16 @@ used cannot be checked by a reader.
     Misinformation Detection._ arXiv 2610.04888. — a two-pass control that masks the entities a model
     could recall an answer from, with the wording and structure intact: the same shape as the no-message
     control in Table `controls`.
-39. _@isdk/json-repair_ 0.1.1 / 0.1.2 / 0.1.3, published by this paper's authors:
+39. _@isdk/json-repair_ 0.1.1 / 0.1.2 / 0.1.3 / 0.2.0, published by this paper's authors:
     <https://github.com/isdk/json-repair.js> (first commit 2026-01-30) and npm publish times
-    2026-01-30T02:18:35Z, 2026-01-30T10:19:08Z and 2026-11-30T23:19:07Z, MIT-licensed.
+    2026-01-30T02:18:35Z, 2026-01-30T10:19:08Z, 2026-11-30T23:19:07Z and 2026-12-01T11:12:32Z,
+    MIT-licensed.
     — a **self-disclosure**, cited so the manuscript does not quietly claim what it already published:
     schema-guided repair with key matching across case and separators, declared-key value boundaries
     including unquoted multi-word keys, coercion to the declared type that keeps leading zeros, and
-    keep/remove for undeclared keys. §4 states which rung calls it and what stays independent of it.
+    keep/remove for undeclared keys. From `0.2.0` it also locates JSON inside prose and reads a record as
+    one item of a declared list by default, which is why §4 states what the ladder relies on. §4 says
+    which rung calls it, which release that rung means, and what stays independent of it.
 
 Identifiers, venues and titles were re-checked against arXiv, ACL Anthology, LREC proceedings and
 yaml.org on 2026-11-29 and, for entries 13-23, on 2026-11-30 (arXiv API, `id_list` lookup). Entries 24-38
@@ -1979,11 +2001,11 @@ _field recall % per tolerance rung (key identity judged after scorer normalizati
 | output group | L0 | L1 | L2 | L3 | L4 | L5 | L6 | L7 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | hazard\|freeform | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
-| hazard\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
+| hazard\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 81.3 |
 | hazard\|nobj | 0.0 | 9.4 | 9.4 | 9.4 | 9.4 | 9.4 | 9.4 | 0.0 |
 | hazard\|yaml | 0.0 | 55.5 | 55.5 | 55.5 | 55.5 | 55.5 | 68.0 | 0.0 |
 | plain\|freeform | 0.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 0.0 |
-| plain\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
+| plain\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 81.3 |
 | plain\|nobj | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
 | plain\|yaml | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
 
@@ -1992,11 +2014,11 @@ _the same recalls when the declared key must match BYTE-EXACT (what a name-index
 | output group | L0 | L1 | L2 | L3 | L4 | L5 | L6 | L7 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | hazard\|freeform | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
-| hazard\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
+| hazard\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 81.3 |
 | hazard\|nobj | 0.0 | 9.4 | 9.4 | 9.4 | 9.4 | 9.4 | 9.4 | 0.0 |
 | hazard\|yaml | 0.0 | 18.8 | 55.5 | 55.5 | 55.5 | 55.5 | 68.0 | 0.0 |
 | plain\|freeform | 0.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 0.0 |
-| plain\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
+| plain\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 81.3 |
 | plain\|nobj | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
 | plain\|yaml | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
 
@@ -2017,7 +2039,7 @@ _what one rung does (Δpp, gained/lost fields, changed-value/helped/hurt, signif
 | hazard\|json | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | hazard\|json | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | hazard\|json | L5→L6 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
-| hazard\|json | L6→L7 | -81.3 | 0/104 | 0/0/104 | p<0.01 |
+| hazard\|json | L6→L7 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | hazard\|nobj | L0→L1 | +9.4 | 12/0 | 0/0/0 | p<0.01 |
 | hazard\|nobj | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | hazard\|nobj | L2→L3 | +0.0 | 0/0 | 7/0/0 | no discordant pairs |
@@ -2045,7 +2067,7 @@ _what one rung does (Δpp, gained/lost fields, changed-value/helped/hurt, signif
 | plain\|json | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | plain\|json | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | plain\|json | L5→L6 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
-| plain\|json | L6→L7 | -81.3 | 0/104 | 0/0/104 | p<0.01 |
+| plain\|json | L6→L7 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | plain\|nobj | L0→L1 | +75.0 | 96/0 | 0/0/0 | p<0.01 |
 | plain\|nobj | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | plain\|nobj | L2→L3 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
@@ -2084,16 +2106,18 @@ _how many output groups moved at each rung step (the unit is the group, not the 
 | L3→L4 | 0 | 0 | 0 | — |
 | L4→L5 | 0 | 0 | 0 | — |
 | L5→L6 | 1 | 0 | 1 | 1.000 |
-| L6→L7 | 0 | 7 | 7 | 0.016 |
+| L6→L7 | 0 | 5 | 5 | 0.063 |
 
 <!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
 
-Sources: ladder report = `bench/tolerance/out/ladder-writer-2b.json` (sha `65c0c43bb5cf`)<br>recorded model outputs = `bench/model-write/out/writer-2b.jsonl` (sha `18fb5e17b15d`)
+Sources: ladder report = `bench/tolerance/out/ladder-writer-2b.json` (sha `3082a28d8525`)<br>recorded model outputs = `bench/model-write/out/writer-2b.jsonl` (sha `18fb5e17b15d`)
 Note: 64 recorded replies (10 distinct), 8 output groups, 1024 gold fields per rung. Within an output group the recorded rows are greedy repeats of the same task, so the field-level McNemar columns are optimistic and are shown as descriptive; the sign test over output groups is the statistic this paper leans on.
 Note: the ladder report itself is an artifact: `bench/tolerance/out/ladder-writer-2b.json` re-reads `bench/model-write/out/writer-2b.jsonl` with readers built from the criteria option domain.
-Note: of the 64 recorded replies, 39 begin with a code fence, 0 parse as JSON as-is, and 0 contain JSON even inside the fence — including the replies produced under the "write it as JSON" instruction. L0 and L7 (both bracket rungs) therefore score 0 by construction of the corpus, not because the readers are broken.
-Note: collection provenance recorded at capture time: input sha `18fb5e17b15d`; see `bench/tolerance/RESULTS.md` for the full stamp set (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint).
+Note: of the 64 recorded replies, 39 begin with a code fence, 0 parse as JSON as-is, and 0 contain JSON even inside the fence — including the replies produced under the "write it as JSON" instruction. L0 (strict JSON) therefore scores 0 by construction of the corpus, not because the reader is broken.
+Note: collection provenance recorded at capture time: input sha `18fb5e17b15d`; see `bench/tolerance/RESULTS.md` for the full stamp set (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint, dependency releases).
 Note: L0 (strict JSON) and L7 (external JSON repair over raw bytes) are BRACKETS, not formats we ship.
+Note: L7 is measured at the repair library's own defaults: `@isdk/json-repair@0.2.0+5dd9e86` read these bytes, and the release the rung means is pinned by `REPAIR_BRACKET` in `bench/tolerance/ladder.mts` (a different minor is refused as an instrument defect, ISSUES I-40).
+Note: what that library makes of these bytes: at best 81.3, and 0 on 6 of 8 output groups — it locates a brace-shaped fragment inside fence and prose, and there is nothing to locate in bytes that carry labels and margins only.
 Note: L6 (`boundaries: any-field-line`) measures a rule the specification has NOT adopted (ISSUES I-11 open); the L1/L2 pair exposes the case-folding question that is still open (I-32).
 
 <!-- END TABLE ladder-2b -->
@@ -2107,11 +2131,11 @@ _field recall % per tolerance rung (key identity judged after scorer normalizati
 | output group | L0 | L1 | L2 | L3 | L4 | L5 | L6 | L7 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | hazard\|freeform | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
-| hazard\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
+| hazard\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 81.3 |
 | hazard\|nobj | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
 | hazard\|yaml | 0.0 | 50.0 | 50.0 | 50.0 | 50.0 | 50.0 | 62.5 | 0.0 |
 | plain\|freeform | 0.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 0.0 |
-| plain\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
+| plain\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 81.3 |
 | plain\|nobj | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
 | plain\|yaml | 0.0 | 56.3 | 56.3 | 62.5 | 62.5 | 62.5 | 75.0 | 0.0 |
 
@@ -2120,11 +2144,11 @@ _the same recalls when the declared key must match BYTE-EXACT (what a name-index
 | output group | L0 | L1 | L2 | L3 | L4 | L5 | L6 | L7 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | hazard\|freeform | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
-| hazard\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
+| hazard\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 81.3 |
 | hazard\|nobj | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
 | hazard\|yaml | 0.0 | 18.8 | 50.0 | 50.0 | 50.0 | 50.0 | 62.5 | 0.0 |
 | plain\|freeform | 0.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 0.0 |
-| plain\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 0.0 |
+| plain\|json | 0.0 | 75.0 | 75.0 | 81.3 | 81.3 | 81.3 | 81.3 | 81.3 |
 | plain\|nobj | 0.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 75.0 | 0.0 |
 | plain\|yaml | 0.0 | 56.3 | 56.3 | 62.5 | 62.5 | 62.5 | 75.0 | 0.0 |
 
@@ -2145,7 +2169,7 @@ _what one rung does (Δpp, gained/lost fields, changed-value/helped/hurt, signif
 | hazard\|json | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | hazard\|json | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | hazard\|json | L5→L6 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
-| hazard\|json | L6→L7 | -81.3 | 0/104 | 0/0/104 | p<0.01 |
+| hazard\|json | L6→L7 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | hazard\|nobj | L0→L1 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | hazard\|nobj | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | hazard\|nobj | L2→L3 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
@@ -2173,7 +2197,7 @@ _what one rung does (Δpp, gained/lost fields, changed-value/helped/hurt, signif
 | plain\|json | L3→L4 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | plain\|json | L4→L5 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | plain\|json | L5→L6 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
-| plain\|json | L6→L7 | -81.3 | 0/104 | 0/0/104 | p<0.01 |
+| plain\|json | L6→L7 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | plain\|nobj | L0→L1 | +75.0 | 96/0 | 0/0/0 | p<0.01 |
 | plain\|nobj | L1→L2 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
 | plain\|nobj | L2→L3 | +0.0 | 0/0 | 0/0/0 | no discordant pairs |
@@ -2212,16 +2236,18 @@ _how many output groups moved at each rung step (the unit is the group, not the 
 | L3→L4 | 0 | 0 | 0 | — |
 | L4→L5 | 0 | 0 | 0 | — |
 | L5→L6 | 2 | 0 | 2 | 0.500 |
-| L6→L7 | 0 | 7 | 7 | 0.016 |
+| L6→L7 | 0 | 5 | 5 | 0.063 |
 
 <!-- GENERATED by npx tsx paper/gen-tables.mts — do not edit; edit the generator or the sources -->
 
-Sources: ladder report = `bench/tolerance/out/ladder-writer-1b.json` (sha `4e9cf51ae466`)<br>recorded model outputs = `bench/model-write/out/writer-1b.jsonl` (sha `ec8f30e2d499`)
+Sources: ladder report = `bench/tolerance/out/ladder-writer-1b.json` (sha `53ee17cc5436`)<br>recorded model outputs = `bench/model-write/out/writer-1b.jsonl` (sha `ec8f30e2d499`)
 Note: 64 recorded replies (8 distinct), 8 output groups, 1024 gold fields per rung. Within an output group the recorded rows are greedy repeats of the same task, so the field-level McNemar columns are optimistic and are shown as descriptive; the sign test over output groups is the statistic this paper leans on.
 Note: the ladder report itself is an artifact: `bench/tolerance/out/ladder-writer-1b.json` re-reads `bench/model-write/out/writer-1b.jsonl` with readers built from the criteria option domain.
-Note: of the 64 recorded replies, 40 begin with a code fence, 0 parse as JSON as-is, and 0 contain JSON even inside the fence — including the replies produced under the "write it as JSON" instruction. L0 and L7 (both bracket rungs) therefore score 0 by construction of the corpus, not because the readers are broken.
-Note: collection provenance recorded at capture time: input sha `ec8f30e2d499`; see `bench/tolerance/RESULTS.md` for the full stamp set (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint).
+Note: of the 64 recorded replies, 40 begin with a code fence, 0 parse as JSON as-is, and 0 contain JSON even inside the fence — including the replies produced under the "write it as JSON" instruction. L0 (strict JSON) therefore scores 0 by construction of the corpus, not because the reader is broken.
+Note: collection provenance recorded at capture time: input sha `ec8f30e2d499`; see `bench/tolerance/RESULTS.md` for the full stamp set (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint, dependency releases).
 Note: L0 (strict JSON) and L7 (external JSON repair over raw bytes) are BRACKETS, not formats we ship.
+Note: L7 is measured at the repair library's own defaults: `@isdk/json-repair@0.2.0+5dd9e86` read these bytes, and the release the rung means is pinned by `REPAIR_BRACKET` in `bench/tolerance/ladder.mts` (a different minor is refused as an instrument defect, ISSUES I-40).
+Note: what that library makes of these bytes: at best 81.3, and 0 on 6 of 8 output groups — it locates a brace-shaped fragment inside fence and prose, and there is nothing to locate in bytes that carry labels and margins only.
 Note: L6 (`boundaries: any-field-line`) measures a rule the specification has NOT adopted (ISSUES I-11 open); the L1/L2 pair exposes the case-folding question that is still open (I-32).
 
 <!-- END TABLE ladder -->

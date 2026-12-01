@@ -1,7 +1,7 @@
 **Same recorded outputs, seven readers (nothing re-run)**
 
 | output group | reader | recall% | wrong% | miss% | fail% | extra fields | raw presence cap |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+|:---|---:|---:|---:|---:|---:|---:|---:|
 | hazard\|freeform | `json_strict` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
 | hazard\|freeform | `json_repair` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |
 | hazard\|freeform | `yaml` | 0.0 | 0.0 | 0.0 | 100.0 | 0 | 100.0 |

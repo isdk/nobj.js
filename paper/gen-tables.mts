@@ -29,6 +29,7 @@ import { buildCS, useCommonsenseKeyMaps } from '../bench/model-read/corpus-commo
 import { renderSet } from '../bench/model-read/record-set-arms-commonsense.mts'
 import type { FormatName } from '../bench/model-read/serialization-arms.mts'
 import { READERS } from '../bench/model-write/readers.mts'
+import { REPAIR_BRACKET } from '../bench/tolerance/ladder.mts'
 import { gradeRows, type Row as WriteRow } from '../bench/model-write/field-score.mts'
 import { readMany } from '../bench/lib/jsonl.mts'
 
@@ -545,6 +546,11 @@ function ladderTable(name: string, title: string, ladderFile: string, writerFile
   const fieldObs = run.cells.filter((c) => c.rung === run.cells[0]!.rung).reduce((a, c) => a + c.fields, 0)
   const rungs = ['L0', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7']
   const groups = [...new Set(run.cells.map((c) => c.cell))].sort()
+  // what the repair bracket actually reaches: a tolerant library finding a fragment, not a document reader
+  const l7 = groups.map((g) => run.cells.find((c) => c.cell === g && c.rung === 'L7')?.recall ?? 0)
+  const l7Max = Math.max(...l7)
+  const l7Zero = l7.filter((v) => v === 0).length
+  const repairDep = run.code?.deps?.[REPAIR_BRACKET.name] ?? 'an unpinned release'
 
   const recallRows = groups.map((g) => [
     g,
@@ -647,8 +653,8 @@ function ladderTable(name: string, title: string, ladderFile: string, writerFile
     notes: [
       `${replies.length} recorded replies (${distinctReplies} distinct), ${groups.length} output groups, ${fieldObs} gold fields per rung. Within an output group the recorded rows are greedy repeats of the same task, so the field-level McNemar columns are optimistic and are shown as descriptive; the sign test over output groups is the statistic this paper leans on.`,
       `the ladder report itself is an artifact: \`${ladderFile}\` re-reads \`${writerFile}\` with readers built from the criteria option domain.`,
-      `of the ${replies.length} recorded replies, ${fenced} begin with a code fence, ${wholeJson} parse as JSON as-is, and ${fenceBodyJson} contain JSON even inside the fence — including the replies produced under the "write it as JSON" instruction. L0 and L7 (both bracket rungs) therefore score 0 by construction of the corpus, not because the readers are broken.`,
-      `collection provenance recorded at capture time: input sha \`${run.inputSha.slice(0, 12)}\`; see \`bench/tolerance/RESULTS.md\` for the full stamp set (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint).`,
+      `of the ${replies.length} recorded replies, ${fenced} begin with a code fence, ${wholeJson} parse as JSON as-is, and ${fenceBodyJson} contain JSON even inside the fence — including the replies produced under the "write it as JSON" instruction. L0 (strict JSON) therefore scores 0 by construction of the corpus, not because the reader is broken.`,
+      `collection provenance recorded at capture time: input sha \`${run.inputSha.slice(0, 12)}\`; see \`bench/tolerance/RESULTS.md\` for the full stamp set (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint, dependency releases).`,
       // The ladder's upper rungs call a repair library that lives in its own repository. If the run's
       // stamp names that dependency by version only, say what is installed now instead of letting the
       // version label stand in for the code that read the bytes (ISSUES I-39).
@@ -656,6 +662,9 @@ function ladderTable(name: string, title: string, ladderFile: string, writerFile
         (d) => `dependency provenance is incomplete on these rows: ${d}.`
       ),
       'L0 (strict JSON) and L7 (external JSON repair over raw bytes) are BRACKETS, not formats we ship.',
+      // the bracket is measured at the library's own defaults, so the release is part of what the row means
+      `L7 is measured at the repair library's own defaults: \`${REPAIR_BRACKET.name}@${repairDep}\` read these bytes, and the release the rung means is pinned by \`REPAIR_BRACKET\` in \`bench/tolerance/ladder.mts\` (a different minor is refused as an instrument defect, ISSUES I-40).`,
+      `what that library makes of these bytes: at best ${f1(l7Max)}, and 0 on ${l7Zero} of ${groups.length} output groups — it locates a brace-shaped fragment inside fence and prose, and there is nothing to locate in bytes that carry labels and margins only.`,
       'L6 (`boundaries: any-field-line`) measures a rule the specification has NOT adopted (ISSUES I-11 open); the L1/L2 pair exposes the case-folding question that is still open (I-32).',
     ],
   }

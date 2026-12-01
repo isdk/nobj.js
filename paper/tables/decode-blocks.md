@@ -1,7 +1,7 @@
 **Greedy and sampled decode rank the same formats differently**
 
 | model | decode block | format arm | acc% | noans% | acc\|ans | n |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+|:---|---:|---:|---:|---:|---:|---:|
 | MiniCPM5-1B-fixed | protocol | `json` | 83.9 | 8.3 | 91.5 | 180 |
 | MiniCPM5-1B-fixed | protocol | `nobj` | 88.9 | 0.0 | 88.9 | 180 |
 | MiniCPM5-1B-fixed | protocol | `nobj_snake` | 84.4 | 0.0 | 84.4 | 180 |

@@ -3,7 +3,7 @@
 _exact-copy score of the long value (% of gold tokens recovered by the production reader), same content in every row, only the delimiter and the instruction differ_
 
 | how the long value is asked for | 1B v7 | 2B v7 | 1B v8 | 2B v8 | 1B v7r | 2B v7r |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+|:---|---:|---:|---:|---:|---:|---:|
 | `Notice text: "<the notice>"` | 9.4 | 98.0 | — | — | — | — |
 | `Notice text: '<the notice>'` | 0.0 | 96.8 | — | — | — | — |
 | `"Notice text": "<the notice>"` | 27.4 | 100.0 | 86.3 | 100.0 | — | 98.5 |
@@ -13,7 +13,7 @@ _exact-copy score of the long value (% of gold tokens recovered by the productio
 _what the failures look like on the 1B (v7): dropped fields, quote debris left inside the value, and degenerate runs (a 6-gram repeated ≥ 4 times, max repeat in that cell)_
 
 | how the long value is asked for | dropped / 36 | quote debris | degenerate runs | max 6-gram repeat |
-| :--- | ---: | ---: | ---: | ---: |
+|:---|---:|---:|---:|---:|
 | `Notice text: "<the notice>"` | 28 / 36 | 0 | 1 | 88 |
 | `Notice text: '<the notice>'` | 36 / 36 | 0 | 0 | 1 |
 | `"Notice text": "<the notice>"` | 25 / 36 | 3 | 1 | 33 |
