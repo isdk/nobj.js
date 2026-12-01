@@ -86,7 +86,7 @@ export function render(
   rows.push('## 阶梯是什么')
   rows.push('')
   rows.push('| 档 | 加了什么宽容度 | 是生产吗 |')
-  rows.push('|---|---|---|')
+  rows.push('| --- | --- | --- |')
   for (const r of LADDER)
     rows.push(
       `| ${r.id} | ${r.label} | ${r.production ? '是' : r.channel === 'nobj' ? '否' : `括号（${r.channel}）`} |`
@@ -100,7 +100,7 @@ export function render(
     rows.push('### 字段召回（%，每档 reader）')
     rows.push('')
     rows.push('| 组 | ' + LADDER.map((r) => r.id).join(' | ') + ' |')
-    rows.push('|---|' + LADDER.map(() => '---:').join('|') + '|')
+    rows.push('| --- | ' + LADDER.map(() => '---:').join(' | ') + ' |')
     for (const cell of cells) {
       const vals = LADDER.map((r) =>
         (run.cells.find((c) => c.cell === cell && c.rung === r.id)?.recall ?? NaN).toFixed(1)
@@ -111,7 +111,7 @@ export function render(
     rows.push('### 字段召回（%，键名**逐字**匹配 —— 按声明名索引的消费方看到的是这一行）')
     rows.push('')
     rows.push('| 组 | ' + LADDER.map((r) => r.id).join(' | ') + ' |')
-    rows.push('|---|' + LADDER.map(() => '---:').join('|') + '|')
+    rows.push('| --- | ' + LADDER.map(() => '---:').join(' | ') + ' |')
     for (const cell of cells) {
       const vals = LADDER.map((r) =>
         (run.exactCells.find((c) => c.cell === cell && c.rung === r.id)?.recall ?? NaN).toFixed(1)
@@ -122,7 +122,7 @@ export function render(
     rows.push('### 归一化红利（pp = 归一化匹配召回 − 逐字匹配召回）：让模型自己命名字段要付的价')
     rows.push('')
     rows.push('| 组 | ' + LADDER.map((r) => r.id).join(' | ') + ' |')
-    rows.push('|---|' + LADDER.map(() => '---:').join('|') + '|')
+    rows.push('| --- | ' + LADDER.map(() => '---:').join(' | ') + ' |')
     for (const cell of cells) {
       const vals = LADDER.map((r) => {
         const n = run.cells.find((c) => c.cell === cell && c.rung === r.id)?.recall ?? NaN
@@ -135,7 +135,7 @@ export function render(
     rows.push('### 档间配对差（召回 pp，`获得:失去` 为字段级不一致对，显著性来自 McNemar）')
     rows.push('')
     rows.push('| 组 | 档 | Δpp | 获得 | 失去 | 显著性 |')
-    rows.push('|---|---|---:|---:|---:|---|')
+    rows.push('| --- | --- | ---: | ---: | ---: | --- |')
     for (const d of run.deltas)
       rows.push(
         `| ${esc(d.cell)} | ${d.from}→${d.to} | ${d.deltaPp >= 0 ? '+' : ''}${d.deltaPp.toFixed(1)} | ${d.gained} | ${d.lost} | ${d.note} |`

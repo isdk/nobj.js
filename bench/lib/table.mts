@@ -15,5 +15,5 @@ export function printTable(rows: (string | number)[][]): string {
 /** markdown variant, for a README or a paper appendix */
 export function mdTable(header: (string | number)[], rows: (string | number)[][]): string {
   const line = (r: (string | number)[]) => `| ${r.map(c => String(c ?? '')).join(' | ')} |`
-  return [line(header), `|${header.map(() => '---').join('|')}|`, ...rows.map(line)].join('\n')
+  return [line(header), `| ${header.map(() => '---').join(' | ')} |`, ...rows.map(line)].join('\n')
 }
