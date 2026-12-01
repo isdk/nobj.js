@@ -11,28 +11,30 @@
  * The rule this module enforces: **uncommitted implementation code cannot produce citable
  * results.** Collectors stamp state at collection time; report generators refuse `dirty`.
  */
-import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative } from 'node:path'
 import { corpusSha, fingerprint, hashedFiles } from '@isdk/nobj-conformance'
-import { PKG, implDeps, srcSha } from './stamps'
+import { PKG, depStates, implDeps, isDirty, repoState, srcSha } from './stamps'
 
-export type RepoState = {
-  /** short HEAD, or null when the tree is not a git repository at all */
-  commit: string | null
-  /** changed or untracked paths under the watched paths — empty means the state is reproducible */
-  dirtyPaths: string[]
-  /** where this state was read from, so a message can say which repository is dirty */
-  root: string
-}
+// The repository-state helpers moved to `stamps.ts`, because reading a dependency repository is the
+// same operation as reading this one. They are re-exported here: the bench collectors and the tests
+// import them from this module, and a parser of `git status --porcelain` must have exactly one home.
+export { type DepState, type RepoState, isDirty, porcelainPaths, repoState } from './stamps'
+import type { DepState, RepoState } from './stamps'
 
 /** The same state, with the local paths dropped: this is what a run log stores. */
 export type SerialisableProvenance = {
   commit: string | null
   dirtyPaths: string[]
   srcSha: string
+  /** `name -> version`, or `name -> version+commit` when the dependency is a checkout of its own */
   deps: Record<string, string>
+  /**
+   * `name -> uncommitted paths`, for the dependencies that are their own repositories (I-39).
+   * Absent on runs recorded before that was stamped: their stamp cannot be repaired, only reported.
+   */
+  depDirty?: Record<string, string[]>
   corpus: string
   scorerSha: string
   scorerDirtyPaths: string[]
@@ -44,6 +46,9 @@ export const serialisable = (p: CodeProvenance): SerialisableProvenance => ({
   dirtyPaths: p.dirtyPaths,
   srcSha: p.srcSha,
   deps: p.deps,
+  depDirty: Object.fromEntries(
+    p.depStates.filter((d) => d.dirtyPaths.length).map((d) => [d.name, d.dirtyPaths])
+  ),
   corpus: p.corpus,
   scorerSha: p.scorerSha,
   scorerDirtyPaths: p.scorerDirtyPaths,
@@ -74,7 +79,9 @@ export function collectGate(opts: {
     return 0
   }
   for (const p of problems) console.error(p)
-  console.error(`refusing to collect: these numbers could not be cited. Commit, or pass ${allowFlag} for a scratch run.`)
+  console.error(
+    `refusing to collect: these numbers could not be cited. Commit, or pass ${allowFlag} for a scratch run.`
+  )
   return 1
 }
 
@@ -96,6 +103,11 @@ export function storedStaleness(
     )
   if (code.suite.dirtyPaths.length)
     problems.push(`采数时判据包未提交（${code.suite.dirtyPaths.slice(0, 3).join(', ')}）`)
+  for (const [name, paths] of Object.entries(code.depDirty ?? {}))
+    if (paths.length)
+      problems.push(
+        `采数时依赖 \`${name}\` 未提交（${paths.slice(0, 3).join(', ')}${paths.length > 3 ? ' …' : ''}）—— 读侧数字是依赖的代码读出来的，那段代码检不出来`
+      )
   if (code.corpus !== current.corpus)
     problems.push(
       `判据已变：这批数字来自 ${code.corpus.slice(0, 12)}…，现在的语料是 ${current.corpus.slice(0, 12)}… — 重新采集`
@@ -110,6 +122,8 @@ export type CodeProvenance = RepoState & {
   scorerDirtyPaths: string[]
   srcSha: string
   deps: Record<string, string>
+  /** the dependencies that are checkouts of their own: their commits and their dirtiness (I-39) */
+  depStates: DepState[]
   /** the criteria these numbers were computed against */
   corpus: string
   /** fingerprint of the scoring / parsing code that turns bytes into a number */
@@ -117,47 +131,6 @@ export type CodeProvenance = RepoState & {
   /** the criteria package itself: its commit, and the fingerprint of the code that judged */
   suite: RepoState & { sha: string }
 }
-
-const git = (root: string, args: string[]): string | null => {
-  try {
-    return execFileSync('git', ['-C', root, ...args], { encoding: 'utf-8' }).trim()
-  } catch {
-    return null
-  }
-}
-
-/**
- * `git status --porcelain` is field-based, not column-based: the status field is `XY`, but git
- * collapses the padding differently for staged, unstaged and untracked entries, and a rename
- * carries `old -> new`. Reading a fixed column index once turned `src/a.ts` into `rc/a.ts`, so the
- * parser reads the field: strip the status characters, then keep the new name of a rename.
- */
-export function porcelainPaths(out: string): string[] {
-  return out
-    .split('\n')
-    .map((l) =>
-      l
-        .replace(/^[ !?MTRCDAU_x\u2713]+ +/, '')
-        .split(' -> ')
-        .pop()!
-    )
-    .map((l) => l.trim())
-    .filter(Boolean)
-}
-
-/** git state of `root`, restricted to `watch` (default: everything). */
-export function repoState(root: string, watch: string[] = []): RepoState {
-  const head = git(root, ['rev-parse', '--short', 'HEAD'])
-  if (head === null) return { commit: null, dirtyPaths: [], root }
-  const out = git(root, ['status', '--porcelain', ...(watch.length ? ['--', ...watch] : [])]) ?? ''
-  const dirtyPaths = porcelainPaths(out)
-    // A test spec is not code that runs: an uncommitted `*.test.mts` does not change what the next
-    // measurement produces. Everything else counts, including untracked new files.
-    .filter((l) => !/\.test\.(m?ts|py)$/.test(l))
-  return { commit: head, dirtyPaths, root }
-}
-
-export const isDirty = (s: RepoState): boolean => s.dirtyPaths.length > 0
 
 /**
  * The criteria package as installed. In the workspace that is the sibling checkout (which has
@@ -207,6 +180,7 @@ export function codeProvenance(
     scorerDirtyPaths: repoState(root, scorerPaths).dirtyPaths,
     srcSha: srcSha(join(root, 'src')),
     deps: implDeps(root),
+    depStates: depStates(root),
     corpus: corpusSha(),
     scorerSha: fingerprint(
       scorerPaths.flatMap((p) =>
@@ -237,7 +211,37 @@ export function staleness(p: CodeProvenance, current?: { corpus?: string }): str
     problems.push(
       `评分代码有 ${p.scorerDirtyPaths.length} 个未提交的改动（${p.scorerDirtyPaths.slice(0, 3).join(', ')}${p.scorerDirtyPaths.length > 3 ? ' …' : ''}）：未提交的裁判和未提交的实现一样，产不出可引用的结果`
     )
+  for (const d of p.depStates ?? [])
+    if (d.dirtyPaths.length)
+      problems.push(
+        `依赖 \`${d.name}\` 有 ${d.dirtyPaths.length} 个未提交的改动（${d.dirtyPaths.slice(0, 3).join(', ')}${
+          d.dirtyPaths.length > 3 ? ' …' : ''
+        }）：读侧的数字是那套依赖代码读出来的，未提交的依赖改动同样检不出来（I-39）`
+      )
   if (current?.corpus && current.corpus !== p.corpus)
     problems.push(`判据已变：这批数字来自 ${p.corpus}，现在的语料是 ${current.corpus} — 重新采集`)
   return problems
+}
+
+/**
+ * A run recorded before the dependency line identified code cannot be given an identity after the
+ * fact — writing today's commit into yesterday's stamp would be a fabrication. What a report can do
+ * is say what differs, so that a reader does not take a version label for the code that was read.
+ */
+export function depDrift(
+  recorded: Record<string, string> | undefined,
+  installed: Record<string, string>
+): string[] {
+  if (!recorded) return []
+  const notes: string[] = []
+  for (const [name, was] of Object.entries(recorded)) {
+    const now = installed[name]
+    if (now === undefined)
+      notes.push(`${name}：采数时记的是 \`${was}\`，现在这个依赖没有装 —— 外部复现拿不到同一份代码`)
+    else if (now !== was)
+      notes.push(
+        `${name}：采数时记的是 \`${was}\`，现在装的是 \`${now}\` —— 版本号不指认当时读的代码（I-39），复现这些行要先还原依赖的提交`
+      )
+  }
+  return notes
 }

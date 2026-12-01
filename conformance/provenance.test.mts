@@ -81,9 +81,15 @@ describe('the state of a repository is read from git, not from memory', () => {
     const s = repoState(plain, ['src'])
     expect(s.commit).toBeNull()
     expect(
-      staleness({ ...s, srcSha: 'x', deps: {}, corpus: 'y', scorerSha: 'z', suite: { ...s, sha: 'z' } }).join(
-        '\n'
-      )
+      staleness({
+        ...s,
+        srcSha: 'x',
+        deps: {},
+        depStates: [],
+        corpus: 'y',
+        scorerSha: 'z',
+        suite: { ...s, sha: 'z' },
+      }).join('\n')
     ).toContain('不是 git 仓库')
     rmSync(plain, { recursive: true, force: true })
   })
@@ -95,6 +101,7 @@ const clean = {
   root: '/repo',
   srcSha: 's',
   deps: {},
+  depStates: [],
   corpus: 'c1',
   scorerSha: 'k',
   scorerDirtyPaths: [],
@@ -183,7 +190,13 @@ describe('the collector gate: refuse to spend a run on uncitable numbers', () =>
   it('--allow-dirty=dev proceeds, but labels the run exploratory on the way out', () => {
     const s = spy()
     try {
-      expect(collectGate({ scorer: ['bench'], argv: ['--allow-dirty=dev'], provenance: provOf({ dirtyPaths: ['src/x.ts'] }) })).toBe(0)
+      expect(
+        collectGate({
+          scorer: ['bench'],
+          argv: ['--allow-dirty=dev'],
+          provenance: provOf({ dirtyPaths: ['src/x.ts'] }),
+        })
+      ).toBe(0)
       expect(s.calls.join('\n')).toContain('EXPLORATORY')
       expect(s.calls.join('\n')).toContain('不得写进论文')
     } finally {
@@ -204,7 +217,8 @@ describe('the real workspace', () => {
     expect(p.dirtyPaths).toEqual(porcelainPaths(gitSays))
     expect(p.commit).toMatch(/^[0-9a-f]{7,40}$/)
     expect(p.corpus).toBe(corpusSha())
-    expect(p.deps['@isdk/json-repair']).toMatch(/^\d/)
+    // I-39: a workspace dependency is a checkout, so the stamp says WHICH COMMIT was read
+    expect(p.deps['@isdk/json-repair']).toMatch(/^\d+\.\d+\.\d+\+[0-9a-f]{7,}$/)
   })
 
   it('fingerprints are stable, and the judging code is among them', () => {

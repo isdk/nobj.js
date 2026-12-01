@@ -112,4 +112,32 @@ describe('a ladder result carries the code that scored it', () => {
     expect(refused.length).toBe(1)
     expect(refused[0]).toContain('other.jsonl')
   })
+
+  it('uncommitted dependency code at capture stops the render — the reader IS that dependency (I-39)', () => {
+    const { lines, refused } = ok({}, code({ depDirty: { '@isdk/json-repair': ['src/repair.ts'] } }))
+    expect(lines).toEqual([])
+    expect(refused.join('\n')).toContain('@isdk/json-repair')
+    expect(refused.join('\n')).toContain('src/repair.ts')
+  })
+
+  it('a stamp whose dependency line names only a version is reported against what is installed now', () => {
+    const { lines, refused } = render(
+      [run({ code: code() })],
+      { ...current, deps: { '@isdk/json-repair': '0.1.3+cd01877' } },
+      bytes()
+    )
+    // an old stamp is not voided after the fact, but it must not read as a guarantee either
+    expect(refused).toEqual([])
+    expect(lines.join('\n')).toContain('0.1.2')
+    expect(lines.join('\n')).toContain('0.1.3+cd01877')
+  })
+
+  it('a dependency line that matches what is installed says nothing extra', () => {
+    const { lines } = render(
+      [run({ code: code({ deps: { '@isdk/json-repair': '0.1.3+cd01877' } }) })],
+      { ...current, deps: { '@isdk/json-repair': '0.1.3+cd01877' } },
+      bytes()
+    )
+    expect(lines.join('\n')).not.toContain('采数时记的是')
+  })
 })

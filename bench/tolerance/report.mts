@@ -10,7 +10,8 @@ import { createHash } from 'node:crypto'
 import { execSync } from 'node:child_process'
 import { basename } from 'node:path'
 import { corpusSha } from '@isdk/nobj-conformance'
-import { storedStaleness } from '../../conformance/provenance.ts'
+import { depDrift, storedStaleness } from '../../conformance/provenance.ts'
+import { implDeps } from '../../conformance/stamps.ts'
 import { LADDER } from './ladder.mts'
 import type { LadderRun } from './collect.mts'
 
@@ -28,7 +29,8 @@ const dir = 'bench/tolerance/out'
  */
 export function render(
   runs: LadderRun[],
-  current: { corpus: string; commit: string },
+  /** `deps`: the dependency code this render is reading the recorded replies with */
+  current: { corpus: string; commit: string; deps?: Record<string, string> },
   /** overridable so the byte check can be tested without touching the recorded replies */
   hashOf: (file: string) => string | null = (file) =>
     existsSync(file) ? createHash('sha256').update(readFileSync(file)).digest('hex') : null
@@ -63,6 +65,10 @@ export function render(
     rows.push(
       `\`${r.file}\`：采数时实现 commit \`${c.commit}\`（${c.dirtyPaths.length ? '**未提交**' : 'clean'}）· 源指纹 \`${c.srcSha.slice(0, 12)}\` · 评分代码 \`${c.scorerSha.slice(0, 12)}\` · 判据 \`${c.corpus.slice(0, 12)}\` · 判据包 commit \`${c.suite.commit}\` · 生成器 \`${c.suite.sha.slice(0, 12)}\` · 输入字节 sha \`${r.inputSha!.slice(0, 12)}\`。`
     )
+    // I-39: the ladder's readers call a repair library that lives in its own repository. A stamp that
+    // names only a version string does not say which of that library's commits read these bytes, and a
+    // stamp cannot be repaired after the fact — so the difference is printed instead of being implied.
+    for (const note of depDrift(c.deps, current.deps ?? {})) rows.push(`**依赖出处**：${note}。`)
   }
   rows.push(
     `本次生成时 HEAD 是 \`${sha}\`——与采数 commit 不同并不作废结果，但引用时要说清引用的是采数那一个。`
@@ -170,6 +176,7 @@ if (process.argv[1] && basename(process.argv[1]) === 'report.mts') {
   const { lines, refused } = render(runs, {
     corpus: corpusSha(),
     commit: execSync('git rev-parse --short HEAD').toString().trim(),
+    deps: implDeps(),
   })
   if (refused.length) {
     for (const r of refused) console.error(`不可引用：${r}`)

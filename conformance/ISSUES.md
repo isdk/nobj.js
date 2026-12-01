@@ -349,7 +349,7 @@ workspace 依赖下那被 symlink 到本地包，而本地包的版本字段从 
 **另一半缺口**：新鲜度闸门只看本包 `src/` 与套件包语料指纹；**依赖包的工作树脏不会被拦**。
 依赖未提交的改动能静默进入一个标记为 clean 的 run。
 
-**待裁决**（前两条会改变已有 run 的可比性，先写在这里再动实现）：
+**裁决**（前两条会改变已有 run 的可比性，先写在这里再动实现）：
 
 - **路 A**：`implDeps()` 除版本外再记依赖的 **commit sha + 工作树是否 dirty**（workspace 内可直接解析；
   外部依赖退化为 registry 的 `integrity` 字段）。代价：stamp 结构变 → 已记录的 run 要重新 derive 报告
@@ -360,3 +360,17 @@ workspace 依赖下那被 symlink 到本地包，而本地包的版本字段从 
 
 裁决前，`ladder` 相关数字的外部复现条件是**装到 `@isdk/json-repair@0.1.3`**（npm 2026-11-30T23:19:07Z，
 GitHub 推送 2026-11-30T23:05:40Z），不是 stamp 上印的 `0.1.2`。
+
+**2026-12-01 定为路 A + 路 B**：`implDeps()` 从此对被 symlink 到外部仓库的依赖输出
+`版本+commit`（普通安装只给版本，同仓依赖不重复给 commit）；`staleness()` 把依赖仓库里**能进代码的**
+未提交路径（`src`、`dist`、`py` 目录与 `package.json`）也当不可引用——文档与编辑器噪声不算，不然人们只会靠
+`--allow-dirty` 过闸门；`storedStaleness()` 对存下来的 `depDirty` 同样拒。已记录的 run **不事后改 stamp**
+（那是伪造），但报告与表注会把“采数时记的版本”与“现在装的代码”的差说出来（`depDrift()`）。
+
+**它当场报了两件事**（重新 derive 那 12 份 ladder 报告时被拦住）：`@isdk/json-repair` 仓库里解析器源文件
+`parser.ts` 有未提交的转义处理改动，`@isdk/ai-tool` 仓库里 `iterable.ts` 未跟踪。
+阶梯的 reader 调的正是 json-repair，所以**现在这份树无法产出可引用的 ladder 数字**。要么先提交那个
+改动（那么 ladder 要按新行为重测，数字会变），要么先对干净的 `v0.1.3` 重新 derive（数字不变：
+`bd99943..v0.1.3` 之间 `src/` 逐字相同，只动了 docs/CHANGELOG/版本号，stamp 里从此有 commit）。
+那 12 份报告还没重新 derive，所以 ladder 表的注与记录下的 stamp 现在不一致，`paper.test.ts` 的漂移检查
+因此红——这是闸门在说话，不是回归。本条等重新 derive 完再进索引。

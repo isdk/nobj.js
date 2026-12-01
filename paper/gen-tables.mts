@@ -21,7 +21,8 @@ import { join } from 'node:path'
 import { bindingCeiling, grade, isCorrect, normalize } from '../bench/lib/answer-score.mts'
 import { isDegenerate, maxGramRepeat } from '../bench/lib/degeneration.mts'
 import { HAZARD_VALUES } from '../bench/model-write/writer-tasks.mts'
-import { codeProvenance, isDirty, staleness } from '../conformance/provenance.ts'
+import { codeProvenance, depDrift, isDirty, staleness } from '../conformance/provenance.ts'
+import { implDeps } from '../conformance/stamps.ts'
 import { conditions, type Cell, type Condition, type Row } from '../bench/model-read/analyze.mts'
 import { pairwise } from '../bench/model-read/pairwise-compare.mts'
 import { buildCS, useCommonsenseKeyMaps } from '../bench/model-read/corpus-commonsense-records.mts'
@@ -33,6 +34,9 @@ import { readMany } from '../bench/lib/jsonl.mts'
 
 const OUT = 'paper/tables'
 const DIRTY = process.argv.includes('--allow-dirty=dev')
+
+/** The dependency code these tables are generated with, for the drift note on recorded runs (I-39). */
+const INSTALLED_DEPS = implDeps()
 
 /**
  * Named runs. A paper table must be able to say which file its rows came from; a row without a file
@@ -473,6 +477,7 @@ function ladderTable(name: string, title: string, ladderFile: string, writerFile
   const raw = JSON.parse(readFileSync(ladderFile, 'utf8')) as Array<{
     file: string
     inputSha: string
+    code?: { deps?: Record<string, string>; depDirty?: Record<string, string[]> }
     cells: Array<{
       cell: string
       rung: string
@@ -644,6 +649,12 @@ function ladderTable(name: string, title: string, ladderFile: string, writerFile
       `the ladder report itself is an artifact: \`${ladderFile}\` re-reads \`${writerFile}\` with readers built from the criteria option domain.`,
       `of the ${replies.length} recorded replies, ${fenced} begin with a code fence, ${wholeJson} parse as JSON as-is, and ${fenceBodyJson} contain JSON even inside the fence — including the replies produced under the "write it as JSON" instruction. L0 and L7 (both bracket rungs) therefore score 0 by construction of the corpus, not because the readers are broken.`,
       `collection provenance recorded at capture time: input sha \`${run.inputSha.slice(0, 12)}\`; see \`bench/tolerance/RESULTS.md\` for the full stamp set (implementation commit, source fingerprint, scorer fingerprint, criteria fingerprint).`,
+      // The ladder's upper rungs call a repair library that lives in its own repository. If the run's
+      // stamp names that dependency by version only, say what is installed now instead of letting the
+      // version label stand in for the code that read the bytes (ISSUES I-39).
+      ...depDrift(run.code?.deps, INSTALLED_DEPS).map(
+        (d) => `dependency provenance is incomplete on these rows: ${d}.`
+      ),
       'L0 (strict JSON) and L7 (external JSON repair over raw bytes) are BRACKETS, not formats we ship.',
       'L6 (`boundaries: any-field-line`) measures a rule the specification has NOT adopted (ISSUES I-11 open); the L1/L2 pair exposes the case-folding question that is still open (I-32).',
     ],
