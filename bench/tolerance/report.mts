@@ -12,11 +12,11 @@ import { basename } from 'node:path'
 import { corpusSha } from '@isdk/nobj-conformance'
 import { depDrift, storedStaleness } from '../../conformance/provenance.ts'
 import { implDeps } from '../../conformance/stamps.ts'
+import { mdTable, type MdAlign } from '../lib/table.mts'
 import { LADDER } from './ladder.mts'
 import type { LadderRun } from './collect.mts'
 
 /** cell ids contain `|`, which would otherwise tear the markdown table apart */
-const esc = (s: string) => s.replace(/\|/g, '\\|')
 
 const dir = 'bench/tolerance/out'
 
@@ -85,83 +85,96 @@ export function render(
   rows.push('')
   rows.push('## 阶梯是什么')
   rows.push('')
-  rows.push('| 档 | 加了什么宽容度 | 是生产吗 |')
-  rows.push('| --- | --- | --- |')
-  for (const r of LADDER)
-    rows.push(
-      `| ${r.id} | ${r.label} | ${r.production ? '是' : r.channel === 'nobj' ? '否' : `括号（${r.channel}）`} |`
+  rows.push(
+    mdTable(
+      ['档', '加了什么宽容度', '是生产吗'],
+      LADDER.map((r) => [r.id, r.label, r.production ? '是' : r.channel === 'nobj' ? '否' : `括号（${r.channel}）`])
     )
+  )
   rows.push('')
+
+  const rungHead = ['组', ...LADDER.map((r) => r.id)]
+  const rungAlign: MdAlign[] = rungHead.map((_, i) => (i === 0 ? 'left' : 'right'))
+  const num = (n: number) => n.toFixed(1)
 
   for (const run of runs) {
     const cells = [...new Set(run.cells.map((c) => c.cell))]
+    const recall = (src: 'cells' | 'exactCells') =>
+      mdTable(
+        rungHead,
+        cells.map((cell) => [
+          cell,
+          ...LADDER.map((r) => num(run[src].find((c) => c.cell === cell && c.rung === r.id)?.recall ?? NaN)),
+        ]),
+        rungAlign
+      )
     rows.push(`## ${run.file}`)
     rows.push('')
     rows.push('### 字段召回（%，每档 reader）')
     rows.push('')
-    rows.push('| 组 | ' + LADDER.map((r) => r.id).join(' | ') + ' |')
-    rows.push('| --- | ' + LADDER.map(() => '---:').join(' | ') + ' |')
-    for (const cell of cells) {
-      const vals = LADDER.map((r) =>
-        (run.cells.find((c) => c.cell === cell && c.rung === r.id)?.recall ?? NaN).toFixed(1)
-      )
-      rows.push(`| ${esc(cell)} | ${vals.join(' | ')} |`)
-    }
+    rows.push(recall('cells'))
     rows.push('')
     rows.push('### 字段召回（%，键名**逐字**匹配 —— 按声明名索引的消费方看到的是这一行）')
     rows.push('')
-    rows.push('| 组 | ' + LADDER.map((r) => r.id).join(' | ') + ' |')
-    rows.push('| --- | ' + LADDER.map(() => '---:').join(' | ') + ' |')
-    for (const cell of cells) {
-      const vals = LADDER.map((r) =>
-        (run.exactCells.find((c) => c.cell === cell && c.rung === r.id)?.recall ?? NaN).toFixed(1)
-      )
-      rows.push(`| ${esc(cell)} | ${vals.join(' | ')} |`)
-    }
+    rows.push(recall('exactCells'))
     rows.push('')
     rows.push('### 归一化红利（pp = 归一化匹配召回 − 逐字匹配召回）：让模型自己命名字段要付的价')
     rows.push('')
-    rows.push('| 组 | ' + LADDER.map((r) => r.id).join(' | ') + ' |')
-    rows.push('| --- | ' + LADDER.map(() => '---:').join(' | ') + ' |')
-    for (const cell of cells) {
-      const vals = LADDER.map((r) => {
-        const n = run.cells.find((c) => c.cell === cell && c.rung === r.id)?.recall ?? NaN
-        const e = run.exactCells.find((c) => c.cell === cell && c.rung === r.id)?.recall ?? NaN
-        return (n - e).toFixed(1)
-      })
-      rows.push(`| ${esc(cell)} | ${vals.join(' | ')} |`)
-    }
+    rows.push(
+      mdTable(
+        rungHead,
+        cells.map((cell) => [
+          cell,
+          ...LADDER.map((r) =>
+            num(
+              (run.cells.find((c) => c.cell === cell && c.rung === r.id)?.recall ?? NaN) -
+                (run.exactCells.find((c) => c.cell === cell && c.rung === r.id)?.recall ?? NaN)
+            )
+          ),
+        ]),
+        rungAlign
+      )
+    )
     rows.push('')
     rows.push('### 档间配对差（召回 pp，`获得:失去` 为字段级不一致对，显著性来自 McNemar）')
     rows.push('')
-    rows.push('| 组 | 档 | Δpp | 获得 | 失去 | 显著性 |')
-    rows.push('| --- | --- | ---: | ---: | ---: | --- |')
-    for (const d of run.deltas)
-      rows.push(
-        `| ${esc(d.cell)} | ${d.from}→${d.to} | ${d.deltaPp >= 0 ? '+' : ''}${d.deltaPp.toFixed(1)} | ${d.gained} | ${d.lost} | ${d.note} |`
+    rows.push(
+      mdTable(
+        ['组', '档', 'Δpp', '获得', '失去', '显著性'],
+        run.deltas.map((d) => [
+          d.cell,
+          `${d.from}→${d.to}`,
+          `${d.deltaPp >= 0 ? '+' : ''}${d.deltaPp.toFixed(1)}`,
+          d.gained,
+          d.lost,
+          d.note,
+        ]),
+        ['left', 'left', 'right', 'right', 'right', 'none']
       )
+    )
     rows.push('')
     rows.push('### 这一档对字段做了什么（不是"能不能解析"）')
     rows.push('')
-    rows.push('| 组 | 档 | 获得 | 失去 | 值被改变 | 变对 | 变错 |')
-    rows.push('|---|---|---:|---:|---:|---:|---:|')
-    for (const d of run.distance)
-      rows.push(
-        `| ${esc(d.cell)} | ${d.from}→${d.to} | ${d.gained} | ${d.lost} | ${d.changed} | ${d.helped} | ${d.hurt} |`
+    rows.push(
+      mdTable(
+        ['组', '档', '获得', '失去', '值被改变', '变对', '变错'],
+        run.distance.map((d) => [d.cell, `${d.from}→${d.to}`, d.gained, d.lost, d.changed, d.helped, d.hurt]),
+        ['left', 'left', 'right', 'right', 'right', 'right', 'right']
       )
+    )
     rows.push('')
     rows.push('### 键名合规（在归一化**之前**统计）')
     rows.push('')
     rows.push(
-      '| 组 | 打出的键 | 逐字命中 | 只有归一化才命中 | 改名/发明 | 带 markdown 装饰（**另一轴**，与前三列可重叠） |'
-    )
-    rows.push('|---|---:|---:|---:|---:|---:|')
-    for (const c of run.compliance)
-      rows.push(
-        `| ${esc(c.cell)} | ${c.typed} | ${c.exact} | ${c.normalizedOnly} | ${c.invented} | ${c.decorated} |`
+      mdTable(
+        ['组', '打出的键', '逐字命中', '只有归一化才命中', '改名/发明', '带 markdown 装饰（**另一轴**，与前三列可重叠）'],
+        run.compliance.map((c) => [c.cell, c.typed, c.exact, c.normalizedOnly, c.invented, c.decorated]),
+        ['left', 'right', 'right', 'right', 'right', 'right']
       )
+    )
     rows.push('')
   }
+
 
   return { lines: rows, refused: [], uncheckable }
 }

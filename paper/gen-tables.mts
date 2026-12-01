@@ -32,6 +32,7 @@ import { READERS } from '../bench/model-write/readers.mts'
 import { REPAIR_BRACKET } from '../bench/tolerance/ladder.mts'
 import { gradeRows, type Row as WriteRow } from '../bench/model-write/field-score.mts'
 import { readMany } from '../bench/lib/jsonl.mts'
+import { mdTable as layoutTable } from '../bench/lib/table.mts'
 
 const OUT = 'paper/tables'
 const DIRTY = process.argv.includes('--allow-dirty=dev')
@@ -110,16 +111,17 @@ const f1 = (x: number | null | undefined) =>
 const f2 = (x: number | null | undefined) =>
   x === null || x === undefined || !Number.isFinite(x) ? '—' : x.toFixed(2)
 
-const mdCell = (s: unknown) => String(s).replace(/\|/g, '\\|')
-
-function mdTable(head: string[], rows: string[][]): string {
-  const align = head.map((_, i) => (i === 0 ? ':---' : '---:'))
-  // headers get the same escaping as cells: a header like `acc|ans` would otherwise open an extra
-  // column and the whole block renders as a broken table (paper.test.ts checks the column counts)
-  const lines = [`| ${head.map(mdCell).join(' | ')} |`, `|${align.join('|')}|`]
-  for (const r of rows) lines.push(`| ${r.map(mdCell).join(' | ')} |`)
-  return lines.join('\n')
-}
+/**
+ * Every table this writes is a committed file, so it is written in the layout `pnpm format` keeps — one
+ * space around a cell, columns padded, separator sized to the column — instead of a compact layout the
+ * formatter rewrites: 160 lines of formatting diff per run is how a real change gets lost. The layout is
+ * pinned in `bench/lib/table.test.mts`, against prettier itself.
+ *
+ * A cell holding `|` (an output-group id like `hazard|json`, a header like `acc|ans`) is escaped by that
+ * helper: unescaped it opened an extra column and the block rendered broken, which `paper.test.ts` checks.
+ */
+const mdTable = (head: string[], rows: string[][]) =>
+  layoutTable(head, rows, head.map((_, i) => (i === 0 ? 'left' : 'right')))
 
 interface Source {
   label: string
