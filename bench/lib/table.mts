@@ -16,12 +16,13 @@ export function printTable(rows: (string | number)[][]): string {
 export type MdAlign = 'left' | 'right' | 'none'
 
 /**
- * A markdown table in the layout this repository's formatter keeps: one space around a cell, every
- * column padded to its widest cell, the separator sized to that width, alignment markers preserved.
- * `prettier-plugin-markdown-table-layout` (`tableLayout: "fixed"`) produces exactly this, and generated
- * tables are committed files — so a generator that writes another layout is rewritten on every
- * `pnpm format` run, and a 160-line formatting diff hides the one line that actually changed.
- * `bench/lib/table.test.mts` pins the layout to the formatter's, including a run of prettier itself.
+ * A markdown table in the layout this repository's formatter keeps: one space around a cell, a
+ * three-hyphen separator carrying the alignment marker, no padding to the widest value — that is
+ * `prettier-plugin-markdown-table-layout` with `tableLayout: "fixed"`, which `pnpm format` checks every
+ * committed generated table against. A generator that writes `|:---|---:|` instead of `| :--- | ---: |`
+ * is rewritten by the next format run, and a formatting diff that size hides the one line that moved.
+ * `bench/lib/table.test.mts` pins the layout by running prettier on what this function returns, inside
+ * this package so the repo's own `.prettierrc` applies.
  *
  * A `|` inside a cell is escaped, because a cell id like `hazard|json` would otherwise open a column.
  */
@@ -31,14 +32,11 @@ export function mdTable(
   align: MdAlign[] = header.map(() => 'none')
 ): string {
   const cell = (v: unknown) => String(v ?? '').replace(/\|/g, '\\|')
-  const at = (i: number) => align[i] ?? 'none'
-  const width = header.map((h, i) => Math.max(3, cell(h).length, ...rows.map((r) => cell(r[i] ?? '').length)))
-  const line = (r: (string | number)[]) =>
-    `| ${r.map((v, i) => (at(i) === 'right' ? cell(v).padStart(width[i]) : cell(v).padEnd(width[i]))).join(' | ')} |`
+  const line = (r: (string | number)[]) => `| ${r.map(cell).join(' | ')} |`
   const sep = `| ${header
     .map((_, i) => {
-      const dashes = '-'.repeat(width[i])
-      return at(i) === 'left' ? `:${dashes.slice(1)}` : at(i) === 'right' ? `${dashes.slice(0, -1)}:` : dashes
+      const a = align[i] ?? 'none'
+      return a === 'left' ? ':---' : a === 'right' ? '---:' : '---'
     })
     .join(' | ')} |`
   return [line(header), sep, ...rows.map(line)].join('\n')
