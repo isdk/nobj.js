@@ -47,7 +47,7 @@ export function removeMarkdown(text: string, options: MarkdownOptions = {}): str
     const trimmed = line.trim();
 
     // Skip standalone markdown code block markers. `fences: 'off'` keeps them as text, which is the
-    // default on `core-0.1` (ISSUES I-21 ruling A): a minimal implementation need not recognize a
+    // default on `core-0.1` (ruling D13, option A): a minimal implementation need not recognize a
     // fence. The helper's own default is the production one, `'extract'`.
     if (fences === 'extract' && trimmed.startsWith('```')) {
       isInCodeBlock = !isInCodeBlock;

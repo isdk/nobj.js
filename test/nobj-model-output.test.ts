@@ -17,7 +17,7 @@ const strings = (keys: string[]) => ({
   properties: Object.fromEntries(keys.map(k => [k, { type: 'string' }])),
 })
 
-describe('JSON-shaped replies that use human key names (I-12)', () => {
+describe('JSON-shaped replies that use human key names (ruling D10: declared keys are aliases)', () => {
   it('reads a spaced key name through the JSON fast path', async () => {
     const schema = strings(['Capital', 'Official language'])
     await expect(NObjParseNext('{"Capital": "Berlin", "Official language": "Italian"}', schema))
@@ -68,7 +68,7 @@ describe('scalar-shaped values in a declared string field (rulings D4-D6)', () =
   })
 })
 
-describe('long values a model wraps onto a second line (I-16, P0/P4)', () => {
+describe('long values a model wraps onto a second line (ruling D9: continuation bytes stay verbatim)', () => {
   const LONG = 'water boils here and the delegation arrived on 14 March and stayed'
   const schema = { type: 'object', properties: { note: { type: 'string' }, region: { type: 'string' } } }
 
@@ -98,7 +98,7 @@ describe('long values a model wraps onto a second line (I-16, P0/P4)', () => {
   })
 })
 
-describe('what the parser refuses to guess (I-7, I-8, I-9)', () => {
+describe('what the parser refuses to guess (ruling D5; the open boundary question I-8)', () => {
   it('infers a multi-word key without a schema (full)', async () => {
     await expect(NObjParseNext('Official language: Italian\nCapital: Berlin', {}, { profile: 'full' }))
       .resolves.toEqual({ 'Official language': 'Italian', Capital: 'Berlin' })
@@ -109,7 +109,7 @@ describe('what the parser refuses to guess (I-7, I-8, I-9)', () => {
     await expect(NObjParseNext(text, {}, { profile: 'full' })).resolves.toBe(text)
   })
 
-  it('core-0.1 with an empty schema never infers an object (I-9)', async () => {
+  it('core-0.1 with an empty schema never infers an object (ruling D5)', async () => {
     const text = 'capital: Berlin'
     await expect(NObjParseNext(text, {}, { profile: 'core-0.1' })).resolves.toBe(text)
   })

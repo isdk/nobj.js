@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * What counts as a key (ISSUES I-14, owner ruling 2026-11-08).
+ * What counts as a key: ruling D11 in `criteria/OPEN-QUESTIONS.md` of `@isdk/nobj-paper`, with the
+ * declared-key set of D10.
  *
  * Two independently written implementations diverged on `Official language: Italian`: the reference
  * parser rejected it (its key body forbade spaces), the Python one accepted it. The spec never said

@@ -148,7 +148,7 @@ export function resolveOptions(options: NObjOptions = {}): ResolvedNObjOptions {
     fillMissing: isCore ? false : (options.fillMissing ?? false),
     keyNames: keyNameMatchMode(options),
     boundaries: options.boundaries ?? 'declared-only',
-    // Owner ruling 2026-11-08 (ISSUES I-21, option A): model-output tolerances belong to `full`.
+    // Ruling D13, option A: model-output tolerances belong to `full`.
     // `core-0.1` must stay reproducible by a minimal implementation, so it takes text literally.
     fences: options.fences ?? (isCore ? 'off' : 'extract'),
     emphasis: options.emphasis ?? (isCore ? 'keep' : 'unwrap-lines'),
@@ -168,9 +168,9 @@ export function keyNameMatchMode(options: NObjOptions = {}): KeyMatchMode {
 /**
  * The option object for `@isdk/json-repair`, translated from NObj's own switches.
  *
- * ISSUES I-24: the pseudo-JSON path used to pass NObj's resolved options straight through.
- * The names do not overlap, which silently meant "all json-repair defaults", and the pseudo-JSON
- * path then contradicted the switches the line parser honours (alias keys, value boundaries).
+ * Ruling D14: the pseudo-JSON path must not receive NObj's resolved options straight through. The
+ * names do not overlap, which would silently mean "all json-repair defaults", and the pseudo-JSON
+ * path would then contradict the switches the line parser honours (alias keys, value boundaries).
  * The two switches with an exact counterpart are mapped here; nothing else is passed.
  */
 export interface JsonRepairOptions {
@@ -207,8 +207,8 @@ export interface JsonRepairOptions {
  *
  * `@isdk/json-repair@0.2.0` turned locating, list-wrapping, foreign literals and escape decoding on
  * by default. Those are its choices, and a dependency's defaults are not this contract: a rung whose
- * behaviour moves when the library upgrades reports a tolerance nobody asked for (ISSUES I-22 is the
- * same accident, measured). So every switch the parse depends on is written here. The ones that change
+ * behaviour moves when the library upgrades reports a tolerance nobody asked for — the accident D14
+ * exists to prevent, measured. So every switch the parse depends on is written here. The ones that change
  * 0.1.x behaviour are `wrapArrays` and `escapes`, and they are written down because they are wanted:
  * a record under a declared list is one item, and `escapes: 'json'` is the one setting whose rule is
  * also the rule the line channel follows - JSON's escapes decode, every other backslash is content

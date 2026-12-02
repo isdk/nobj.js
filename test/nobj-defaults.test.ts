@@ -9,7 +9,7 @@ import { stringifyNObj } from '../src/nobj-stringify';
  * instead of being re-derived at every layer. `NObjParseNext(text, schema)` with no options must
  * behave exactly as this table says; `core-0.1` is always opt-in.
  */
-describe('production defaults (ISSUES I-20)', () => {
+describe('production defaults', () => {
   it('one resolution fills every switch', () => {
     expect(resolveOptions()).toEqual({
       profile: 'full',
@@ -25,7 +25,7 @@ describe('production defaults (ISSUES I-20)', () => {
     });
   });
 
-  it('core-0.1 opts out of every model-output tolerance by default (ISSUES I-21, ruling A)', () => {
+  it('core-0.1 opts out of every model-output tolerance by default (ruling D13, option A)', () => {
     expect(resolveOptions({ profile: 'core-0.1' })).toEqual({
       profile: 'core-0.1',
       isCore: true,

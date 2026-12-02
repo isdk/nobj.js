@@ -14,8 +14,8 @@ import { NObjParseNext } from '../src/nobj-parse'
  * and it decoded nothing, so `note: line1\nline2` lost its backslash without gaining a newline.
  * The core-0.1 reference implementation (criteria/py/nobj_core.py in @isdk/nobj-paper) keeps those bytes; the
  * TypeScript reader did not, which breaks the claim that a minimal reader can reproduce core from
- * the profile text (I-21), and repeats the "which channel read it decides the value" defect I-25
- * names for types.
+ * the profile text (ruling D13), and repeats for escapes what ruling D14 measures for types: which
+ * channel read the value decides what the value is. The one rule that replaced it is D15.
  */
 const note = { type: 'object', properties: { note: { type: 'string' } } }
 

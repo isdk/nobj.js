@@ -679,7 +679,7 @@ function parsePrimitive(lines: TextLine[], schema: any, options: ResolvedNObjOpt
 
   // Type interpretation may unwrap emphasis: `Count: **42**` under `type: integer` is the number 42.
   // A declared `string` (or no declared type at all) never gets this - inside a string, emphasis is
-  // content (see `markdown.ts` and ISSUES I-18).
+  // content (see `markdown.ts`; ruling D12 in `criteria/OPEN-QUESTIONS.md` of `@isdk/nobj-paper`).
   const declared = declaredTypes(schema);
   if (declared.length && !declared.includes('string'))
     text = text.replace(/^(?:\*|_){1,3}([\s\S]+?)(?:\*|_){1,3}$/, '$1').trim();

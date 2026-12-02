@@ -10,7 +10,7 @@ const REPAIR_BASE = {
 }
 
 /**
- * ISSUES I-24: the pseudo-JSON path used to receive NObj's own option bag, whose names
+ * Ruling D14: the pseudo-JSON path must not receive NObj's own option bag, whose names
  * `@isdk/json-repair` does not know - so it ran with all defaults and silently contradicted the
  * switches the line parser honours. These tests pin the translation and the behaviour it produces.
  */

@@ -1,4 +1,4 @@
-// Field-label grammar (ISSUES I-14): what makes a line a field.
+// Field-label grammar (ruling D11 in `criteria/OPEN-QUESTIONS.md`): what makes a line a field.
 // Two independently written implementations had diverged because the spec never said.
 import { describe, expect, it } from 'vitest'
 import { NObjParseNext } from '../src/nobj-parse'
@@ -68,7 +68,7 @@ describe('the grammar is tier-independent (core-0.1 and full agree)', () => {
   })
 })
 
-describe('the binding of a label is tier-dependent (ISSUES I-10 tier ruling)', () => {
+describe('the binding of a label is tier-dependent (D10 names the alias set, D13 puts it in full)', () => {
   const schema = { type: 'object', properties: { official_language: { type: 'string', name: 'Official language' } } }
 
   it('full binds the display label to the canonical key', async () => {

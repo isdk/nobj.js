@@ -4,13 +4,13 @@ import { removeMarkdown } from '../src/markdown';
 import { NObjParseNext } from '../src/nobj-parse';
 
 /**
- * `emphasis` is a switch, and its default follows the profile (ISSUES I-18, owner ruling
- * 2026-11-08 corrected): `full` - the production profile - cleans markdown noise from values too;
+ * `emphasis` is a switch, and its default follows the profile (rulings D12 and D13): `full` - the
+ * production profile - cleans markdown noise from values too;
  * `core-0.1` takes the text verbatim, because a minimal implementation does no markdown hygiene.
  * The rule is conservative either way: only a wrapper covering the whole line, or an emphasized
  * label opening the line, is removed. Mid-line emphasis is content in both profiles.
  */
-describe('emphasis switch (ISSUES I-18)', () => {
+describe('emphasis switch (ruling D12: noise in a key name, content in a value)', () => {
   it('full unwraps a line-covering wrapper or an emphasized label', () => {
     expect(removeMarkdown('**Note: Hello**')).toBe('Note: Hello');
     expect(removeMarkdown('**Note**: Hello world')).toBe('Note: Hello world');

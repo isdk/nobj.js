@@ -132,10 +132,10 @@ outside: 123
      });
   });
 
-  // Reversed by the key-grammar ruling (ISSUES.md I-14, 2026-11-08): two
-  // implementations had diverged because the spec never said what a key is. A multi-word label is
-  // a key; see criteria/cases/60-field-label-grammar.json fl-001.
-  it('should support multi-word dynamic keys (ISSUES I-14 ruling)', async () => {
+  // Rulings D10 and D11 reversed an earlier stricter grammar: two implementations had diverged
+  // because the spec never said what a key is. A multi-word label is a key;
+  // `criteria/cases/60-field-label-grammar.json` fl-001 in `@isdk/nobj-paper` is the case.
+  it('should support multi-word dynamic keys (ruling D11)', async () => {
     const schema = {
       type: 'object',
       additionalProperties: true
