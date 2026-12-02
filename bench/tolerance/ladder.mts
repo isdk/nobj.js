@@ -83,7 +83,10 @@ export const LADDER: Rung[] = [
     note: 'outside the format claim: a general repair tool handed the raw bytes, at the release named by '
       + 'REPAIR_BRACKET. Since 0.2.0 that tool also locates JSON inside prose, so this bracket is no longer '
       + 'fence-blind; it still differs from the json_repair reader in bench/model-write/readers.mts, which '
-      + 'strips fences before the tool sees them — the two numbers are NOT the same quantity)',
+      + 'strips fences before the tool sees them — the two numbers are NOT the same quantity). It also reads '
+      + 'escapes at that library\'s own default (json5) while NObj pins `escapes: json` (ISSUES I-41, ruling '
+      + 'D15), so bytes carrying a backslash are not comparable between this row and the NObj rungs — none of '
+      + 'the recorded bytes in these runs carry one, which is why the row still lines up)',
   },
 ]
 
