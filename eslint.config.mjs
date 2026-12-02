@@ -5,7 +5,7 @@ import tsdoc from 'eslint-plugin-tsdoc'
  * ESLint 管 TS 的**正确性**；prettier 只管 md/json/yaml（见 package.json 里的 `format`）。
  *
  * 这份配置存在的理由：旧配置是 `FlatCompat.extends('prettier')`，里面**没有 TS parser**，
- * ESLint 9 默认只解析 `.js/.mjs/.cjs` —— 也就是说 `eslint .` 对 src、test 与 bench 下的
+ * ESLint 9 默认只解析 `.js/.mjs/.cjs` —— 也就是说 `eslint .` 对 src 与 test 下的
  * TS 文件一行都没检查，却是绿的。假绿的检查比没有检查更糟：它让人以为查过了。
  *
  * 与 mailbox 的 `eslint.config.mjs` 同一套取舍：antfu 的默认配置对这个仓库会报大量纯风格问题
@@ -52,8 +52,8 @@ const config = await antfu({
     'ts/method-signature-style': 'off',
   },
 }, {
-  // bench / conformance / test 是命令行工具：stdout 就是它们的产出。库代码（src）仍然不允许打印。
-  files: ['bench/**/*.mts', 'paper/**/*.mts', 'conformance/**/*.ts', 'conformance/**/*.mts', 'test/**/*.ts'],
+  // test 是命令行工具：stdout 就是它们的产出。库代码（src）仍然不允许打印。
+  files: ['test/**/*.ts'],
   rules: { 'no-console': 'off' },
 })
 

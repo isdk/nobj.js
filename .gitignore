@@ -5,10 +5,3 @@ docs/
 tmp.*
 *.bak
 *.back
-
-# benchmark server logs (regenerable; provenance lives in the meta/JSONL rows)
-bench/**/out/*.log
-
-# conformance run logs: regenerable envelopes; the stamped report is the artifact (I-31)
-conformance/.out/
-paper/arxiv/

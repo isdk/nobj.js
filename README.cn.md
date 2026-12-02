@@ -20,8 +20,16 @@ Tags:
 
 许可：**Apache-2.0**（`LICENSE`）。每个源文件带 `SPDX-License-Identifier: Apache-2.0`。
 
-> **当前状态：本包是唯一在维护的实现。** 读侧（`NObjParseNext`）、微调层（`adjustNObjValue`）、写侧（`stringifyNObj`）都在这里；`@isdk/ai-tool-agent` 已改为依赖本包（`structured-text-format.ts` 从 `@isdk/nobj` 取 `NObjParseNext`），agent 里那 892 行副本已删除，原路径只留一行 re-export 兼容层。第二实现（`@isdk/nobj-conformance` 的 `py/nobj_core.py`）**只跟随裁决，不跟随 JS 代码**：它保持独立，改动必须引用某条裁决（D1–D9 或 ISSUES 条目），不能写"因为 JS 这么写"；那个包里的 `test/second-impl.test.ts` 保证它对 `core-0.1` 每条判定用例都过。
-> 一致性：JS 参考实现与独立编写的 `nobj-py` 在**每条可判用例上一致——零分歧**。数字（用例数、档位分布、探针数、交叉集覆盖比例）在生成物 `conformance/REPORT.md` / `REPORT.json` 里：`pnpm run conformance:all` 重跑，`pnpm run conformance:stats` 看语料分布。待裁决问题在 `@isdk/nobj-conformance` 的 `OPEN-QUESTIONS.md`（判据在那一侧），未决项在本仓库 `conformance/ISSUES.md`——那份文件只留**未决**条目与已结索引：修好的缺陷不在账本里记账，证据进提交注释。
+> **当前状态：本包是唯一在维护的实现。** 读侧（`NObjParseNext`）、微调层（`adjustNObjValue`）、写侧（`stringifyNObj`）都在这里；
+> `@isdk/ai-tool-agent` 已改为依赖本包（`structured-text-format.ts` 从 `@isdk/nobj` 取 `NObjParseNext`），
+> agent 里那 892 行副本已删除，原路径只留一行 re-export 兼容层。第二实现（`@isdk/nobj-conformance` 的
+> `py/nobj_core.py`）**只跟随裁决，不跟随 JS 代码**：它保持独立，改动必须引用某条裁决
+> （`OPEN-QUESTIONS.md` 里的 `D<n>`，或本仓库 `ISSUES.md` 的条目），不能写「因为 JS 这么写」。
+>
+> **判据、测量与论文在另一个仓库：`@isdk/nobj-paper`。** 它按用户拿到的方式来量本包——把它当依赖，
+> 从这些入口进去。它生成的 `results/REPORT.md` 是唯一写一致性数字的地方；本包不复述任何数字，
+> 因为抄进正文的数字只会沉默地过期。
+>
 > 迁移计划：`packages/ai-tool-agent/nobj-extract-plan.cn.md`。**暂不发布 npm**（发包即公开，须在首次专利申请之后）。
 
 ## 一致性档位（profile）
@@ -98,48 +106,58 @@ pruneEmptyValues(value, { maxDepth: 3 }) // 数据裁剪 helper（喂给下一�
 
 `options` 另有 `fillMissing`（默认 `false`；`stringifyNObj` 里默认 `true`：非 `drop` 模式下，值里缺失的**已声明**属性按其空值写出。读侧永不填充；空容器也不会被填充）。写侧默认形状是 core 的：嵌套数组写 `- - a1`，声明了 `x-sep` 的数组写成一行分隔符文本（值内的分隔符按读侧约定转义）。
 
-**往返性质**：`parse(stringify(parse(text))) === parse(text)`，对一致性语料里每条可判的读用例成立——`core` 与 `full` 都算，schema 没声明任何属性的也算——无例外清单（`test/nobj-roundtrip.test.ts`；今天有多少条：`pnpm run conformance:stats`）。写侧基于 `textify`（`@isdk/ai-tool`），用到它的 `nestedArrayStyle` 与 `TextifyRawText`（两者默认行为不变）。
+**往返性质**：`parse(stringify(parse(text))) === parse(text)`，对一致性语料里每条可判的读用例成立——
+`core` 与 `full` 都算，schema 没声明任何属性的也算——无例外清单。断言写在语料所在的那一侧：
+`@isdk/nobj-paper` 的 `runner/roundtrip.test.ts`；今天有多少条可判用例，用
+`pnpm --filter @isdk/nobj-conformance stats` 看。写侧基于 `textify`（`@isdk/ai-tool`），用到它的
+`nestedArrayStyle` 与 `TextifyRawText`（两者默认行为不变）。
 
 把 `schema` 传成 `undefined` 或 `{}` 就是「按文本自己猜」的宽松模式（`full` 档的推断是全有或全无，见 `@isdk/nobj-conformance` 的 `OPEN-QUESTIONS.md`）。
 
 语义裁决全文：`@isdk/nobj-conformance` 的 `OPEN-QUESTIONS.md`。
 
-## 一致性测试
+## 开发
 
 ```bash
-pnpm install                 # 首次
-pnpm run conformance         # 语料检查 → 参考实现(vitest) → Python 第二实现 → 分歧报告
-pnpm run conformance:all     # 同上，但跳过语料生成检查（改完 src 后最快的一次全跑）
-pnpm run conformance:stats   # 语料分布：条数、档位、类型、探针、CJK 定义、指纹
-pnpm run conformance:validate # 语料本身健不健康（拼错的开关、不断言的用例）
+pnpm install
+pnpm run test        # 单元测试 + 行为测试：离线，不调模型，不联网
+pnpm run typecheck
+pnpm run build       # dist/（tsup）+ docs/（typedoc markdown）
+pnpm run verify      # 排版 + 类型检查 + 测试 + 构建，一条命令
 ```
 
-- 规范级示例（人读 + 机器读）：`@isdk/nobj-conformance` 的 `examples/nobj/`
-- 语料（用例文件；只有 `20-doc-examples.json` 是生成的，来自它自己的 `examples/nobj/`，用 `pnpm run examples:check` 校验）：`@isdk/nobj-conformance` 的 `cases/`
-- 参考实现跑法：`conformance/conformance.test.ts`（在 vitest 下加载，绕开独立 tsx 加载的依赖链问题）
-- 第二实现（独立编写、未读参考实现源码）：`@isdk/nobj-conformance` 的 `py/nobj_core.py`
-- 报告（**唯一写一致性数字的地方**，生成物）：`conformance/REPORT.md`
-- 语料分布与定义：`pnpm run conformance:stats`（`@isdk/nobj-conformance` 的 `src/stats.ts`）
-- 实现说明（递归下降 + 锚点切片算法）：`guides/nobj-parse.cn.md`
-- 裁决账本（判据包那侧）与未决账本（本仓库，附「已结 → 提交」索引）：`@isdk/nobj-conformance` 的 `OPEN-QUESTIONS.md`、`conformance/ISSUES.md`
+## 证据在哪一侧
 
-## 基准测试（两个方向，都不靠 LLM 当裁判）
+判据包 `@isdk/nobj-conformance` 与证据仓 `@isdk/nobj-paper` 在本包旁边（同一个 workspace）。拆开放不是为了整洁：
+用 `@isdk/nobj` 的人不需要一套一致性语料，而论文里的数字不能待在一次库改动就能改掉的地方。证据仓把**本包**当依赖跑，
+所以它量的就是发出去的那份。
 
-读侧和模型是两个问题，所以分开测，目录名直接写方向：
+```bash
+pnpm --filter @isdk/nobj-paper verify          # 判据自测 + 各种闸门 + 一致性全链 + 类型检查
+pnpm --filter @isdk/nobj-paper conformance     # 语料检查 → 本包 → nobj-py → 分歧报告
+pnpm --filter @isdk/nobj-conformance validate  # 语料本身健不健康（拼错的开关、不断言的用例）
+pnpm --filter @isdk/nobj-conformance stats     # 语料分布：档位、类型、探针、指纹
+```
 
-| 目录 | 问什么 | 怎么跑 |
-| --- | --- | --- |
-| `bench/model-read/` | 模型能不能**读**序列化结构（格式、嵌套深度、键名、问法、模型规模、语言） | `npx tsx bench/model-read/collect.mts …` → `analyze.mts`（Wilson CI + 配对 McNemar；改过评分器必须 `--rescore=1`） |
-| `bench/model-write/` | 我们的读侧能不能恢复模型**写出来**的东西（围栏、伪 JSON、危险标量、值边界、续写约定） | `npx tsx bench/model-write/collect.mts …` 只录一次模型输出，之后 `report.mts` / `probes/reader-option-ablation.mts` 离线重评**同一批**行 |
+| 东西 | 在哪 |
+| --- | --- |
+| 判据：语料、档位阶梯、裁决、规范示例 | `@isdk/nobj-paper` 的 `conformance/`（即 `@isdk/nobj-conformance`） |
+| 第二实现（独立编写、未读参考实现源码） | `@isdk/nobj-conformance` 的 `py/nobj_core.py` |
+| 分歧报告（**唯一写一致性数字的地方**，生成物） | `@isdk/nobj-paper` 的 `results/REPORT.md` |
+| 语料上的往返性质 | `@isdk/nobj-paper` 的 `runner/roundtrip.test.ts` |
+| 模型测量（读侧、写侧、宽容度阶梯） | `@isdk/nobj-paper` 的 `bench/` |
+| 手稿、生成表、主张闸门 | `@isdk/nobj-paper` 的 `paper/` |
+| 判据侧的裁决账本 | `@isdk/nobj-conformance` 的 `OPEN-QUESTIONS.md` |
+| 本仓库未决缺陷 + 已结索引（指向提交） | `ISSUES.md` |
+| 实现说明（递归下降 + 锚点切片算法） | `guides/nobj-parse.cn.md` |
 
-两边都是无裁判评分（金 span，不投票），每行输出都写入自己的实验条件，并各自维护 bug 账本
-（`bench/*/README.md`、`bench/model-read/RESULTS.md`）——已经有几个结论是被基准自身的 bug 造出来的。依赖 `@isdk/json-repair`
-的数字旁边会打印依赖版本号：一次依赖修复推翻过一个结论（I-22）。有两协议条款直接从这些实验里得出：
-**每字段一行**；实在需要续行时用**两空格缩进**（4 空格和 tab 会被小模型写成「无缩进」，续写信号直接消失）。
+有两条协议条款直接从那些测量里得出（也是写侧行为成这样的原因）：**每字段一行**；实在需要续行时用
+**两空格缩进**——更深的缩进和 tab 会被小模型写成「无缩进」，嵌套信号直接消失。
 
 ## 与论文的关系
 
-A2 论文的三条主张放 `paper/README.md`：**C1** 结构化表达影响模型读得准不准，**C2** 对模型输出的格式约束能撤到哪一档、
-代价是什么（`bench/tolerance/`），**C3** 键名要求能松到什么程度仍可解析（同一目录的键名合规 + 逐字/归一化双路召回）。
-artifact 就是本包：论文里每个数字都必须由上面（或 `bench/*/README.md` 里）的命令产出。
+论文的主张和每条主张依赖的表都在 `@isdk/nobj-paper` 的 `paper/README.md` 里：结构化表达改变了模型读到的
+准确度多少、不再要求模型输出格式要付多少代价、键名要求能松到什么程度仍可解析。论文里每个数字都由那个仓库里的
+命令产出，并钉着采数时的 commit。
+
 一致性套件、`nobj-py`、往返性质是**工程侧保险，不是论文主张**——它们评的是实现，一次也没评模型。

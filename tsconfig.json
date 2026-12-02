@@ -1,6 +1,6 @@
 {
-  // 开发 / 编辑器 / `pnpm typecheck` 用的配置：src、test、conformance 都要在
-  // program 里，否则编辑器会把它们当作 invisible file 放进 inferred project。
+  // 开发 / 编辑器 / `pnpm typecheck` 用的配置：src、test 都要在 program 里，
+  // 否则编辑器会把它们当作 invisible file 放进 inferred project。
   // 发包（tsup --dts / typedoc）请用 tsconfig.release.json。
   "compilerOptions": {
     "target": "es2022",
@@ -13,9 +13,7 @@
     // 这里不要显式设置 typeRoots：一旦显式设置，compilerOptions.types 就只在
     // 这些目录里查找，会报 TS2688（Cannot find type definition file ...）。
     // 测试文件是显式 import { describe, it, expect } from 'vitest' 的，
-    // 所以不需要注入 vitest/globals，只要 node 的 types（conformance 用 node:fs）。
-    // bench/ 也进 program（见 include）：基准脚本调用了 src 的 API，改了签名却没改调用处
-    // 应该在 typecheck 时炸，而不是在下一次跑基准（几小时 GPU）时才炸。
+    // 所以不需要注入 vitest/globals，只要 node 的 types（test/ 用 node:fs）。
     "types": ["node"],
     // 这份只做类型检查，产物由 tsup + tsconfig.release.json 生成
     "noEmit": true,
@@ -26,9 +24,6 @@
     "skipLibCheck": true,
     "noUnusedLocals": true
   },
-  // bench/ 用 .mts：根 package.json 没有 "type": "module"，tsx 会把 .ts 归为 CJS，
-  // 而读侧 reader 要 import 带 top-level await 的 eld（见 bench/model-write/readers.mts 开头）。
-  // 直接运行入口用 .mts 就够，不需要在 bench/ 里埋 {"type":"module"} 占位 package.json。
-  "include": ["src/**/*", "test/**/*", "conformance/**/*.ts", "bench/**/*.mts", "paper/**/*.mts"],
+  "include": ["src/**/*", "test/**/*"],
   "exclude": ["node_modules", "dist", "web", "docs"]
 }

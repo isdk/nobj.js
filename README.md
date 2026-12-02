@@ -24,9 +24,21 @@ This package deliberately does **not** textualize a JSON Schema (schemas are not
 
 License: **Apache-2.0** (`LICENSE`); every source file carries `SPDX-License-Identifier: Apache-2.0`.
 
-> **Status: this package holds the only maintained implementation.** The reader (`NObjParseNext`), the adjustment layer (`adjustNObjValue`) and the writer (`stringifyNObj`) all live here; `@isdk/ai-tool-agent` now depends on this package (`structured-text-format.ts` imports `NObjParseNext` from `@isdk/nobj`) and its 892-line copy has been deleted, leaving a one-line re-export at the old path. The second implementation (`py/nobj_core.py` in `@isdk/nobj-conformance`) **follows the rulings, not the JavaScript code**: it stays independent, and a change to it must cite a ruling (D1–D9 / an ISSUES entry), never "the JS does it this way" — that package's `test/second-impl.test.ts` keeps it passing every graded `core-0.1` case.
-> Conformance: the JS reference and the independently written `nobj-py` agree on **every graded case — 0 divergences**. Counts (cases, profiles, probes, coverage of the cross-implementation intersection) live in the generated `conformance/REPORT.md` / `REPORT.json`; run `pnpm run conformance:all` to regenerate and `pnpm run conformance:stats` for the corpus distribution. Open rulings are logged in `OPEN-QUESTIONS.md` of `@isdk/nobj-conformance` (the criteria live there); open items in this repository's `conformance/ISSUES.md` — that file holds **open** issues plus an index of closed ones, because a fixed defect belongs in its commit message, not in a ledger.
-> Migration plan: `packages/ai-tool-agent/nobj-extract-plan.cn.md`. **Not published to npm yet** (publishing is a public disclosure and must follow the first patent filing).
+> **Status: this package holds the only maintained implementation.** The reader (`NObjParseNext`), the
+> adjustment layer (`adjustNObjValue`) and the writer (`stringifyNObj`) all live here;
+> `@isdk/ai-tool-agent` now depends on this package (`structured-text-format.ts` imports `NObjParseNext`
+> from `@isdk/nobj`) and its 892-line copy has been deleted, leaving a one-line re-export at the old path.
+> The second implementation (`py/nobj_core.py` in `@isdk/nobj-conformance`) **follows the rulings, not the
+> JavaScript code**: it stays independent, and a change to it must cite a ruling (`D<n>` in
+> `OPEN-QUESTIONS.md`, or an entry of this repository's `ISSUES.md`), never "the JS does it this way".
+>
+> **The criteria, the measurements and the manuscript are a separate repository: `@isdk/nobj-paper`.** It
+> judges this package the way a user gets it — as an installed dependency through these entry points. Its
+> generated `results/REPORT.md` is the only place conformance counts are written; nothing here restates
+> them, because a count copied into prose is a number that goes stale in silence.
+>
+> Migration plan: `packages/ai-tool-agent/nobj-extract-plan.cn.md`. **Not published to npm yet**
+> (publishing is a public disclosure and must follow the first patent filing).
 
 ## Conformance profiles
 
@@ -114,56 +126,63 @@ file; `nobj-parse.ts` only sequences them.
 
 There is also `fillMissing` (default `false`, but `true` inside `stringifyNObj`: in a non-`drop` mode a declared property the value lacks is written in its empty form). Reading never fills, and an empty container is never filled. The default writer shape is the core one: nested arrays as `- - a1`, and an `x-sep` array as one separator-separated line with separators inside values escaped.
 
-**Round-trip property**: `parse(stringify(parse(text))) === parse(text)` holds for every graded read case in the conformance corpus — `core` and `full` alike, including the cases whose schema declares no properties — with no exception list (`test/nobj-roundtrip.test.ts`; how many such cases exist today: `pnpm run conformance:stats`). The writer builds on `textify` (`@isdk/ai-tool`), using its `nestedArrayStyle` and `TextifyRawText` (both default-compatible).
+**Round-trip property**: `parse(stringify(parse(text))) === parse(text)` holds for every graded read case
+in the conformance corpus — `core` and `full` alike, including the cases whose schema declares no
+properties — with no exception list. It is asserted where the corpus is: `runner/roundtrip.test.ts` in
+`@isdk/nobj-paper`; `pnpm --filter @isdk/nobj-conformance stats` there says how many graded cases that is
+today. The writer builds on `textify` (`@isdk/ai-tool`), using its `nestedArrayStyle` and `TextifyRawText`
+(both default-compatible).
 
 Passing `undefined` or `{}` as `schema` is the "infer it from the text" loose mode: the two are the **same shape** (D5), and inference only happens on `full`, all-or-nothing and ordered — object if every line carries a key, else array if every line carries a list marker, else the text stays a string. On `core-0.1` neither shape infers anything. The word lists that `full` guesses with are exported constants (`CORE_TRUE_WORDS`, `FULL_EXTRA_*_WORDS`) so a third-party implementer can see exactly what `core` does not ask them to implement.
 
 Adjudicated semantics: `OPEN-QUESTIONS.md` of `@isdk/nobj-conformance`.
 
-## Running conformance
+## Development
 
 ```bash
 pnpm install
-pnpm run conformance       # corpus check → reference impl (vitest) → Python 2nd impl → divergence report
-pnpm run conformance:all   # same, skipping the corpus-generation check (the fast full run after a src change)
-pnpm run conformance:stats # corpus distribution: cases, profiles, kinds, probes, CJK definition, fingerprint
-pnpm run conformance:validate # is the corpus itself well-formed (typo'd options, cases that assert nothing)
+pnpm run test        # unit and behaviour tests: offline, no model, no network
+pnpm run typecheck
+pnpm run build       # dist/ (tsup) + docs/ (typedoc markdown)
+pnpm run verify      # style + typecheck + test + build, in one go
+```
+
+## Where the evidence lives
+
+The criteria package `@isdk/nobj-conformance` and the evidence repository `@isdk/nobj-paper` live beside
+this package in the workspace. The split is not tidiness: a user of `@isdk/nobj` does not care about a
+conformance corpus, and a paper's numbers must not sit where a library edit can quietly change them. The
+evidence repository runs **this** package as a dependency, so the thing it measures is the thing that ships.
+
+```bash
+pnpm --filter @isdk/nobj-paper verify          # criteria tests + gates + conformance chain + typecheck
+pnpm --filter @isdk/nobj-paper conformance     # corpus check → this package → nobj-py → divergence report
+pnpm --filter @isdk/nobj-conformance validate  # is the corpus itself well-formed
+pnpm --filter @isdk/nobj-conformance stats     # corpus distribution: profiles, kinds, probes, fingerprint
 ```
 
 | What | Where |
 | --- | --- |
-| Normative example files (human + machine) | `examples/nobj/` in `@isdk/nobj-conformance` |
-| Corpus (case files; `20-doc-examples.json` alone is generated from its `examples/nobj/` — `pnpm run examples:check`) | `cases/` in `@isdk/nobj-conformance` |
-| Reference implementation runner | `conformance/conformance.test.ts` (vitest; loads the heavy dependency chain that plain tsx cannot) |
+| Criteria: corpus, option ladder, rulings, normative examples | `conformance/` in `@isdk/nobj-paper` (`@isdk/nobj-conformance`) |
 | Second, independently written implementation (core only) | `py/nobj_core.py` in `@isdk/nobj-conformance` |
-| Divergence report (the only place conformance counts are written) | `conformance/REPORT.md` |
-| Corpus distribution / definitions | `pnpm run conformance:stats` (`src/stats.ts` in `@isdk/nobj-conformance`) |
+| Divergence report — the only place conformance counts are written | `results/REPORT.md` in `@isdk/nobj-paper` |
+| Round-trip property over the corpus | `runner/roundtrip.test.ts` in `@isdk/nobj-paper` |
+| Model measurements (read side, write side, tolerance ladder) | `bench/` in `@isdk/nobj-paper` |
+| Manuscript, generated tables, claim gates | `paper/` in `@isdk/nobj-paper` |
+| Adjudication ledger of the criteria | `OPEN-QUESTIONS.md` in `@isdk/nobj-conformance` |
+| This repository's open defects, plus an index of closed ones into commits | `ISSUES.md` |
 | Implementation notes (recursive descent, anchor slicing) | `guides/nobj-parse.cn.md` |
-| Adjudication ledger (criteria package) and open-issues ledger with an index into commits (here) | `OPEN-QUESTIONS.md` in `@isdk/nobj-conformance`, `conformance/ISSUES.md` |
 
-## Benchmarks (two directions, both judge-free)
-
-The reader and the model are separate problems, so they are measured separately, in directories named
-for the direction:
-
-| Directory | Question | How |
-| --- | --- | --- |
-| `bench/model-read/` | can a model **read** serialized structure? (format, nesting depth, key naming, question wording, model size, language) | `npx tsx bench/model-read/collect.mts …` → `analyze.mts` (Wilson CI + paired McNemar, `--rescore=1` after any scorer change) |
-| `bench/model-write/` | can our reader recover what a model **wrote**? (fences, pseudo-JSON, hazards, value boundaries, continuation conventions) | `npx tsx bench/model-write/collect.mts …` records model output once, then `report.mts` / `probes/reader-option-ablation.mts` re-score the _same_ rows offline |
-
-Both are judge-free (gold spans, not model votes), record their condition in every output row, and keep
-a bug ledger (`bench/*/README.md`, `bench/model-read/RESULTS.md`) because several conclusions were produced by benchmark
-bugs rather than by models. Numbers that depend on `@isdk/json-repair` print the dependency version next
-to them — a dependency fix reversed one conclusion (I-22). Two protocol clauses come straight out of
-these runs: **one value per line**, and when continuation is unavoidable, **two-space indentation**
-(4 spaces and tab are reproduced as _no_ indentation by small models, which deletes the signal).
+Two protocol clauses come straight out of the measurements (they are the reason the writer behaves the way
+it does): **one value per line**, and when continuation is unavoidable, **two-space indentation** — deeper
+margins and tabs are reproduced as _no_ indentation by small models, which deletes the nesting signal.
 
 ## Relation to the paper
 
-The A2 paper makes three claims, listed in `paper/README.md`: **C1** structured expression changes how accurately a
-model reads; **C2** there is a measurable frontier for how much output formatting we can stop demanding
-(`bench/tolerance/`); **C3** key names can be loosened while staying parseable (same directory: key compliance, plus
-recall scored both with and without key-name normalization). This package _is_ the artifact: every number in the
-paper comes from the commands above or from `bench/*/README.md`.
-The conformance suite, `nobj-py` and the round-trip property are engineering insurance, **not the paper claim**:
-they grade implementations, and this suite has never once graded a model.
+The paper's claims, and the tables each one rests on, are listed in `paper/README.md` of
+`@isdk/nobj-paper`: what structured expression does to model reading, what it costs to stop demanding
+output formatting, and how far key names can be loosened while staying parseable. Every number in that
+paper is produced by a command in that repository, stamped with the commit it was measured against.
+
+The conformance suite, `nobj-py` and the round-trip property are engineering insurance, **not the paper
+claim**: they grade implementations, and they have never once graded a model.

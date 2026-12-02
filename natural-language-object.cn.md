@@ -8,7 +8,7 @@
 > 也不属于任何已发布档位。
 >
 > 可实现的规范是 `@isdk/nobj-conformance`：语料 + 档位（`core-0.1`、`full`）+ 选项域 + 报告协议 + 一个按档位
-> 文本独立写的第二实现。英文的、可检查的定义在 `paper/paper.md` §2.1；未裁决的分歧记在 `conformance/ISSUES.md`。
+> 文本独立写的第二实现。英文的、可检查的定义在 `@isdk/nobj-paper` 的 `paper/paper.md` §2.1；未裁决的分歧记在 `ISSUES.md`。
 
 ## 简介
 
