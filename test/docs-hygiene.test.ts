@@ -139,10 +139,10 @@ const PATH_REF =
  */
 const MOVED: Array<[string, string]> = [
   // the criteria and the instruments left this repository for the evidence repository
-  ['conformance/cases/', 'cases/'],
+  ['criteria/cases/', 'cases/'],
   ['conformance/py/', 'py/'],
   ['conformance/examples/', 'examples/'],
-  ['conformance/OPEN-QUESTIONS.md', 'OPEN-QUESTIONS.md'],
+  ['criteria/OPEN-QUESTIONS.md in @isdk/nobj-paper', 'OPEN-QUESTIONS.md'],
   ['conformance/README.md', 'README.md'],
   ['conformance/REPORT.md', 'results/REPORT.md'],
   ['conformance/REPORT.json', 'results/REPORT.json'],
@@ -203,7 +203,7 @@ describe('documented paths', () => {
 
   it('a path that belongs to another repository names that repository in the same block', () => {
     // The split's failure mode is a reader editing a copy that no longer exists. Naming the owner is
-    // what turns "conformance/cases/…" from a stale path into a pointer that still lands. The unit is a
+    // what turns "criteria/cases/…" from a stale path into a pointer that still lands. The unit is a
     // block (a paragraph, a list item, a table row), not a line: prose here is hard-wrapped, and a
     // sentence that starts "in `@isdk/nobj-paper`:" and then names five files is a named sentence.
     const bad: string[] = []
@@ -278,7 +278,7 @@ describe('the ledger holds open items and an index only', () => {
   it('an index row names a commit that really exists and really touched this ledger', () => {
     // The index is the ledger's claim that closed items are recoverable: a row pointing at a commit
     // that never touched the ledger is a row that cannot be checked, which is the same as no row.
-    // Both paths count: the ledger moved from `conformance/ISSUES.md` to the repository root when the
+    // Both paths count: the ledger moved from `ISSUES.md` to the repository root when the
     // evidence moved out, and history keeps the old name.
     const names = ['ISSUES.md', 'conformance/ISSUES.md']
     const bad: string[] = []

@@ -564,7 +564,7 @@ function parseArray(lines: TextLine[], schema: any, options: ResolvedNObjOptions
   }
 
   // Fallback: Comma-separated strings/numbers — full profile only; core-0.1 never
-  // guesses element boundaries (see conformance/OPEN-QUESTIONS.md, D1)
+  // guesses element boundaries (see criteria/OPEN-QUESTIONS.md in @isdk/nobj-paper, D1)
   if (!options.isCore && itemSchema && (itemSchema.type === 'string' || itemSchema.type === 'number' || itemSchema.type === 'integer')) {
     let text = joinLines(lines);
     if (text[0] === '[' && text[text.length - 1] === ']') {
@@ -582,7 +582,7 @@ function parseArray(lines: TextLine[], schema: any, options: ResolvedNObjOptions
 
   // core-0.1: with no explicit list marker there is no element boundary to read,
   // and guessing one is not core semantics — return the block as a single value and
-  // let the contract layer report the type mismatch (conformance/OPEN-QUESTIONS.md, D1)
+  // let the contract layer report the type mismatch (criteria/OPEN-QUESTIONS.md in @isdk/nobj-paper, D1)
   if (options.isCore)
     return parsePrimitive(lines, itemSchema ?? {}, options);
 

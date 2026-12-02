@@ -11,7 +11,7 @@
  *   - `stringifyNObj`    value -> text    (thin wrapper over `textify` in `@isdk/ai-tool`)
  *
  * Conformance profiles: the criteria, the corpus and the rulings live in
- * `@isdk/nobj-conformance` (inside `@isdk/nobj-paper`); `core-0.1` is the guaranteed
+ * ``criteria/` inside `@isdk/nobj-paper`; `core-0.1` is the guaranteed
  * floor, `full` is what this package implements.
  */
 export * from './options'

@@ -6,7 +6,7 @@
  * `patternProperties`, `additionalProperties`, `items`, `oneOf`/`anyOf`,
  * `name`, `x-sep`, and contract directives such as `$source`.
  * `$ref` / `allOf` / `$defs` are **not** resolved by this package — see
- * `conformance/OPEN-QUESTIONS.md` (known limitation).
+ * `criteria/OPEN-QUESTIONS.md in @isdk/nobj-paper` (known limitation).
  */
 export interface JSONSchemaLike {
   type?: string | string[]

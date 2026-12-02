@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * Tests for the three adjudicated spec decisions (D1/D2/D3 in
- * conformance/OPEN-QUESTIONS.md) and the shared option / adjustment / writer API.
+ * criteria/OPEN-QUESTIONS.md in @isdk/nobj-paper) and the shared option / adjustment / writer API.
  */
 import { describe, expect, it } from 'vitest'
 import { PROFILE_CORE, PROFILE_FULL, adjustNObjValue, NObjParseNext, stringifyNObj } from '../src'
@@ -152,7 +152,7 @@ describe('stringifyNObj — the writer', () => {
 
   // NOTE: `drop` currently means "absent" (undefined), not "empty string / empty array".
   // Whether drop should also hide `""`, `[]`, `{}` (the bias argument) is an open question
-  // — see the note in conformance/OPEN-QUESTIONS.md.
+  // — see the note in criteria/OPEN-QUESTIONS.md in @isdk/nobj-paper.
   it('honours emptyValue: written empties survive drop; null is only written when allowed', async () => {
     const dropped = stringifyNObj(value, schema)
     expect(dropped).toMatch(/^Empty: ""$/m)
