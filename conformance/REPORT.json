@@ -1,38 +1,38 @@
 {
   "suite": "nobj-conformance/0.1.0",
-  "fingerprint": "1f909d8ebdf35e1da0753124b647d12bdf1f4c4eb669644700f500ddf56be555",
-  "cases": 161,
-  "gradedCases": 155,
+  "fingerprint": "3f9da5ce5c65a0d9193931e4518ba8660a97b848461b5be058f5b4a1ce5e45b8",
+  "cases": 171,
+  "gradedCases": 165,
   "probeCases": 6,
   "perImpl": [
     {
       "impl": "nobj-ref",
       "role": "reference",
-      "pass": 155,
+      "pass": 165,
       "fail": 0,
       "ungraded": 6,
       "skipped": 0,
-      "entries": 161
+      "entries": 171
     },
     {
       "impl": "nobj-py",
       "role": "core",
-      "pass": 79,
+      "pass": 85,
       "fail": 0,
       "ungraded": 6,
-      "skipped": 76,
-      "entries": 161
+      "skipped": 80,
+      "entries": 171
     }
   ],
   "engineering": {
     "impl": "nobj-ref",
     "role": "reference",
-    "pass": 155,
+    "pass": 165,
     "fail": 0,
     "ungraded": 6,
     "skipped": 0,
-    "entries": 161,
-    "graded": 155,
+    "entries": 171,
+    "graded": 165,
     "profiles": [
       "core-0.1",
       "full"
@@ -42,14 +42,14 @@
     {
       "impl": "nobj-py",
       "role": "core",
-      "pass": 79,
+      "pass": 85,
       "fail": 0,
       "ungraded": 6,
-      "skipped": 76,
-      "entries": 161,
-      "graded": 79,
+      "skipped": 80,
+      "entries": 171,
+      "graded": 85,
       "skippedReasons": {
-        "requires profile 'full'": 75,
+        "requires profile 'full'": 79,
         "render examples are not covered by this implementation": 1
       }
     }
@@ -59,7 +59,7 @@
       "nobj-ref",
       "nobj-py"
     ],
-    "cases": 79,
+    "cases": 85,
     "divergences": []
   },
   "singleEvidence": {
@@ -139,7 +139,11 @@
       "tol-008",
       "tol-009",
       "tol-010",
-      "tol-011"
+      "tol-011",
+      "esc-json-path-007",
+      "esc-json-both-008",
+      "esc-xsep-quoted-009",
+      "esc-implicit-comma-010"
     ],
     "probes": [],
     "ids": [
@@ -218,7 +222,11 @@
       "tol-008",
       "tol-009",
       "tol-010",
-      "tol-011"
+      "tol-011",
+      "esc-json-path-007",
+      "esc-json-both-008",
+      "esc-xsep-quoted-009",
+      "esc-implicit-comma-010"
     ]
   },
   "divergences": [],
@@ -311,13 +319,13 @@
   ],
   "citable": [],
   "stamps": {
-    "corpus": "1f909d8ebdf35e1da0753124b647d12bdf1f4c4eb669644700f500ddf56be555",
-    "src": "23c5a3bec747122d7f31b9092992b84a62ca384ae487d40c28a3d606d097b3ca",
-    "commit": "e2412ce",
+    "corpus": "3f9da5ce5c65a0d9193931e4518ba8660a97b848461b5be058f5b4a1ce5e45b8",
+    "src": "a6ba5839e60e122c9d3a67e37e60678d1281f696ff16e2daaefddaa9c38bb969",
+    "commit": "b4db651",
     "dirtyPaths": [],
     "generator": {
-      "commit": "c98c071",
-      "sha": "2709f23792a30a0a915d9a0d0b74dfb09804897669c8e0b24e5f9b3db7d6638b",
+      "commit": "648936f",
+      "sha": "706880c1226bfa393ccc3c5e90da0aa2b9520319d840c6c4a429c3b3af2ec51a",
       "dirtyPaths": []
     }
   }
