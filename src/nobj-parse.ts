@@ -447,13 +447,17 @@ function parseArray(lines: TextLine[], schema: any, options: ResolvedNObjOptions
       processingText = processingText.slice(1, -1);
     }
     const parts = splitBySeparator(processingText, xSep);
-    for (const part of parts) {
+    for (const rawPart of parts) {
+      // The backslash that hid a separator from the splitter is not content (I-41).
+      const part = unescapeSeparators(rawPart, xSep);
       // Split each item into virtual lines.
       // If the item is expected to be an object, we also split by common property separators (comma).
       const internalSep = isObjectSchema(itemSchema) ? /[,，、\n]/ : /\r?\n/;
       const segments = splitBySeparator(part, internalSep);
+      // A newline is never hidden by a backslash, so only the comma family is unescaped here.
+      const hidden = isObjectSchema(itemSchema) ? /[,，、]/ : null;
       const partLines = segments.map((content, idx) => ({
-        content: content.trim(),
+        content: (hidden ? unescapeSeparators(content, hidden) : content).trim(),
         rawContent: content,
         indent: 0,
         index: idx,
@@ -568,7 +572,8 @@ function parseArray(lines: TextLine[], schema: any, options: ResolvedNObjOptions
     }
     const parts = splitBySeparator(text, /[,，、]/);
     for (const part of parts) {
-      const partLines = [{ content: part, rawContent: part, indent: 0, index: 0, isListItem: false }];
+      const unescaped = unescapeSeparators(part, /[,，、]/);
+      const partLines = [{ content: unescaped, rawContent: part, indent: 0, index: 0, isListItem: false }];
       const val = parseNode(partLines, itemSchema, options);
       if (val !== undefined) result.push(val);
     }
@@ -665,8 +670,10 @@ function parsePrimitive(lines: TextLine[], schema: any, options: ResolvedNObjOpt
   const trailNoise = /[\s,\]}]+$/;
   text = text.replace(leadNoise, '').replace(trailNoise, '').trim();
 
-  // Basic cleaning: remove surrounding quotes
-  if ((text.startsWith('"') && text.endsWith('"')) || (text.startsWith("'") && text.endsWith("'"))) {
+  // Basic cleaning: remove surrounding quotes. Whether the value was quoted is remembered: it is
+  // what decides whether a backslash is an escape at all (I-41).
+  const quoted = (text.startsWith('"') && text.endsWith('"')) || (text.startsWith("'") && text.endsWith("'"))
+  if (quoted) {
     text = text.slice(1, -1);
   }
 
@@ -712,10 +719,13 @@ function parsePrimitive(lines: TextLine[], schema: any, options: ResolvedNObjOpt
     if (text.trim() !== '' && !isNaN(num)) return num;
   }
 
-  // Final step: unescape backslash-escaped characters
-  if (typeof text === 'string') {
-    text = text.replace(/\\(.)/g, '$1');
-  }
+  // One backslash rule for every channel (ISSUES I-41): a backslash is content. Inside a quoted
+  // value the escapes strict JSON defines decode, because those are the bytes a writer uses to put
+  // a newline or a quote inside a string. `\\(.)` over the whole value deleted a byte from
+  // `note: C:\Users` and decoded nothing, so `line1\nline2` lost the backslash without gaining a
+  // newline - and the core-0.1 reference implementation kept both bytes. The backslash that hid a
+  // separator from a splitter is removed where the split happens, not here.
+  if (quoted) text = decodeJsonEscapes(text)
 
   return text;
 }
@@ -798,6 +808,79 @@ function isJsonObjectStr(str: string) {
   const firstChar = str[0]
   const lastChar = str[str.length - 1]
   return (firstChar === '{' && lastChar === '}') || (firstChar === '[' && lastChar === ']')
+}
+
+/** The escapes strict JSON defines. Nothing else in a document is an escape (ISSUES I-41). */
+const JSON_ESCAPE_MAP: Record<string, string> = {
+  '"': '"',
+  '\\': '\\',
+  '/': '/',
+  b: '\b',
+  f: '\f',
+  n: '\n',
+  r: '\r',
+  t: '\t',
+}
+
+/**
+ * Decodes the escapes strict JSON defines inside a quoted value, and only those: `\\d`, `\\C`,
+ * `\\$` and a lone trailing backslash stay exactly as written, because there the backslash is the
+ * model's content (a regular expression, a Windows path, markdown), not syntax. `\\uXXXX` decodes
+ * one code unit at a time, so a surrogate pair comes out as the character and an unpaired surrogate
+ * stays where `JSON.parse` leaves it - the same reading `@isdk/json-repair` gives with
+ * `escapes: 'json'`, which is what keeps the pseudo-JSON channel and this one in agreement.
+ */
+function decodeJsonEscapes(text: string): string {
+  let out = ''
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i]
+    if (char !== '\\') {
+      out += char
+      continue
+    }
+    const next = text[i + 1]
+    if (next === undefined) {
+      out += char
+      continue
+    }
+    const mapped = JSON_ESCAPE_MAP[next]
+    if (mapped !== undefined) {
+      out += mapped
+      i++
+      continue
+    }
+    if (next === 'u') {
+      const hex = text.slice(i + 2, i + 6)
+      if (/^[0-9a-fA-F]{4}$/.test(hex)) {
+        out += String.fromCharCode(parseInt(hex, 16))
+        i += 5
+        continue
+      }
+    }
+    out += char // not an escape JSON defines: the backslash is content
+  }
+  return out
+}
+
+/** Quoted literal → regex source, so a separator string cannot be read as a pattern. */
+function literalAsPattern(literal: string): string {
+  return literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/**
+ * Removes the backslash that hid a separator from {@link splitBySeparator} (ISSUES I-41).
+ *
+ * That backslash was syntax for the splitter, not content: `a\\;b` under `x-sep: ';'` is one value
+ * `a;b`. Everything else the part wrote stays as it was, including `\\d`, `\\$` and `\\n` - the old
+ * value-wide `replace(/\\(.)/g, '$1')` threw those away.
+ */
+function unescapeSeparators(text: string, separator: string | RegExp): string {
+  const pattern = typeof separator === 'string' ? literalAsPattern(separator) : separator.source
+  try {
+    return text.replace(new RegExp(`\\\\(${pattern})`, 'g'), '$1')
+  } catch {
+    return text // a separator pattern this engine cannot compile hides nothing to unescape
+  }
 }
 
 /**

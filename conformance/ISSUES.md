@@ -353,7 +353,8 @@ L7（`channel: 'repair'`，note 写的是 "a general repair tool handed the raw 
 **钉住了什么**：
 
 - `src/options.ts` 的 `REPAIR_BASE` 把 NObj 依赖的 7 个依赖开关**写出来**：`locate:false`、`literals:false`、
-  `wrapArrays:true`、`dangling:true`、`escapes:'json5'`、`unescapedQuotes:'keep'`、`comments:false`。
+  `wrapArrays:true`、`dangling:true`、`escapes:'json'`（2026-12-02 之前是 `json5`，被 I-41 改了）、
+  `unescapedQuotes:'keep'`、`comments:false`。
   类型取它与依赖 `RepairOptions` 的交集：依赖改名/删开关就编译不过，而不是静默回到它的默认值。
   其中 `wrapArrays` 与 `escapes` 是**有意接受**的新行为（声明列表下的单个对象成一项；值里的 `\n`
   按换行读），因此 `test/nobj-json-repair-options.test.ts` 把这两条按行为钉住。
@@ -372,3 +373,54 @@ NObj 自己的六档 L1–L6 **逐字段未变**（`paper/tables/ladder*.md` 与
 **留给裁决的一件事**：要不要把 0.2.0 的“在散文/围栏里定位 JSON + 多片段按 schema 打分排序”当成 ladder 的
 **新档**来测。测了就是一条新数字（并且要按 C2 的规矩说明它不是 NObj 的容差）；不测就维持现状：
 `locate:false` 明写，并在 §4 与表注里说明这件事被排除在外。不要把两种语义塑在同一档里。
+
+## I-41（2026-12-01 实测；裁决 D15）`escapes` 钉哪一档都改不了"能不能修"，能改的是**行通道在删字节**
+
+**起点**：owner 问 `REPAIR_BASE.escapes` 该钉 `json5` 还是"最能修 LLM 输出"那一档。答案分两半，第二半才是缺陷。
+
+**实测一：三档不改变能否产出。** 库里反斜杠在 `json5`/`json`/`raw` 下都是**结构性**字符（它保证后面那个字符
+留在串里），所以值在哪结束与档位无关。五个破损样本（尾逗号、缺括号、`\d`、`\x41`、未闭合）在三档下**全部**
+产出对象，没有一次抛错：`escapes` 不是容差开关，是**内容开关**。所以"最大修复"选不出答案，能选的只有
+"哪个读法不改写模型写的字节"。
+
+**实测二：这条轴在本仓语料里几乎不可观测。** `bench/model-read/out/*.jsonl` **8798 条真实模型输出里 0 个反斜杠**；
+`bench/model-write/out` 3632 条记录里 263 条沾反斜杠，其中 **81% 是 `\"`(1020) 与 `\\`(921)**——三档对它们要么
+一致、要么只有 `raw` 变；剩下 `\ `(397)、`\C`(34)、`\T`(22) 全是退化样本（`fid=false`、`parsed={}`，模型把
+prompt 回显出来了），**哪一档都救不回 gold**。这与 P4 那条"转义产出率 0.0 次/条"（本文件 I-16 段）同一件事。
+
+**实测三（这才是缺陷）：同一份字节，三条通道给三种值，而 core 档下 JS 还比 Python 少字节。**
+`parsePrimitive` 最后一步无条件 `text.replace(/\\(.)/g, '$1')` —— 它本来只为 `x-sep` 的分隔符转义存在，
+却作用在每个字符串值上：
+
+| 输入（core-0.1） | `nobj-ref`（当时） | `nobj-py`（参考实现） |
+| --- | --- | --- |
+| `note: C:\Users` | `C:Users` | `C:\Users` |
+| `note: line1\nline2` | `line1nline2`（**删了反斜杠却没解出换行**） | `line1\nline2` |
+| `note: "say \"hi\""` | `say "hi"` | `say \"hi\"` |
+
+语料里只有 `doc-11-xsep-escape` 一条沾反斜杠，所以这个洞没有被钉住。它的性质与 I-25 说的是同一件（走哪条
+通道决定值），只是发生在**值层**；core 档下它还直接违反 I-21 的"最小实现可复现"。
+
+**裁决 D15（判据侧 `OPEN-QUESTIONS.md D15`）**：反斜杠是内容；只有被一对外层引号包裹的值解**严格 JSON 定义**
+的转义（`\" \\ \/ \b \f \n \r \t \uXXXX`）；JSON 不定义的（`\d`、`\C`、`\q`、`\x41`、`\alpha`）不解；
+为切分而加的保护反斜杠在**切分处**消失（`L: a\;b;c` → `['a;b','c']`），其余照旧。
+
+**落点**：`REPAIR_BASE.escapes` 从 `json5` 改 `json`（唯一与行通道同一条规则的档位：`'raw'` 会把 `"a\nb"`
+退回两个字符、`"print(\"hi\")"` 留 `\"`，而同样字节若是合法 JSON 走 `JSON.parse` 就解码——同一转义两个意思）；
+行通道的全局 unescape 删掉，改成 quoted 值走 `decodeJsonEscapes()`、切分后走 `unescapeSeparators()`；
+`nobj_core.py` 加 `decode_json_escapes()`；语料 `cases/95-escapes.json` 10 条（core 6 条钉两实现必须同值，
+full 4 条钉伪 JSON 通道与切分处）。钉行为的测试：`test/nobj-parse.escape.test.ts`、
+`test/nobj-json-repair-options.test.ts`。
+
+**代价**：`"C:\temp"` 仍读成 `C:`+制表符（`"C:\\temp"` 才是路径，没有哪个档能分辨），`"\x41"` 不再解成 `A`。
+**测过的后果**：ladder 的 12 份输入字节里反斜杠 **0 个**（`bench/model-write/out/cd-*.jsonl` 与 `writer-1b/2b.jsonl`
+逐字段扫过），模型读侧 8798 条也是 0 —— 所以数字不会动，动的只有 stamp；表与报告必须在干净树上重新 derive
+（未提交时闸门直接 `REFUSED (not citable)`），紧跟着就是一个重新 derive 的提交。
+
+**留给裁决的两件事**：
+
+- 行通道要不要也把未定义转义**报出来**：伪 JSON 通道有依赖的 `invalid-escape`，行通道现在沉默（D6 只保证
+  不抛错）。不报的话，同一条字节走哪条通道决定你**知不知道**它里有未定义转义。
+- ladder 的 L7 括号档按库默认跑（`json5`），与 NObj 钉的 `json` 差一条规则：括号那一行与 NObj 各档在**沾
+  反斜杠的字节上不可比**（现在没有这样的字节，所以表看起来齐平）。该不该写进 L7 的 note，在重新 derive 那个
+  提交里定。

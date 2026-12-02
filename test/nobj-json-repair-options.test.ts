@@ -6,7 +6,7 @@ import { NObjParseNext } from '../src/nobj-parse'
 /** The behaviour the parser relies on from the repair library, stated in src/options.ts (I-40). */
 const REPAIR_BASE = {
   locate: false, literals: false, wrapArrays: true, dangling: true,
-  escapes: 'json5', unescapedQuotes: 'keep', comments: false,
+  escapes: 'json', unescapedQuotes: 'keep', comments: false,
 }
 
 /**
@@ -91,9 +91,13 @@ describe('jsonRepairOptionsOf - the repair behaviour NObj relies on is stated, n
       .toEqual([{ Country: 'France' }])
   })
 
-  it('JSON escapes decode, and an escape JSON does not define loses its backslash', async () => {
-    const schema = { type: 'object', properties: { a: { type: 'string' }, b: { type: 'string' } } }
+  it('JSON escapes decode; an escape JSON does not define stays as written (I-41)', async () => {
+    const schema = { type: 'object', properties: { a: { type: 'string' }, b: { type: 'string' }, c: { type: 'string' } } }
     expect(await NObjParseNext('{ a: "x\\ny", b: "a\\qb" }', schema, { profile: 'full' }))
-      .toEqual({ a: 'x\ny', b: 'aqb' })
+      .toEqual({ a: 'x\ny', b: 'a\\qb' })
+    // What the switch buys: a Windows path, a regular expression and an over-escaped `$` keep the
+    // backslash that is their content. `escapes: 'json5'` deleted it (`C:\\Users` -> `C:Users`).
+    expect(await NObjParseNext('{ a: "C:\\Users", b: "\\d+\\\\w*", c: "\\$10" }', schema, { profile: 'full' }))
+      .toEqual({ a: 'C:\\Users', b: '\\d+\\w*', c: '\\$10' })
   })
 })

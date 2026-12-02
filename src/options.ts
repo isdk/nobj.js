@@ -187,7 +187,14 @@ export interface JsonRepairOptions {
   wrapArrays: boolean
   /** A key or separator the output was cut off at is dropped, and reported by the library. */
   dangling: boolean
-  /** How much a backslash is trusted as an escape. */
+  /**
+   * How much a backslash is trusted as an escape: `'json'` here, and the same rule in the line
+   * channel (ISSUES I-41). What strict JSON defines decodes - that is how a model puts a newline
+   * or a quote inside a string; anything else (`\d`, `\C`, `\$`, `\alpha`, a Windows path) is the
+   * model's content and keeps its backslash. `'json5'` deleted that backslash, and `'raw'` would
+   * un-decode `"a\nb"` and leave `\"` in the value, so the same bytes would mean one thing as
+   * valid JSON (the library parses those with `JSON.parse`) and another as one comma off.
+   */
   escapes: 'json5' | 'json' | 'raw'
   /** Where a quoted value ends when its own quote was left open. NObj's boundary rules decide that. */
   unescapedQuotes: 'keep' | 'declared' | 'lookahead'
@@ -201,10 +208,11 @@ export interface JsonRepairOptions {
  * `@isdk/json-repair@0.2.0` turned locating, list-wrapping, foreign literals and escape decoding on
  * by default. Those are its choices, and a dependency's defaults are not this contract: a rung whose
  * behaviour moves when the library upgrades reports a tolerance nobody asked for (ISSUES I-22 is the
- * same accident, measured). So every switch the parse depends on is written here. The two that change
+ * same accident, measured). So every switch the parse depends on is written here. The ones that change
  * 0.1.x behaviour are `wrapArrays` and `escapes`, and they are written down because they are wanted:
- * a record under a declared list is one item, and a backslash-n written in a value means the newline
- * the model typed rather than the two characters it spelled.
+ * a record under a declared list is one item, and `escapes: 'json'` is the one setting whose rule is
+ * also the rule the line channel follows - JSON's escapes decode, every other backslash is content
+ * (ISSUES I-41).
  * The intersection type is the guard: if the library renames a switch, this stops compiling instead
  * of quietly going back to its defaults.
  */
@@ -213,7 +221,7 @@ const REPAIR_BASE: LibRepairOptions & Omit<JsonRepairOptions, 'keyMatching' | 's
   literals: false,
   wrapArrays: true,
   dangling: true,
-  escapes: 'json5',
+  escapes: 'json',
   unescapedQuotes: 'keep',
   comments: false,
 }

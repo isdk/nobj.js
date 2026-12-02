@@ -68,6 +68,15 @@ passed through — the names do not overlap, and doing so silently meant "all js
 (`ISSUES` I-24). Where a benchmark conclusion depends on that dependency, the pinned version is printed
 next to the number.
 
+A backslash means the same thing in both channels (ruling D15): it is **content**, and only a value
+wrapped in one pair of quotes decodes the escapes strict JSON defines (`\" \\ \/ \b \f \n \r \t \uXXXX`).
+So `note: C:\Users` keeps its backslash, `note: "a\nb"` gains the newline the writer meant, and
+`note: "a\qb"` keeps a backslash nothing defines. The pseudo-JSON channel is handed `escapes: 'json'`
+for exactly that reason; `'json5'` deletes the backslash of a path or a regular expression, and `'raw'`
+would un-decode `"a\nb"`, so the same escape would mean one thing in valid JSON and another in text one
+comma off. The one backslash that is not content is the one that hid a separator from an `x-sep` or
+implicit comma split: it is gone once the split is done (`L: a\;b;c` → `['a;b','c']`).
+
 ## API
 
 Three layers, one option surface (`NObjOptions`) — so reading and writing cannot drift into two vocabularies:
