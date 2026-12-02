@@ -22,8 +22,8 @@ Tags:
 
 > **当前状态：本包是唯一在维护的实现。** 读侧（`NObjParseNext`）、微调层（`adjustNObjValue`）、写侧（`stringifyNObj`）都在这里；
 > `@isdk/ai-tool-agent` 已改为依赖本包（`structured-text-format.ts` 从 `@isdk/nobj` 取 `NObjParseNext`），
-> agent 里那 892 行副本已删除，原路径只留一行 re-export 兼容层。第二实现（`@isdk/nobj-conformance` 的
-> `py/nobj_core.py`）**只跟随裁决，不跟随 JS 代码**：它保持独立，改动必须引用某条裁决
+> agent 里那 892 行副本已删除，原路径只留一行 re-export 兼容层。第二实现（`@isdk/nobj-paper` 的
+> `criteria/py/nobj_core.py`）**只跟随裁决，不跟随 JS 代码**：它保持独立，改动必须引用某条裁决
 > （`OPEN-QUESTIONS.md` 里的 `D<n>`，或本仓库 `ISSUES.md` 的条目），不能写「因为 JS 这么写」。
 >
 > **判据、测量与论文在另一个仓库：`@isdk/nobj-paper`。** 它按用户拿到的方式来量本包——把它当依赖，
@@ -109,12 +109,12 @@ pruneEmptyValues(value, { maxDepth: 3 }) // 数据裁剪 helper（喂给下一�
 **往返性质**：`parse(stringify(parse(text))) === parse(text)`，对一致性语料里每条可判的读用例成立——
 `core` 与 `full` 都算，schema 没声明任何属性的也算——无例外清单。断言写在语料所在的那一侧：
 `@isdk/nobj-paper` 的 `runner/roundtrip.test.ts`；今天有多少条可判用例，用
-`pnpm --filter @isdk/nobj-conformance stats` 看。写侧基于 `textify`（`@isdk/ai-tool`），用到它的
+`pnpm --filter @isdk/nobj-paper stats` 看。写侧基于 `textify`（`@isdk/ai-tool`），用到它的
 `nestedArrayStyle` 与 `TextifyRawText`（两者默认行为不变）。
 
-把 `schema` 传成 `undefined` 或 `{}` 就是「按文本自己猜」的宽松模式（`full` 档的推断是全有或全无，见 `@isdk/nobj-conformance` 的 `OPEN-QUESTIONS.md`）。
+把 `schema` 传成 `undefined` 或 `{}` 就是「按文本自己猜」的宽松模式（`full` 档的推断是全有或全无，见 `@isdk/nobj-paper` 的 `criteria/OPEN-QUESTIONS.md`）。
 
-语义裁决全文：`@isdk/nobj-conformance` 的 `OPEN-QUESTIONS.md`。
+语义裁决全文：`@isdk/nobj-paper` 的 `criteria/OPEN-QUESTIONS.md`。
 
 ## 开发
 
@@ -128,26 +128,27 @@ pnpm run verify      # 排版 + 类型检查 + 测试 + 构建，一条命令
 
 ## 证据在哪一侧
 
-判据包 `@isdk/nobj-conformance` 与证据仓 `@isdk/nobj-paper` 在本包旁边（同一个 workspace）。拆开放不是为了整洁：
+证据仓 `@isdk/nobj-paper` 在本包旁边（同一个 workspace），判据是它里面的一个目录 `criteria/`。拆开放不是为了整洁：
 用 `@isdk/nobj` 的人不需要一套一致性语料，而论文里的数字不能待在一次库改动就能改掉的地方。证据仓把**本包**当依赖跑，
-所以它量的就是发出去的那份。
+所以它量的就是发出去的那份。**发包的只有本包**：判据不发包（它们是证据，不是产品），第三方要把自己的实现并进同一张
+分歧表，靠的是信封格式与跨语言指纹算法，不是 `npm install`。
 
 ```bash
 pnpm --filter @isdk/nobj-paper verify          # 判据自测 + 各种闸门 + 一致性全链 + 类型检查
 pnpm --filter @isdk/nobj-paper conformance     # 语料检查 → 本包 → nobj-py → 分歧报告
-pnpm --filter @isdk/nobj-conformance validate  # 语料本身健不健康（拼错的开关、不断言的用例）
-pnpm --filter @isdk/nobj-conformance stats     # 语料分布：档位、类型、探针、指纹
+pnpm --filter @isdk/nobj-paper validate        # 语料本身健不健康（拼错的开关、不断言的用例）
+pnpm --filter @isdk/nobj-paper stats           # 语料分布：档位、类型、探针、指纹
 ```
 
 | 东西 | 在哪 |
 | --- | --- |
-| 判据：语料、档位阶梯、裁决、规范示例 | `@isdk/nobj-paper` 的 `conformance/`（即 `@isdk/nobj-conformance`） |
-| 第二实现（独立编写、未读参考实现源码） | `@isdk/nobj-conformance` 的 `py/nobj_core.py` |
+| 判据：语料、档位阶梯、裁决、规范示例 | `@isdk/nobj-paper` 的 `criteria/`（不发包） |
+| 第二实现（独立编写、未读参考实现源码） | `@isdk/nobj-paper` 的 `criteria/py/nobj_core.py` |
 | 分歧报告（**唯一写一致性数字的地方**，生成物） | `@isdk/nobj-paper` 的 `results/REPORT.md` |
 | 语料上的往返性质 | `@isdk/nobj-paper` 的 `runner/roundtrip.test.ts` |
 | 模型测量（读侧、写侧、宽容度阶梯） | `@isdk/nobj-paper` 的 `bench/` |
 | 手稿、生成表、主张闸门 | `@isdk/nobj-paper` 的 `paper/` |
-| 判据侧的裁决账本 | `@isdk/nobj-conformance` 的 `OPEN-QUESTIONS.md` |
+| 判据侧的裁决账本 | `@isdk/nobj-paper` 的 `criteria/OPEN-QUESTIONS.md` |
 | 本仓库未决缺陷 + 已结索引（指向提交） | `ISSUES.md` |
 | 实现说明（递归下降 + 锚点切片算法） | `guides/nobj-parse.cn.md` |
 

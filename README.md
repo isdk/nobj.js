@@ -28,7 +28,7 @@ License: **Apache-2.0** (`LICENSE`); every source file carries `SPDX-License-Ide
 > adjustment layer (`adjustNObjValue`) and the writer (`stringifyNObj`) all live here;
 > `@isdk/ai-tool-agent` now depends on this package (`structured-text-format.ts` imports `NObjParseNext`
 > from `@isdk/nobj`) and its 892-line copy has been deleted, leaving a one-line re-export at the old path.
-> The second implementation (`py/nobj_core.py` in `@isdk/nobj-conformance`) **follows the rulings, not the
+> The second implementation (`criteria/py/nobj_core.py` in `@isdk/nobj-paper`) **follows the rulings, not the
 > JavaScript code**: it stays independent, and a change to it must cite a ruling (`D<n>` in
 > `OPEN-QUESTIONS.md`, or an entry of this repository's `ISSUES.md`), never "the JS does it this way".
 >
@@ -129,13 +129,13 @@ There is also `fillMissing` (default `false`, but `true` inside `stringifyNObj`:
 **Round-trip property**: `parse(stringify(parse(text))) === parse(text)` holds for every graded read case
 in the conformance corpus — `core` and `full` alike, including the cases whose schema declares no
 properties — with no exception list. It is asserted where the corpus is: `runner/roundtrip.test.ts` in
-`@isdk/nobj-paper`; `pnpm --filter @isdk/nobj-conformance stats` there says how many graded cases that is
+`@isdk/nobj-paper`; `pnpm --filter @isdk/nobj-paper stats` there says how many graded cases that is
 today. The writer builds on `textify` (`@isdk/ai-tool`), using its `nestedArrayStyle` and `TextifyRawText`
 (both default-compatible).
 
 Passing `undefined` or `{}` as `schema` is the "infer it from the text" loose mode: the two are the **same shape** (D5), and inference only happens on `full`, all-or-nothing and ordered — object if every line carries a key, else array if every line carries a list marker, else the text stays a string. On `core-0.1` neither shape infers anything. The word lists that `full` guesses with are exported constants (`CORE_TRUE_WORDS`, `FULL_EXTRA_*_WORDS`) so a third-party implementer can see exactly what `core` does not ask them to implement.
 
-Adjudicated semantics: `OPEN-QUESTIONS.md` of `@isdk/nobj-conformance`.
+Adjudicated semantics: `criteria/OPEN-QUESTIONS.md` in `@isdk/nobj-paper`.
 
 ## Development
 
@@ -149,27 +149,30 @@ pnpm run verify      # style + typecheck + test + build, in one go
 
 ## Where the evidence lives
 
-The criteria package `@isdk/nobj-conformance` and the evidence repository `@isdk/nobj-paper` live beside
-this package in the workspace. The split is not tidiness: a user of `@isdk/nobj` does not care about a
-conformance corpus, and a paper's numbers must not sit where a library edit can quietly change them. The
-evidence repository runs **this** package as a dependency, so the thing it measures is the thing that ships.
+The evidence repository `@isdk/nobj-paper` lives beside this package in the workspace. The split is not
+tidiness: a user of `@isdk/nobj` does not care about a conformance corpus, and a paper's numbers must not
+sit where a library edit can quietly change them. The evidence repository runs **this** package as a
+dependency, so the thing it measures is the thing that ships. **Only this package is published**: the
+criteria are a directory inside the evidence repository (`criteria/`), not a package — they are evidence,
+and a third party joins the divergence table through the envelope format and the fingerprint algorithm,
+not through `npm install`.
 
 ```bash
 pnpm --filter @isdk/nobj-paper verify          # criteria tests + gates + conformance chain + typecheck
 pnpm --filter @isdk/nobj-paper conformance     # corpus check → this package → nobj-py → divergence report
-pnpm --filter @isdk/nobj-conformance validate  # is the corpus itself well-formed
-pnpm --filter @isdk/nobj-conformance stats     # corpus distribution: profiles, kinds, probes, fingerprint
+pnpm --filter @isdk/nobj-paper validate        # is the corpus itself well-formed
+pnpm --filter @isdk/nobj-paper stats           # corpus distribution: profiles, kinds, probes, fingerprint
 ```
 
 | What | Where |
 | --- | --- |
-| Criteria: corpus, option ladder, rulings, normative examples | `conformance/` in `@isdk/nobj-paper` (`@isdk/nobj-conformance`) |
-| Second, independently written implementation (core only) | `py/nobj_core.py` in `@isdk/nobj-conformance` |
+| Criteria: corpus, option ladder, rulings, normative examples | `criteria/` in `@isdk/nobj-paper` |
+| Second, independently written implementation (core only) | `criteria/py/nobj_core.py` in `@isdk/nobj-paper` |
 | Divergence report — the only place conformance counts are written | `results/REPORT.md` in `@isdk/nobj-paper` |
 | Round-trip property over the corpus | `runner/roundtrip.test.ts` in `@isdk/nobj-paper` |
 | Model measurements (read side, write side, tolerance ladder) | `bench/` in `@isdk/nobj-paper` |
 | Manuscript, generated tables, claim gates | `paper/` in `@isdk/nobj-paper` |
-| Adjudication ledger of the criteria | `OPEN-QUESTIONS.md` in `@isdk/nobj-conformance` |
+| Adjudication ledger of the criteria | `criteria/OPEN-QUESTIONS.md` in `@isdk/nobj-paper` |
 | This repository's open defects, plus an index of closed ones into commits | `ISSUES.md` |
 | Implementation notes (recursive descent, anchor slicing) | `guides/nobj-parse.cn.md` |
 

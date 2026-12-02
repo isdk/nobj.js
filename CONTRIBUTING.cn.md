@@ -3,11 +3,11 @@
 ## 一致性优先
 
 - 任何实现改动都必须让证据仓的一致性全链通过：`pnpm --filter @isdk/nobj-paper conformance`
-  （判据、语料、第二实现在 `@isdk/nobj-conformance`；跑法与闸门在 `@isdk/nobj-paper` 的 `runner/README.md`）。
+  （判据、语料、第二实现在 `@isdk/nobj-paper` 的 `criteria/`；跑法与闸门在它的 `runner/README.md`）。
   本包不带判据，也不依赖判据：发包时不会把语料拖进去，也没人在库这一侧改判据。
-- **不得修改语料去迁就实现**。规范级示例与语料都在 `@isdk/nobj-conformance`（`examples/nobj/`、`cases/`，
+- **不得修改语料去迁就实现**。规范级示例与语料都在 `@isdk/nobj-paper` 的 `criteria/`（`examples/nobj/`、`cases/`，
   其中 `cases/20-doc-examples.json` 是 `examples/nobj/` 的生成物）。
-- 规范语义变化 = 先改 `@isdk/nobj-conformance` 的 `examples/nobj/` 与裁决（`OPEN-QUESTIONS.md`），再改实现。
+- 规范语义变化 = 先改 `@isdk/nobj-paper` 的 `criteria/examples/nobj/` 与裁决（`criteria/OPEN-QUESTIONS.md`），再改实现。
 - 未决缺陷记在 `ISSUES.md`，修好就从账本删掉、证据进提交注释；账本只留未决条目与「已结 → 提交」索引，
   索引里的 hash 必须是本仓库真存在、且真碰过这份账本的提交（`test/docs-hygiene.test.ts` 验这条）。
 
@@ -22,7 +22,7 @@
 - `printWidth: 110` 与兄弟包的 80 不同：prettier 在这里唯一会折行的是 md 围栏里的 TS 片段，它们应与
   `src/` 的实际排版一致（~110）。改成 80 会让 README / guides 里的示例跟真实代码长得不一样。
 - **不交给 prettier 的东西**：`docs/` 与 `web/`（typedoc 生成物）。判据侧的排除清单（语料 `cases/`、规范示例
-  `examples/`、生成报告、运行日志）在 `@isdk/nobj-conformance` 自己的 `.prettierignore` 里 —— 那些文件不在这里，
+  `examples/`、生成报告、运行日志）在 `@isdk/nobj-paper` 的 `.prettierignore` 里 —— 那些文件不在这里，
   改它们就到那一边改，理由也写在那一边。
 - **lint 真读 TS**：`eslint.config.mjs` 用 `@antfu/eslint-config`，`src/` 与 `test/` 下的 TS 文件都在射程内
   （旧配置没有 TS parser，对它们是假绿）。层的选择跟 mailbox 一致：

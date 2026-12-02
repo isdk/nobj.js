@@ -30,8 +30,8 @@ const PKG = join(dirname(fileURLToPath(import.meta.url)), '..')
 const WS = join(PKG, '..')
 /** The evidence repository: measurements, manuscript, generated reports. */
 const EVIDENCE = join(WS, 'nobj-paper')
-/** The criteria package, which lives inside the evidence repository. */
-const CRITERIA = join(EVIDENCE, 'conformance')
+/** The criteria: a directory inside the evidence repository, and never a package of its own. */
+const CRITERIA = join(EVIDENCE, 'criteria')
 
 const DOCS = [
   'README.md',
@@ -64,9 +64,8 @@ const PNPM_BUILTIN = new Set([
   'eslint', 'prettier', 'tsc', 'python3', 'commit-and-tag-version', 'clean', 'ci',
 ])
 
-/** The packages a doc may point a command at, and where their manifests are. */
+/** The packages a doc may point a command at, and where their manifests are. Only `@isdk/nobj` ships. */
 const OTHERS: Record<string, string> = {
-  '@isdk/nobj-conformance': CRITERIA,
   '@isdk/nobj-paper': EVIDENCE,
 }
 
@@ -105,6 +104,30 @@ describe('documented commands', () => {
     for (const s of ['test', 'build', 'typecheck']) expect(scripts, `README expects a \`${s}\` script`).toContain(s)
     expect(readme).toMatch(/pnpm (?:run )?test/)
   })
+
+  it('no doc names a package that does not exist', () => {
+    // `@isdk/nobj-conformance` used to be a package; the criteria are a directory in the evidence
+    // repository now. A doc that names a package nobody can resolve sends the reader to a 404 — so
+    // names are checked against the workspace (which is where these packages live), not against memory.
+    const names = new Set<string>()
+    for (const dir of [WS, join(WS, '..', 'apps'), join(WS, '..', '..')]) {
+      if (!existsSync(dir)) continue
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        if (!e.isDirectory()) continue
+        try {
+          names.add((JSON.parse(readFileSync(join(dir, e.name, 'package.json'), 'utf-8')) as { name?: string }).name ?? '')
+        } catch {
+          /* a directory without a manifest is not a package */
+        }
+      }
+    }
+    const unknown: string[] = []
+    for (const doc of DOCS)
+      for (const line of read(doc).split('\n'))
+        for (const m of line.matchAll(/@isdk\/[a-z][a-z0-9-]*/g))
+          if (!names.has(m[0]) && !DEAD.test(line)) unknown.push(`${doc}: ${m[0]}`)
+    expect([...new Set(unknown)].join('\n')).toBe('')
+  })
 })
 
 const PATH_REF =
@@ -119,8 +142,8 @@ const MOVED: Array<[string, string]> = [
   ['conformance/cases/', 'cases/'],
   ['conformance/py/', 'py/'],
   ['conformance/examples/', 'examples/'],
-  ['conformance/OPEN-QUESTIONS.md', 'conformance/OPEN-QUESTIONS.md'],
-  ['conformance/README.md', 'conformance/README.md'],
+  ['conformance/OPEN-QUESTIONS.md', 'OPEN-QUESTIONS.md'],
+  ['conformance/README.md', 'README.md'],
   ['conformance/REPORT.md', 'results/REPORT.md'],
   ['conformance/REPORT.json', 'results/REPORT.json'],
   ['conformance/conformance.test.ts', 'runner/conformance.test.ts'],
@@ -151,19 +174,19 @@ function pathExists(doc: string, p: string): boolean {
 }
 
 /** Which repository owns a documented path that this repository does not have? */
-function ownerOf(p: string): '@isdk/nobj-conformance' | '@isdk/nobj-paper' | null {
+function ownerOf(p: string): '@isdk/nobj-paper' | null {
   if (existsSync(join(PKG, p))) return null
   for (const [from, to] of [...MOVED, [p, '']]) {
     if (!p.startsWith(from)) continue
     const rest = to ? to + p.slice(from.length) : p
-    if (existsSync(join(CRITERIA, rest))) return '@isdk/nobj-conformance'
-    if (existsSync(join(EVIDENCE, rest))) return '@isdk/nobj-paper'
+    // the criteria live inside the evidence repository, so both checks name the same owner
+    if (existsSync(join(CRITERIA, rest)) || existsSync(join(EVIDENCE, rest))) return '@isdk/nobj-paper'
   }
   return null
 }
 
 describe('documented paths', () => {
-  it('resolve to a file that exists (here, in the criteria package, or in the evidence repository)', () => {
+  it('resolve to a file that exists (here, or in the evidence repository — criteria included)', () => {
     const missing: string[] = []
     for (const doc of DOCS) {
       for (const line of read(doc).split('\n')) {
@@ -211,9 +234,10 @@ describe('the docs do not copy conformance numbers', () => {
     expect(offenders.join('\n')).toBe('')
   })
 
-  it.each(['README.md', 'README.cn.md', 'CONTRIBUTING.cn.md'])('%s points at the generated report instead', doc => {
+  it.each(['README.md', 'README.cn.md', 'CONTRIBUTING.cn.md'])('%s points at the evidence repository instead', doc => {
+    // three code identities, and this repository is only one of them
     expect(read(doc)).toContain('@isdk/nobj-paper')
-    expect(read(doc)).toContain('@isdk/nobj-conformance')
+    expect(read(doc)).toMatch(/criteria\//)
   })
 })
 

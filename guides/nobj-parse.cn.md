@@ -2,7 +2,7 @@
 
 > 本文描述 `@isdk/nobj` 的解析器 `src/nobj-parse.ts`（入口 `NObjParseNext`），原先住在 `@isdk/ai-tool-agent/src/libs/ai-script/src/nobj-parse.ts`。
 > 解析之外还有两层共用同一套 `options`：`adjustNObjValue(value, schema, options)`（value → value）与 `stringifyNObj(value, schema, options)`（value → 文本）。
-> 档位（`options.profile: 'core-0.1' | 'full'`）与 `emptyValue` / `skipDirectives` / `onDiagnostic` / `fillMissing` 的语义见 `@isdk/nobj-conformance` 的 `OPEN-QUESTIONS.md`。
+> 档位（`options.profile: 'core-0.1' | 'full'`）与 `emptyValue` / `skipDirectives` / `onDiagnostic` / `fillMissing` 的语义见 `@isdk/nobj-paper` 的 `criteria/OPEN-QUESTIONS.md`。
 
 这是一套基于 **递归向下分析 (Recursive Descent)** 和 **锚点切片 (Anchor Slicing)** 算法的自然语言对象解析器。它把非结构化的自然语言文本（如 LLM 的输出）根据指定的 JSON Schema 转换为结构化的 JavaScript 对象。
 
