@@ -39,7 +39,7 @@ Tags:
 
 实现必须声明档位；未覆盖档位的用例记 `skipped`，不算失败。
 
-**语法跨档位一致，容错不跨档位**（`ISSUES` I-21 裁决）。什么算一个字段标签——多词标签（`Official language`）、
+**语法跨档位一致，容错不跨档位**（判据账本 `criteria/OPEN-QUESTIONS.md` 的裁决 D11）。什么算一个字段标签——多词标签（`Official language`）、
 全角冒号（`首都：柏林`）、标签上的强调或引号（`**Capital**:`、`"Capital":`）、列表/标题前缀（`- Capital:`、`## Capital:`），
 以及不能误判成键的散文（`14:30`、`http://…`、未声明时的 `Capital:Berlin`）——这些都是 core 语义，最小实现必须复现。
 而清 Markdown 噪音、抽 ``` 围栏、修伪 JSON、把键名写法归一，都是 `full` 的特性，在 `core-0.1` 默认关掉，
@@ -64,7 +64,7 @@ Tags:
 所以 `about **68 million** people` 的内容保留。
 `pseudoJson` 把像 JSON 的文本交给 `@isdk/json-repair`；交给它的参数由 `jsonRepairOptionsOf()` 生成，
 只映射有精确对应的两个开关（`keyNames` → `keyMatching`，`boundaries` → `stringCaptureStrategy`）。
-NObj 自己的参数对象**不再**直接传进去——两边名字不重叠，那样等于「全部用 json-repair 默认值」（`ISSUES` I-24）。
+NObj 自己的参数对象**不再**直接传进去——两边名字不重叠，那样等于「全部用 json-repair 默认值」（裁决 D14）。
 凡是依赖该库才成立的基准数字，旁边必须打印被钉住的版本号。
 
 一个反斜杠在两条通道里只有同一个意思（裁决 D15）：它是**内容**；只有被一对外层引号包裹的值会解码严格 JSON
@@ -149,7 +149,7 @@ pnpm --filter @isdk/nobj-paper stats           # 语料分布：档位、类型�
 | 模型测量（读侧、写侧、宽容度阶梯） | `@isdk/nobj-paper` 的 `bench/` |
 | 手稿、生成表、主张闸门 | `@isdk/nobj-paper` 的 `paper/` |
 | 判据侧的裁决账本 | `@isdk/nobj-paper` 的 `criteria/OPEN-QUESTIONS.md` |
-| 本仓库未决缺陷 + 已结索引（指向提交） | `ISSUES.md` |
+| 本仓库的未决缺陷（已结的不记在这里——记录在 `git log` 里） | `ISSUES.md` |
 | 实现说明（递归下降 + 锚点切片算法） | `guides/nobj-parse.cn.md` |
 
 有两条协议条款直接从那些测量里得出（也是写侧行为成这样的原因）：**每字段一行**；实在需要续行时用

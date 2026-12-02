@@ -8,8 +8,8 @@
 - **不得修改语料去迁就实现**。规范级示例与语料都在 `@isdk/nobj-paper` 的 `criteria/`（`examples/nobj/`、`cases/`，
   其中 `cases/20-doc-examples.json` 是 `examples/nobj/` 的生成物）。
 - 规范语义变化 = 先改 `@isdk/nobj-paper` 的 `criteria/examples/nobj/` 与裁决（`criteria/OPEN-QUESTIONS.md`），再改实现。
-- 未决缺陷记在 `ISSUES.md`，修好就从账本删掉、证据进提交注释；账本只留未决条目与「已结 → 提交」索引，
-  索引里的 hash 必须是本仓库真存在、且真碰过这份账本的提交（`test/docs-hygiene.test.ts` 验这条）。
+- 未决缺陷记在 `ISSUES.md`：修好就从账本删掉，证据进提交注释（提交注释要写清测到了什么，
+  `git log --grep="I-<id>" -p -- ISSUES.md` 是唯一的找回方式）。账本里不留已结条目，也不留索引。
 
 ## 排版与静态检查
 

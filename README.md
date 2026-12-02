@@ -47,7 +47,7 @@ License: **Apache-2.0** (`LICENSE`); every source file carries `SPDX-License-Ide
 
 Implementations must declare their profile; cases outside it are reported as `skipped`, never as failures.
 
-**Grammar is tier-independent; tolerance is not** (adjudicated in `ISSUES` I-21). What counts as a field
+**Grammar is tier-independent; tolerance is not** (ruling D11 in the criteria's ledger, `criteria/OPEN-QUESTIONS.md`). What counts as a field
 label — multi-word labels (`Official language`), CJK colons (`首都：柏林`), emphasis or quotes around a
 label (`**Capital**:`, `"Capital":`), list/header prefixes (`- Capital:`, `## Capital:`), and the
 prose it must not mistake for a key (`14:30`, `http://…`, `Capital:Berlin` when the key is undeclared) —
@@ -77,7 +77,7 @@ label is rewritten, so `about **68 million** people` keeps its content.
 produced by `jsonRepairOptionsOf()`, which maps the two switches that have an exact counterpart
 (`keyNames` → `keyMatching`, `boundaries` → `stringCaptureStrategy`). NObj's own option object is **not**
 passed through — the names do not overlap, and doing so silently meant "all json-repair defaults"
-(`ISSUES` I-24). Where a benchmark conclusion depends on that dependency, the pinned version is printed
+(ruling D14). Where a benchmark conclusion depends on that dependency, the pinned version is printed
 next to the number.
 
 A backslash means the same thing in both channels (ruling D15): it is **content**, and only a value
@@ -173,7 +173,7 @@ pnpm --filter @isdk/nobj-paper stats           # corpus distribution: profiles, 
 | Model measurements (read side, write side, tolerance ladder) | `bench/` in `@isdk/nobj-paper` |
 | Manuscript, generated tables, claim gates | `paper/` in `@isdk/nobj-paper` |
 | Adjudication ledger of the criteria | `criteria/OPEN-QUESTIONS.md` in `@isdk/nobj-paper` |
-| This repository's open defects, plus an index of closed ones into commits | `ISSUES.md` |
+| Open defects in this repository (closed ones are not recorded here — `git log` is the record) | `ISSUES.md` |
 | Implementation notes (recursive descent, anchor slicing) | `guides/nobj-parse.cn.md` |
 
 Two protocol clauses come straight out of the measurements (they are the reason the writer behaves the way
