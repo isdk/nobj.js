@@ -12,59 +12,6 @@
 
 编号不复用：新条目取历史里出现过的最大编号 +1（`git log -S 'I-<n>' -- ISSUES.md` 查得回旧号用没用过）。
 
-## I-11（2026-11-08 实测）未声明的 `key:` 行被**吞进上一个值**（值无边界）
-
-当时的复现脚本 `dbg9.ts` 已删除；该边界现由 `test/nobj-tolerance.test.ts` 固定（declared-only vs any-field-line 两种边界规则）：
-
-| 输入 | 输出 |
-| --- | --- |
-| `Capital: Berlin\nOfficial language: Italian` | `{"capital":"Berlin","language":"Italian"}` |
-| `Capital: Berlin\nlanguage: Italian` | `{"capital":"Berlin\\nlanguage: Italian"}` |
-| `Capital: Berlin\nregion: Corsica\nOfficial language: Italian` | `{"capital":"Berlin\\nregion: Corsica","language":"Italian"}` |
-
-即：**长得像 `key: value` 但不匹配 schema 的行，不会终止上一个字段**。
-JSON/YAML 都会把这种行当边界（YAML 甚至会直接报错）。
-
-写侧基准里 hazard 语料 40 个 wrong 字段**全部是这个机制**，不是类型污染：
-`got="yes\nhighest_mountain: Kilimanjaro\nlongest_river: N/A\n..."`（`goldTextInRaw=true`、`gotTextInRaw=false`）。
-
-**D2 的准确状态（`src/nobj-parse.ts:293`）**：`full` 下未声明键确实进结果，但被三个条件同时把守：
-
-```js
-if (line.indent === baseIndent && (isDirective || i > maxKnownLineIdx)
-    && !displayNames.includes(dynamicKey) && !propKeys.includes(dynamicKey))
-```
-
-1. `i > maxKnownLineIdx`：未声明键**只在最后一个已声明键之后**才被保留。**夹在已声明键中间**的未声明键不会被保留——
-   而且由于没有任何规则终止上一个值，它被**吞进上一个字段的值**（比丢弃更糟：污染）。这就是 D2 的"位置限制"的实际代价。
-2. 第三个条件（旧写法，精确字符串比较）让**声明了 `name` 的 canonical 键**既进不了 Phase 1（只匹配 display）
-   也进不了 Phase 2（被 `propKeys.includes` 排除）→ 必然被吞。**已修**：改为 `normalizeKeyName` 比较，
-   canonical 与 display 都在 Phase 1 匹配（见 I-10 实现说明）。
-
-**裁决已立（判据侧 D17，2026-12-03）**：值边界由**键形语法（D11）+ 同缩进**决定，不由"这行相对已声明键在
-哪里"决定；一个键形行的键**进不进结果**由 schema（`additionalProperties` / `patternProperties` /
-`skipDirectives`）决定，两件事分开。D2 的原则（未声明键不静默丢）保留，D2 的位置限制作废。
-
-未决的是**两步落地的第二步**：
-
-1. ✅ 第一步（随 D16）：语料用显式 `options: {boundaries: 'any-field-line'}` 钉住新语义
-   （`tol-022`/`tol-023`，含 `additionalProperties: false` 时的 `dropped_key`）；JS 侧本来就实现。
-2. ⬜ 第二步：翻默认。要同时改 `resolveOptions` 的默认、`bench/tolerance/ladder.mts` 里
-   "measured, but NOT production" 的标注、`examples/nobj/13`/`14` 两条规范示例（它们正是 D2 位置表），
-   以及 **`nobj-py`**：它的 `SUPPORTED_OPTIONS['boundaries']` 只列 `declared-only`，所以 `tol-022`/`023`
-   对它现在是 **skipped**（可见的覆盖缺口，不是通过）。
-
-翻默认的风险与收益都不对称：风险几乎全在**不承诺**的无 schema 路径（散文被当成字段），收益全在
-with-schema 路径（写侧 hazard 那 40 个 wrong 字段）。离线量化在 D17 里（1B +25、2B +12.5，无格变差；
-同一 harness 也测得出负值，所以正号是被判别出来的，不是"开了就涨"）。
-
-D16（2026-12-03，行分类器 + `markers` 开关）已经消掉这条账的姊妹症状：`---` 不再终止块、`...` 不再并进值
-（判据 `tol-012`–`tol-021`）。`markers` 在录制模型输出上召回中性（1B/2B 都是 0）——它买的是值保真与规范可移植。
-
-**负责人裁决（2026-11-08）：nobj 应当按 schema 声明的类型来**——类型保护本身已验证有效
-（`type:'string'` 下 `yes→"yes"`、`0644→"0644"`、`null→"null"`、`N/A→"N/A"`、`119→"119"`，
-整块 ``` 包裹也保持，见 `test/nobj-model-output.test.ts`）。剩下的 wrong 全是 I-11 的边界问题，不是类型问题。
-
 ## I-26（待裁决；2026-12-02 重测过）伪 JSON / 围栏通道**绕过** NObj 的值层；`coerceTypes` 也救不了声明为 string 的数字
 
 实测（`npx tsx bench/model-write/probes/json-channel-coercion.mts bench/model-write/out/writer-1b.jsonl`，40/64 行走 JSON 通道）：

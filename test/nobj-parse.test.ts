@@ -401,18 +401,24 @@ describe('NObjParseNext (Recursive Schema-Guided)', () => {
       }
     };
 
-    // Should clean up '**Name**' to 'Name' and '**' around values if any
+    // emphasis around a label is grammar, not part of the name, and a prose line that is key-shaped
+    // (`label（annotation）：value`) is a field line — so the long answer ends at the first one (D17).
+    // The absorbing reading this test used to pin is now the compatibility arm, asserted below.
     expect(await NObjParseNext(text, schema)).toEqual({
       gaps: [
         '搜索工具返回的结果与目标（法国人口）无关，均为关于AI模型DeepSeek的讨论，未能获取到法国人口的具体数值、统计年份及数据来源。'
       ],
-      answer: '抱歉，刚才的搜索工具返回了不相关的结果（关于AI模型DeepSeek的讨论），未能直接获取到法国人口的最新数据。\n根据我现有的知识库（截至2024年初）：\n法国的人口约为 **6800万** 至 **6850万** 之间。\n' +
-      '*   **具体数值**：根据法国国家统计与经济研究所（INSEE）的数据，2024年初法国人口约为 **6850万**。\n' +
-      '*   **数据来源**：法国国家统计与经济研究所 (INSEE)。\n' +
-      '*   **统计年份**：2024年（基于2023年普查及估算数据）。\n' +
-      '如果您需要更精确的实时数据或特定年份的详细报告，建议直接访问 INSEE 官网或世界银行数据库。',
-      resolved: false
+      answer: '抱歉，刚才的搜索工具返回了不相关的结果（关于AI模型DeepSeek的讨论），未能直接获取到法国人口的最新数据。',
+      resolved: false,
+      '根据我现有的知识库': '法国的人口约为 **6800万** 至 **6850万** 之间。',
+      '具体数值': '根据法国国家统计与经济研究所（INSEE）的数据，2024年初法国人口约为 **6850万**。',
+      '数据来源': '法国国家统计与经济研究所 (INSEE)。',
+      '统计年份': '2024年（基于2023年普查及估算数据）。\n如果您需要更精确的实时数据或特定年份的详细报告，建议直接访问 INSEE 官网或世界银行数据库。'
     })
+    // mid-line emphasis inside a value stays verbatim (D12); only line-wrapping markers are unwrapped
+    expect((await NObjParseNext(text, schema))['根据我现有的知识库']).toContain('**6800万**')
+    // boundaries: 'declared-only' — the old reading, still reachable and named
+    expect((await NObjParseNext(text, schema, { boundaries: 'declared-only' })).answer).toContain('*   **具体数值**')
   });
 
   it('should parse unquoted values with trailing commas', async () => {

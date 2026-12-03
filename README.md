@@ -62,7 +62,7 @@ Seven concrete switches, no presets and no bundle to guess through:
 | switch | values | `core-0.1` default | `full` default |
 | --- | --- | --- | --- |
 | `keyNames` | `literal` \| `normalized` | `literal` | `normalized` |
-| `boundaries` | `declared-only` \| `any-field-line` | `declared-only` | `declared-only` |
+| `boundaries` | `declared-only` \| `any-field-line` | `any-field-line` | `any-field-line` |
 | `fences` | `extract` \| `off` | `off` | `extract` |
 | `emphasis` | `keep` \| `unwrap-lines` | `keep` | `unwrap-lines` |
 | `pseudoJson` | `repair` \| `off` | `off` | `repair` |
@@ -71,7 +71,9 @@ Seven concrete switches, no presets and no bundle to guess through:
 
 `resolveOptions()` fills every one of them once, at the public entry point, and the resolved object is
 what the recursion reads (`resolveOptions` is idempotent, pinned by `test/nobj-defaults.test.ts`).
-`normalized` accepts the canonical key **and** the declared display name (`name`), with case, `_` / `-`
+`boundaries` is the one rule that is **grammar, not tolerance**: a value ends at the next line that is
+key-shaped at the same indent, whatever that key is declared as, and both profiles use it (ruling D17);
+`declared-only` remains selectable on `full` as the compatibility arm. `normalized` accepts the canonical key **and** the declared display name (`name`), with case, `_` / `-`
 / spaces and camelCase folded; it never expands abbreviations — that would be guessing.
 `emphasis: 'unwrap-lines'` is conservative by construction: only a whole-line wrapper or an emphasized
 label is rewritten, so `about **68 million** people` keeps its content.

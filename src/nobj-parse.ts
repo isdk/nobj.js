@@ -12,7 +12,7 @@ import {
 import { adjustResolvedNObjValue } from './nobj-value'
 import { declaredTypes } from './schema-walk'
 import { fieldLabelOfLine, getGenericKeyRegex, isNumericLabel } from './field-label'
-import { classifyLine, markerTagOf, type LineKind } from './line-kind'
+import { classifyLine, hasListMarker, markerTagOf, type LineKind } from './line-kind'
 import {
   getObjectKeyRegex,
   isKeyMatch,
@@ -353,6 +353,10 @@ function parseObject(lines: TextLine[], schema: any, options: ResolvedNObjOption
   // Phase 2: Scan for dynamic properties (patternProperties & additionalProperties)
   const genericRegex = getGenericKeyRegex();
   const matchedIndices = new Set(keyLocations.map(loc => loc.lineIndex));
+  // D17: shape and indent decide whether a line is a key site; where it sits relative to the
+  // declared keys never does. `declared-only` is the compatibility arm and restores the old
+  // positional gate, so it stays reachable and observable (D13).
+  const anyFieldLine = (options.boundaries ?? 'any-field-line') === 'any-field-line';
 
   for (let i = 0; i < lines.length; i++) {
     if (matchedIndices.has(i)) continue;
@@ -405,15 +409,14 @@ function parseObject(lines: TextLine[], schema: any, options: ResolvedNObjOption
 
       if (baseIndent === null) baseIndent = line.indent;
 
-      // Directives can appear anywhere; normal dynamic properties must appear after known ones
-      if (line.indent === baseIndent && (isDirective || i > maxKnownLineIdx) && !isKnownKeyName(dynamicKey)) {
-        keyLocations.push({ key: dynamicKey, displayName: dynamicKey, lineIndex: i, matchedStr: line.content, propSchema: matchedSchema });
-      } else if ((options.boundaries ?? 'declared-only') === 'any-field-line' && line.indent === baseIndent && !isDirective) {
-        // ISSUES I-11: a field-shaped line that the positional rule above refused to accept still
-        // ends the value before it. Whether the key itself survives is decided by the schema
-        // (`additionalProperties`), not here: `matchedSchema` is null exactly when undeclared keys
-        // are disallowed. Without this branch an undeclared field is glued onto the previous value,
-        // turning a recoverable "unknown key" into an unrecoverable wrong value.
+      // A line that starts with a list marker is a member, not a discovered key, on `core-0.1`
+      // (D8; `nobj-py` has always read it this way). On `full` the marker is the formatting a label
+      // sits behind, so `*   **Members**: x` is a field line there (D12) — a difference in markdown
+      // hygiene, not in the boundary rule.
+      const memberLine = options.isCore && hasListMarker(line.content)
+      // Directives can appear anywhere. Otherwise a key-shaped line at the object's indent is a key
+      // site wherever it sits (D17); only the compatibility arm asks where the declared keys were.
+      if (!memberLine && line.indent === baseIndent && !isKnownKeyName(dynamicKey) && (isDirective || anyFieldLine || i > maxKnownLineIdx)) {
         keyLocations.push({ key: dynamicKey, displayName: dynamicKey, lineIndex: i, matchedStr: line.content, propSchema: matchedSchema });
       }
     }

@@ -35,9 +35,19 @@ describe('D2 — undeclared keys enter the result', () => {
     expect(await NObjParseNext('A: one\nZzz: noise', schema)).toEqual({ A: 'one', Zzz: 'noise' })
   })
 
-  it('documented limitation: before → line dropped; between → absorbed into the previous value', async () => {
-    expect(await NObjParseNext('Zzz: noise\nA: one', schema)).toEqual({ A: 'one' })
-    expect(await NObjParseNext('A: one\nZzz: noise\nB: two', schema)).toEqual({ A: 'one\nZzz: noise', B: 'two' })
+  it('D17: where the line sits is not a rule — before and between declared keys both become fields', async () => {
+    expect(await NObjParseNext('Zzz: noise\nA: one', schema)).toEqual({ Zzz: 'noise', A: 'one' })
+    expect(await NObjParseNext('A: one\nZzz: noise\nB: two', schema)).toEqual({ A: 'one', Zzz: 'noise', B: 'two' })
+    // core-0.1 has one boundary rule and no switch; it is this one
+    expect(await NObjParseNext('Zzz: noise\nA: one', schema, { profile: PROFILE_CORE })).toEqual({ Zzz: 'noise', A: 'one' })
+  })
+
+  it('boundaries: declared-only is the compatibility arm and brings the absorbed reading back', async () => {
+    expect(await NObjParseNext('Zzz: noise\nA: one', schema, { boundaries: 'declared-only' })).toEqual({ A: 'one' })
+    expect(await NObjParseNext('A: one\nZzz: noise\nB: two', schema, { boundaries: 'declared-only' })).toEqual({
+      A: 'one\nZzz: noise',
+      B: 'two',
+    })
   })
 
   it('additionalProperties:false drops them and reports via onDiagnostic (full only)', async () => {

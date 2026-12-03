@@ -18,10 +18,10 @@ const MAPPED = ['keyMatching', 'stringCaptureStrategy', 'locate']
  * switches the line parser honours. These tests pin the translation and the behaviour it produces.
  */
 describe('jsonRepairOptionsOf - NObj switches -> json-repair switches', () => {
-  it('maps the production defaults (normalized keys, declared-only boundaries, locating on)', () => {
+  it('maps the production defaults (normalized keys, any-field-line boundaries, locating on)', () => {
     expect(jsonRepairOptionsOf(resolveOptions())).toEqual({
       keyMatching: true,
-      stringCaptureStrategy: 'aggressive',
+      stringCaptureStrategy: 'conservative',
       locate: true,
       ...REPAIR_BASE,
     })
@@ -30,7 +30,7 @@ describe('jsonRepairOptionsOf - NObj switches -> json-repair switches', () => {
   it('maps core defaults and the explicit switches', () => {
     expect(jsonRepairOptionsOf(resolveOptions({ profile: 'core-0.1' }))).toEqual({
       keyMatching: false,
-      stringCaptureStrategy: 'aggressive',
+      stringCaptureStrategy: 'conservative',
       locate: false,
       ...REPAIR_BASE,
     })
@@ -42,7 +42,7 @@ describe('jsonRepairOptionsOf - NObj switches -> json-repair switches', () => {
     })
     expect(jsonRepairOptionsOf(resolveOptions({ locate: false }))).toEqual({
       keyMatching: true,
-      stringCaptureStrategy: 'aggressive',
+      stringCaptureStrategy: 'conservative',
       locate: false,
       ...REPAIR_BASE,
     })
@@ -56,12 +56,12 @@ describe('jsonRepairOptionsOf - NObj switches -> json-repair switches', () => {
       .toMatchObject({ Official_language: 'Berlin' })
   })
 
-  it('the pseudo-JSON path honours boundaries', async () => {
+  it('the pseudo-JSON path honours boundaries (any-field-line is the default)', async () => {
     const schema = { type: 'object', properties: { Capital: { type: 'string' } } }
     expect(await NObjParseNext('{ Capital: Berlin, Continent: Asia }', schema, { profile: 'full' }))
-      .toEqual({ Capital: 'Berlin, Continent: Asia' })
-    expect(await NObjParseNext('{ Capital: Berlin, Continent: Asia }', schema, { profile: 'full', boundaries: 'any-field-line' }))
       .toEqual({ Capital: 'Berlin', Continent: 'Asia' })
+    expect(await NObjParseNext('{ Capital: Berlin, Continent: Asia }', schema, { profile: 'full', boundaries: 'declared-only' }))
+      .toEqual({ Capital: 'Berlin, Continent: Asia' })
   })
 })
 

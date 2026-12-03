@@ -52,7 +52,7 @@ Tags:
 | 开关 | 取值 | `core-0.1` 默认 | `full` 默认 |
 | --- | --- | --- | --- |
 | `keyNames` | `literal` \| `normalized` | `literal` | `normalized` |
-| `boundaries` | `declared-only` \| `any-field-line` | `declared-only` | `declared-only` |
+| `boundaries` | `declared-only` \| `any-field-line` | `any-field-line` | `any-field-line` |
 | `fences` | `extract` \| `off` | `off` | `extract` |
 | `emphasis` | `keep` \| `unwrap-lines` | `keep` | `unwrap-lines` |
 | `pseudoJson` | `repair` \| `off` | `off` | `repair` |
@@ -60,7 +60,10 @@ Tags:
 | `markers` | `skip` \| `keep` | `keep` | `skip` |
 
 `resolveOptions()` 在公开入口处**一次**把所有开关填满，递归里读的就是这个填满的对象（`resolveOptions` 幂等，
-由 `test/nobj-defaults.test.ts` 钉住）。`normalized` 同时接受规范键与 schema 声明的显示名（`name`），
+由 `test/nobj-defaults.test.ts` 钉住）。
+`boundaries` 是七个开关里唯一的**语法而非容错**：值在下一个「同缩进的键形行」处结束，不管那个键有没有被声明，
+两个档位同一条规则（裁决 D17）；`declared-only` 只在 `full` 上作为兼容档留着。
+`normalized` 同时接受规范键与 schema 声明的显示名（`name`），
 折叠大小写、`_`/`-`/空格与 camelCase；它**不展开缩写**——那等于瞎猜。
 `emphasis: 'unwrap-lines'` 结构上就是保守的：只改写「整行被包裹」或「强调标签开头」两种，
 所以 `about **68 million** people` 的内容保留。

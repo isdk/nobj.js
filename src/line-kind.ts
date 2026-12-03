@@ -56,6 +56,19 @@ export function markerTagOf(lineContent: string): DocMarkerTag | null {
   return (DOC_MARKER_TAGS as readonly string[]).includes(tag) ? (tag as DocMarkerTag) : null
 }
 
+/**
+ * Does the line carry a list marker? `[-*]` plus whitespace, so `**key**:` is emphasis, not a bullet.
+ *
+ * This is the marker that makes a line a member of a list rather than a field: `core-0.1` reads such
+ * a line as a member (ruling D8) and never as a discovered key, while a line whose label is merely
+ * emphasized is key-shaped on every tier (D11: label emphasis is grammar). Numbered (`1. `) and
+ * heading (`## `) prefixes are not included here — the two implementations have never been asked, and
+ * no corpus case pins them at the object level.
+ */
+export function hasListMarker(lineContent: string): boolean {
+  return /^[-*]\s/.test(lineContent)
+}
+
 /** Is this line document furniture — a rule, a document end, or a tagged rule? */
 export function isDocMarkerLine(lineContent: string): boolean {
   return RULE_LINE.test(lineContent) || DOC_END.test(lineContent) || markerTagOf(lineContent) !== null

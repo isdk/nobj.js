@@ -96,11 +96,12 @@ export interface NObjOptions {
    */
   keyNames?: KeyMatchMode
   /**
-   * Whether a line that is not a declared key may still end the value above it.
-   * `declared-only` (default, current behaviour): only declared keys break a value, so an
-   * undeclared field is glued onto the previous value (ISSUES I-11).
-   * `any-field-line`: any line shaped like a field breaks it; the key itself is kept or dropped by
-   * the schema, which is a separate decision.
+   * What ends a string value: the next line that is **key-shaped at the same indent** (ruling D11
+   * grammar, D17 boundary), whatever that key is declared as.
+   * `any-field-line` (default): an undeclared key-shaped line ends the value above it; whether its
+   * key reaches the result is the schema's decision (`additionalProperties`), a separate question.
+   * `declared-only` (compatibility arm): only declared keys break a value, so an undeclared field is
+   * glued onto the previous value. Kept reachable and observable (D13), not the default (D17).
    */
   boundaries?: FieldValueBoundaryMode
   /** Whether ``` fence markers may be dropped. Default: `'extract'` on `full`, `'off'` on `core-0.1`. */
@@ -205,7 +206,7 @@ export function resolveOptions(options: NObjOptions = {}): ResolvedNObjOptions {
     raiseError: options.raiseError,
     fillMissing: isCore ? false : (options.fillMissing ?? false),
     keyNames: keyNameMatchMode(options),
-    boundaries: options.boundaries ?? 'declared-only',
+    boundaries: options.boundaries ?? 'any-field-line',
     // Ruling D13, option A: model-output tolerances belong to `full`.
     // `core-0.1` must stay reproducible by a minimal implementation, so it takes text literally.
     fences: options.fences ?? (isCore ? 'off' : 'extract'),

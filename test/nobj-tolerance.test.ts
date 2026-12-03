@@ -25,25 +25,43 @@ describe('keyNames: label matching', () => {
   })
 })
 
-describe('boundaries: where a value stops', () => {
+describe('boundaries: where a value stops (D17)', () => {
   const text = 'capital: Berlin\npopulation in millions: 12\nlanguage: Italian'
+  const AB = { type: 'object', properties: { A: { type: 'string' }, B: { type: 'string' } } }
 
-  it('declared-only (the default) glues the undeclared line onto the previous value', async () => {
-    const parsed = await NObjParseNext(text, RECORD)
-    expect(String(parsed.capital)).toContain('population in millions')
+  it('any-field-line is the full default: an undeclared key line ends the value', async () => {
+    // the schema still decides retention: here it says no, so the key is dropped (and reported)
+    expect(await NObjParseNext(text, RECORD)).toEqual({ capital: 'Berlin', language: 'Italian' })
+    expect(await NObjParseNext(text, OPEN)).toEqual({ capital: 'Berlin', 'population in millions': 12, language: 'Italian' })
   })
 
-  it('any-field-line ends the value, and the schema still decides retention', async () => {
-    const closed = await NObjParseNext(text, RECORD, { boundaries: 'any-field-line' })
-    expect(closed).toEqual({ capital: 'Berlin', language: 'Italian' }) // key dropped: additionalProperties false
-    const open = await NObjParseNext(text, OPEN, { boundaries: 'any-field-line' })
-    // kept, because the schema allows undeclared keys; the value is inferred like any undeclared field
-    expect(open).toEqual({ capital: 'Berlin', 'population in millions': 12, language: 'Italian' })
+  it('declared-only is the compatibility arm: it glues the undeclared line onto the previous value', async () => {
+    const closed = await NObjParseNext(text, RECORD, { boundaries: 'declared-only' })
+    expect(String(closed.capital)).toContain('population in millions')
+  })
+
+  it('core-0.1 has the same boundary rule whatever the line position (examples 12/13/14)', async () => {
+    const before = { type: 'object', properties: { A: { type: 'string' } } }
+    expect(await NObjParseNext('Zzz: noise\nA: one', before, { profile: 'core-0.1' })).toEqual({ Zzz: 'noise', A: 'one' })
+    expect(await NObjParseNext('A: one\nZzz: noise\nB: two', AB, { profile: 'core-0.1' })).toEqual({
+      A: 'one',
+      Zzz: 'noise',
+      B: 'two',
+    })
   })
 
   it('a continuation line that is not field-shaped still continues the value', async () => {
-    const parsed = await NObjParseNext('capital: Berlin\n  and Brandenburg\nlanguage: Italian', RECORD, { boundaries: 'any-field-line' })
+    const parsed = await NObjParseNext('capital: Berlin\n  and Brandenburg\nlanguage: Italian', RECORD)
     expect(parsed.capital).toBe('Berlin\nand Brandenburg')
+  })
+
+  it('a list-marker line is a member in core-0.1 and formatting in full (D8 vs D12)', async () => {
+    const schema = { type: 'object', properties: { Note: { type: 'string' }, Year: { type: 'integer' } } }
+    const text = 'Note: figures below\n*   **Members**: x\n*   **Year**: 2024'
+    // core keeps bytes and reads the marker as a member: the line stays part of the value above it
+    expect(await NObjParseNext(text, schema, { profile: 'core-0.1' })).toEqual({ Note: 'figures below\n*   **Members**: x', Year: 2024 })
+    // full unwraps the emphasized label behind the marker, so the same bytes are a field line
+    expect(await NObjParseNext(text, schema)).toEqual({ Note: 'figures below', Members: 'x', Year: 2024 })
   })
 })
 

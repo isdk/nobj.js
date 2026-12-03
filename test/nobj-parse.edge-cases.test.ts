@@ -89,7 +89,7 @@ describe('NObjParseNext (Edge Cases & Advanced Scenarios)', () => {
     });
   });
 
-  it('should NOT split strings that contain internal list-like markers', async () => {
+  it('a colon-terminated prose line is a field line, so the list under it is its value (D17)', async () => {
     const text = `
     Description: This is a multi-line string.
     It contains:
@@ -104,10 +104,17 @@ describe('NObjParseNext (Edge Cases & Advanced Scenarios)', () => {
         Final: { type: 'string' }
       }
     };
-    const result = await NObjParseNext(text, schema);
-    expect(result.Description).toContain('- Bullet points');
-    expect(result.Description).not.toContain('Final: End');
+    const result = (await NObjParseNext(text, schema)) as any;
+    // `It contains:` is key-shaped at the object's indent, so it ends the value above it and starts a
+    // field of its own; the bullet lines under it are inferred as a list (D1). Where the declared keys
+    // sit is not part of the rule (D17).
+    expect(result.Description).toBe('This is a multi-line string.');
+    expect(result['It contains']).toEqual(['Bullet points that should stay', 'Inside the string property']);
     expect(result.Final).toBe('End');
+    // the absorbing reading this test used to pin stays reachable, under its name
+    const legacy = (await NObjParseNext(text, schema, { boundaries: 'declared-only' })) as any;
+    expect(legacy.Description).toContain('- Bullet points that should stay');
+    expect(legacy).not.toHaveProperty('It contains');
   });
 
   it('should handle horizontal rules as item separators in arrays', async () => {
