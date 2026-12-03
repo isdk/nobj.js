@@ -12,42 +12,6 @@
 
 编号不复用：新条目取历史里出现过的最大编号 +1（`git log -S 'I-<n>' -- ISSUES.md` 查得回旧号用没用过）。
 
-## I-8（2026-11-08 实测，来自写侧基准）`---` 文档起始行使无 schema 推断放弃
-
-`---\ncapital: Berlin` → 返回字符串。模型模仿 YAML 输出时经常带 `---`。
-需要裁决：`---`/`...` 在 NObj 里是噪声（跳过）还是语法（文档分隔）。倾向 `full` 档跳过、core 档保持原样。
-
-**JSON 通道已解（2026-12-02，`locate` 开关）**：`@isdk/json-repair@0.2.0` 的 locate 能力默认启用
-（`full` 开、`core-0.1` 关，可关），并把闸门从「文本本身是括号包裹」放宽为
-「去掉首尾杂乱行后的**文档体**是括号包裹」。`---\n{capital: Berlin}\n...` → `{capital:"Berlin"}`，
-被丢掉的 `---`/`...` 经 `onDiagnostic`（code `json_text_dropped`）上报——跳过得看得见（D13 对每个容错开关的要求）。
-闸门只认「文档体」不认「含有括号」，所以 `note: see {foo} here` 这类行文本不会被拽进 JSON 通道。
-**已知缺口（无回归，但与 locate 的应有能力相比窄一档）**：判定按整行做，所以**同一行**里的包装进不来：
-`{"capital":"Berlin"} Hope this helps` → `{}`，`Here you go: {"capital": "Berlin"}` → `{"Here you go":"capital\": \"Berlin"}`（垃圾）。
-要放宽就得不猜「括号前的文本是键还是散文」——那是 I-11 的边界问题，不是闸门问题，先不动。
-
-**行通道未决**。2026-12-02 实测（`full`，`locate` 已默认开）：
-
-| 输入 | 结果 |
-| --- | --- |
-| `---\ncapital: Berlin`（schema `{}`） | 返回原文（推断被一条 `---` 废掉，原症状仍在） |
-| `---\ncapital: Berlin`（声明了 `capital`） | `{capital:"Berlin"}` —— 本来就是对的，账本原先写得比实际窄 |
-| `note x\n...\nmore x` | `{}`：`...` 不被认成任何东西 |
-| `Sure!\ncapital: Berlin\nHope this helps` | `capital="Berlin\nHope this helps"`（散文并进值，与 I-11 同机制） |
-
-机制不是「少了条 `---` 特例」：结构由 `parseObject` 的**键位定位表**决定（先全量扫出所有键在哪行，
-再按行号切块递归），**非键行没有身份**——不是 token 也不是 node，只是「落在某块里的续行」。
-于是噪声只有三种归宿：落在第一个键之前 → 丢（`---` 在文档起始「能用」就是这个原因，不是因为它被认出来了）；
-命中 `isHorizontalRule`(`src/nobj-parse.ts`) → **块结束**（后半截内容被丢，`note: a\n---\nmore` → `more` 没了）；
-其余 → 并进上一个值。I-8 / I-11 / 「散文污染无一般规则」（判据侧 `cjk-f-010` 只钉了一种形状）是同一个机制的三种症状。
-`isHorizontalRule` 认 `---` `***` `___` `- - -`，**跨档位无条件生效**——core 今天并不字面量，
-这与 D9/D12/D13「markdown 噪音只在 full 清」矛盾，所以「core 保持原样」要先说清指哪个原样。
-
-候选修法：在扫描阶段给每行一次**统一分类**（doc-marker / rule / key / continuation / prose），
-一次分类、两条通道共用，profile 只决定宽严；等于把「定位器」升格成语法本身。比加开关大，但一次收掉三个症状。
-判据侧目前没有 `---`/`...` 用例（`validateCorpus()` 管不到未裁决的语义），裁决要先立在那里，再改实现。
-`full` 的行为面因 locate 变宽，`@isdk/nobj-paper` 的一致性报告需重跑（core 不受影响）。
-
 ## I-11（2026-11-08 实测）未声明的 `key:` 行被**吞进上一个值**（值无边界）
 
 当时的复现脚本 `dbg9.ts` 已删除；该边界现由 `test/nobj-tolerance.test.ts` 固定（declared-only vs any-field-line 两种边界规则）：
@@ -77,15 +41,25 @@ if (line.indent === baseIndent && (isDirective || i > maxKnownLineIdx)
    也进不了 Phase 2（被 `propKeys.includes` 排除）→ 必然被吞。**已修**：改为 `normalizeKeyName` 比较，
    canonical 与 display 都在 Phase 1 匹配（见 I-10 实现说明）。
 
-需要裁决：
+**裁决已立（判据侧 D17，2026-12-03）**：值边界由**键形语法（D11）+ 同缩进**决定，不由"这行相对已声明键在
+哪里"决定；一个键形行的键**进不进结果**由 schema（`additionalProperties` / `patternProperties` /
+`skipDirectives`）决定，两件事分开。D2 的原则（未声明键不静默丢）保留，D2 的位置限制作废。
 
-1. **边界规则**：`key: value` 形状的行是否总是新字段（哪怕键未声明、哪怕 profile 会丢弃它）；
-2. 还是反过来：只有缩进/续行标记才允许值跨行（现在的行为等于"任何不认识的行都是续行"）。
+未决的是**两步落地的第二步**：
 
-**2026-12-02 补**：救它的开关已经有了——`options.boundaries: 'any-field-line'` 让任何 `key: value` 形状的行都
-终止上一个值（`test/nobj-tolerance.test.ts` 钉住两种边界）。**默认仍是"不认识的行都是续行"**，
-所以未决的是**默认值该不该改**，不是"有没有办法"。`bench/tolerance/ladder.mts` 把这档标成
-"measured, but NOT production"：它进过 ladder 的档位表，因此它的效应被量过，但没进产线语义。
+1. ✅ 第一步（随 D16）：语料用显式 `options: {boundaries: 'any-field-line'}` 钉住新语义
+   （`tol-022`/`tol-023`，含 `additionalProperties: false` 时的 `dropped_key`）；JS 侧本来就实现。
+2. ⬜ 第二步：翻默认。要同时改 `resolveOptions` 的默认、`bench/tolerance/ladder.mts` 里
+   "measured, but NOT production" 的标注、`examples/nobj/13`/`14` 两条规范示例（它们正是 D2 位置表），
+   以及 **`nobj-py`**：它的 `SUPPORTED_OPTIONS['boundaries']` 只列 `declared-only`，所以 `tol-022`/`023`
+   对它现在是 **skipped**（可见的覆盖缺口，不是通过）。
+
+翻默认的风险与收益都不对称：风险几乎全在**不承诺**的无 schema 路径（散文被当成字段），收益全在
+with-schema 路径（写侧 hazard 那 40 个 wrong 字段）。离线量化在 D17 里（1B +25、2B +12.5，无格变差；
+同一 harness 也测得出负值，所以正号是被判别出来的，不是"开了就涨"）。
+
+D16（2026-12-03，行分类器 + `markers` 开关）已经消掉这条账的姊妹症状：`---` 不再终止块、`...` 不再并进值
+（判据 `tol-012`–`tol-021`）。`markers` 在录制模型输出上召回中性（1B/2B 都是 0）——它买的是值保真与规范可移植。
 
 **负责人裁决（2026-11-08）：nobj 应当按 schema 声明的类型来**——类型保护本身已验证有效
 （`type:'string'` 下 `yes→"yes"`、`0644→"0644"`、`null→"null"`、`N/A→"N/A"`、`119→"119"`，

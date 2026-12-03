@@ -11,13 +11,16 @@ import {
 } from './options'
 import { adjustResolvedNObjValue } from './nobj-value'
 import { declaredTypes } from './schema-walk'
-import { getGenericKeyRegex } from './field-label'
+import { fieldLabelOfLine, getGenericKeyRegex, isNumericLabel } from './field-label'
+import { classifyLine, markerTagOf, type LineKind } from './line-kind'
 import {
   getObjectKeyRegex,
   isKeyMatch,
   keyPatternRegex,
   normalizeKeyName,
   propertyKeyInfos,
+  declaredLabelSet,
+  isDeclaredLabel,
 } from './key-matching'
 import { markdownOptionsOf, removeMarkdown } from './markdown'
 
@@ -31,10 +34,12 @@ export {
   type MarkdownEmphasisMode,
   type MarkdownFenceMode,
   type PseudoJsonRepairMode,
+  type DocMarkerMode,
   type JsonRepairOptions,
   jsonRepairOptionsOf,
 } from './options'
-export { fieldLabelOfLine, getGenericKeyRegex, lineLooksLikeField, MAX_FIELD_LABEL_LENGTH } from './field-label'
+export { fieldLabelOfLine, getGenericKeyRegex, isNumericLabel, lineLooksLikeField, MAX_FIELD_LABEL_LENGTH } from './field-label'
+export { DOC_MARKER_TAGS, isDocMarkerLine, markerTagOf, type DocMarkerTag, type LineKind } from './line-kind'
 export {
   getObjectKeyRegex,
   isKeyMatch,
@@ -60,6 +65,12 @@ export interface TextLine {
   index: number;
   /** Whether the line starts with a list marker (e.g., '-', '*', '1.'). */
   isListItem: boolean;
+  /**
+   * What this line is, decided once in `preprocess` and read everywhere else (see `line-kind.ts`).
+   * Schema-independent on purpose: the kind answers "what shape is this line", never "may this
+   * profile drop it".
+   */
+  kind: LineKind;
   /**
    * True for the text left over on the same line after a key was removed (`Note: see below: x`
    * leaves `see below: x`). Such text is the value of that key: it must not be scanned for another
@@ -135,8 +146,9 @@ export async function NObjParseNext(text: string, schema: any, options: NObjOpti
     if (repaired) return repaired.value
   }
 
-  // 1. Preprocessing: Split into TextLine objects with metadata
-  const lines = preprocess(text);
+  // 1. Preprocessing: Split into TextLine objects with metadata, then drop the document furniture
+  //    the `full` profile is allowed to skip (ruling D16; `core-0.1` keeps every byte).
+  const lines = skipDocMarkers(preprocess(text), schema, resolved);
 
   // 2. Recursive Parsing
   const result = parseNode(lines, schema, resolved);
@@ -174,10 +186,58 @@ export function preprocess(text: string): TextLine[] {
       rawContent: raw,
       indent,
       index: i,
-      isListItem
+      isListItem,
+      kind: 'continuation'
     });
   }
+
+  // One classification pass, over the lines that survived the empty-line filter: `next` is therefore
+  // the next line with content, so a blank line between `--- yaml` and its first field does not hide
+  // the document under the marker.
+  for (let i = 0; i < result.length; i++)
+    result[i].kind = classifyLine(result[i].content, result[i + 1]?.content ?? null);
+
   return result;
+}
+
+/**
+ * Drop the lines ruling D16 calls document furniture — a rule (`---`, `***`, `___`, `- - -`), a
+ * document end (`...`), or a rule naming a format (`--- yaml`) — and report each one dropped.
+ *
+ * Dropping happens **before** parsing, so no other code has to know: the old three sites that treated
+ * a rule as a block end or an array separator are gone, and with them the case where the text after a
+ * rule was silently lost. A marker line is not a boundary; the lines under it still belong to the
+ * document.
+ *
+ * A tagged marker is kept when its guard fails: the tag is in the closed list, the line under it is
+ * key-shaped (already decided by the classifier), and that label is one the **schema declares**.
+ * Without the last one there is no document to unwrap, only bytes the writer typed.
+ */
+function skipDocMarkers(lines: TextLine[], schema: any, options: ResolvedNObjOptions): TextLine[] {
+  if (options.markers === 'keep') return lines;
+  const declared = declaredLabelSet(schema, options);
+  const kept: TextLine[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.kind !== 'marker') {
+      kept.push(line);
+      continue;
+    }
+    if (markerTagOf(line.content) !== null) {
+      const label = lineLabelOf(lines[i + 1]);
+      if (!label || !isDeclaredLabel(label, declared, options)) {
+        kept.push(line); // no readable document under it: ordinary text
+        continue;
+      }
+    }
+    options.onDiagnostic?.({ code: 'noise_skipped', text: line.content, line: line.index + 1 });
+  }
+  return kept;
+}
+
+/** The field label of a line, if it is shaped like one (null for prose and for a missing line). */
+function lineLabelOf(line: TextLine | undefined): string | null {
+  return line ? fieldLabelOfLine(line.content) : null;
 }
 
 /**
@@ -302,6 +362,11 @@ function parseObject(lines: TextLine[], schema: any, options: ResolvedNObjOption
     const match = genericRegex.exec(line.content);
     if (match) {
       const dynamicKey = match[3];
+      // D11 (supplemented 2026-12-03): digits are not a name, so a numeric candidate is not a key
+      // site — and no schema can commit it. A numeric key that the contract *names* binds in Phase 1;
+      // a `patternProperties` pattern matches a name without declaring one. This is also what makes
+      // `TextLine.kind` (same grammar) and the key-location table answer that question once.
+      if (isNumericLabel(dynamicKey)) continue;
       const skipDirectives = getSkipDirectives(options);
       let isDirective = skipDirectives.includes(dynamicKey) || skippedNames.includes(dynamicKey);
       let matchedSchema: any;
@@ -398,11 +463,9 @@ function parseObject(lines: TextLine[], schema: any, options: ResolvedNObjOption
       }
     }
 
-    // Collect subsequent lines until the next key or horizontal rule
+    // Collect the lines of this value: the next key location already ended the block, and a document
+    // marker line was dropped before parsing began (ruling D16) — it ends nothing here.
     for (let j = startLineIdx + 1; j < endLineIdx; j++) {
-      if (isHorizontalRule(lines[j].content)) {
-        break;
-      }
       keyLines.push(lines[j]);
     }
 
@@ -453,7 +516,9 @@ function parseArray(lines: TextLine[], schema: any, options: ResolvedNObjOptions
         rawContent: content,
         indent: 0,
         index: idx,
-        isListItem: false
+        isListItem: false,
+        // a fragment of one split line gets the same shape label a real line would get
+        kind: classifyLine((hidden ? unescapeSeparators(content, hidden) : content).trim(), null)
       })).filter(l => l.content);
 
       if (partLines.length === 0) continue;
@@ -470,7 +535,7 @@ function parseArray(lines: TextLine[], schema: any, options: ResolvedNObjOptions
   let firstLineIdx = -1;
   for (let i = 0; i < lines.length; i++) {
     const content = lines[i].content.trim();
-    if (!content || isHorizontalRule(content) || content === '[' || content === ']') continue;
+    if (!content || content === '[' || content === ']') continue;
     isMarked = lines[i].isListItem;
     firstLineIdx = i;
     break;
@@ -485,12 +550,6 @@ function parseArray(lines: TextLine[], schema: any, options: ResolvedNObjOptions
 
     for (let i = firstLineIdx; i < lines.length; i++) {
       const line = lines[i];
-
-      if (isHorizontalRule(line.content)) {
-        if (currentItemLines.length > 0) items.push(currentItemLines);
-        currentItemLines = [];
-        continue;
-      }
 
       if (line.isListItem) {
         if (baseIndent === null) {
@@ -565,7 +624,7 @@ function parseArray(lines: TextLine[], schema: any, options: ResolvedNObjOptions
     const parts = splitBySeparator(text, /[,，、]/);
     for (const part of parts) {
       const unescaped = unescapeSeparators(part, /[,，、]/);
-      const partLines = [{ content: unescaped, rawContent: part, indent: 0, index: 0, isListItem: false }];
+      const partLines = [{ content: unescaped, rawContent: part, indent: 0, index: 0, isListItem: false, kind: classifyLine(unescaped, null) }];
       const val = parseNode(partLines, itemSchema, options);
       if (val !== undefined) result.push(val);
     }
@@ -789,11 +848,6 @@ function parseOneOf(lines: TextLine[], candidates: any[], options: ResolvedNObjO
   if (firstValid) return parseNode(lines, firstValid, options);
 
   return undefined;
-}
-
-/** Returns true if the line content is a markdown horizontal rule. */
-function isHorizontalRule(lineContent: string): boolean {
-  return /^([-*_]\s*){3,}$/.test(lineContent);
 }
 
 function isJsonObjectStr(str: string) {

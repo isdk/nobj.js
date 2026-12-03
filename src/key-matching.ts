@@ -12,6 +12,48 @@
  */
 import { type NObjOptions, isSkippedProperty, keyNameMatchMode } from './options'
 import { DECLARED_KEY_COLON_PATTERN, MEMBER_PREFIX_PATTERN, SPACE_PATTERN as space } from './field-label'
+import { itemSchemaOf, propertiesOf } from './schema-walk'
+
+/**
+ * Every label the schema declares, at any depth.
+ *
+ * The guard for dropping a `--- yaml` wrapper (ruling D16) asks whether the field under the marker is
+ * one the schema can read. "Declared" means declared anywhere in this schema: a nested document's
+ * keys are declared keys too, and a wrapper is only safe to drop where the schema guarantees the text
+ * under it is read correctly. `patternProperties` cannot be enumerated, so a pattern-only schema
+ * declares nothing here and its markers stay text — the conservative direction.
+ */
+export function declaredLabelSet(
+  schema: any,
+  options: NObjOptions = {},
+  into = new Set<string>(),
+  seen = new WeakSet<object>()
+): Set<string> {
+  if (!schema || typeof schema !== 'object' || seen.has(schema)) return into
+  seen.add(schema)
+  const normalized = keyNameMatchMode(options) === 'normalized'
+  for (const info of propertyKeyInfos(schema, options)) {
+    into.add(info.key)
+    into.add(info.displayName)
+    if (normalized) {
+      into.add(normalizeKeyName(info.key))
+      into.add(normalizeKeyName(info.displayName))
+    }
+  }
+  const branches = [...(Array.isArray(schema.oneOf) ? schema.oneOf : []),
+    ...(Array.isArray(schema.anyOf) ? schema.anyOf : []),
+    ...(Array.isArray(schema.allOf) ? schema.allOf : [])]
+  for (const sub of [itemSchemaOf(schema), schema.additionalProperties, ...branches])
+    declaredLabelSet(sub, options, into, seen)
+  for (const sub of Object.values(propertiesOf(schema) ?? {})) declaredLabelSet(sub, options, into, seen)
+  return into
+}
+
+/** Whether `label` is one of the schema's declared labels, under the profile's name-matching mode. */
+export function isDeclaredLabel(label: string, labels: Set<string>, options: NObjOptions = {}): boolean {
+  if (labels.has(label)) return true
+  return keyNameMatchMode(options) === 'normalized' && labels.has(normalizeKeyName(label))
+}
 
 /**
  * Generates a regex to match a property key in the text.

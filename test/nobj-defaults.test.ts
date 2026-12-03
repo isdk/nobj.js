@@ -23,6 +23,7 @@ describe('production defaults', () => {
       emphasis: 'unwrap-lines',
       pseudoJson: 'repair',
       locate: true,
+      markers: 'skip',
     });
   });
 
@@ -39,6 +40,7 @@ describe('production defaults', () => {
       emphasis: 'keep',
       pseudoJson: 'off',
       locate: false,
+      markers: 'keep',
     });
   });
 

@@ -47,7 +47,7 @@ Tags:
 
 ### 容错开关
 
-六个具体开关，没有预设包，也没有让你猜的组合层：
+七个具体开关，没有预设包，也没有让你猜的组合层：
 
 | 开关 | 取值 | `core-0.1` 默认 | `full` 默认 |
 | --- | --- | --- | --- |
@@ -57,6 +57,7 @@ Tags:
 | `emphasis` | `keep` \| `unwrap-lines` | `keep` | `unwrap-lines` |
 | `pseudoJson` | `repair` \| `off` | `off` | `repair` |
 | `locate` | `true` \| `false` | `false` | `true` |
+| `markers` | `skip` \| `keep` | `keep` | `skip` |
 
 `resolveOptions()` 在公开入口处**一次**把所有开关填满，递归里读的就是这个填满的对象（`resolveOptions` 幂等，
 由 `test/nobj-defaults.test.ts` 钉住）。`normalized` 同时接受规范键与 schema 声明的显示名（`name`），
@@ -71,6 +72,14 @@ NObj 自己的参数对象**不再**直接传进去——两边名字不重叠�
 `{"capital":"Berlin"}\nHope this helps` 读成「文档 + 包装」，被丢掉的包装会上报（`onDiagnostic`，code `json_text_dropped`）。
 它同时放宽入口闸门：去掉首尾杂乱行之后文档体是括号包裹的，就进这一层。只是**提到**括号的行文本
 （`note: see {foo}`）仍走行通道；`fences: 'off'` 下围栏标记仍是文本——定位不得推翻调用者关掉的开关。
+
+`markers: 'skip'`（裁决 D16）在解析前**一次**定性每一行：字段行、列表项、文档家具、还是续行文本。
+家具指整行的 `---` / `***` / `___` / `- - -`、YAML 文档结束 `...`，或「水平线 + 格式名」（`--- yaml`）。
+家具行被跳过并上报（`onDiagnostic`，code `noise_skipped`）——它**不是**块边界，后面的行仍属于文档
+（当块边界用就把后面的文本删了，那正是 D2 值保真禁止的）。`--- yaml` 只在「tag 属于封闭名单」且「下一行的
+label 是 schema 声明键」时才算家具：`--- 以下是正文`、`--- python`、后面接散文的 `--- yaml` 都是内容。
+`core-0.1` 不做这层分类，字节原样——独立第二实现本来就是这个行为。实测（录制的模型输出）：`markers`
+对召回中性（两个模型都是 0），它换来的是值保真与可被最小实现复现的规范，不是召回。
 
 一个反斜杠在两条通道里只有同一个意思（裁决 D15）：它是**内容**；只有被一对外层引号包裹的值会解码严格 JSON
 定义的转义（`\" \\ \/ \b \f \n \r \t \uXXXX`）。所以 `note: C:\Users` 保留反斜杠，`note: "a\nb"` 得到写者要的

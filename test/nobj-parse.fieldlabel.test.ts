@@ -1,7 +1,7 @@
 // Field-label grammar (ruling D11 in `criteria/OPEN-QUESTIONS.md`): what makes a line a field.
 // Two independently written implementations had diverged because the spec never said.
 import { describe, expect, it } from 'vitest'
-import { NObjParseNext } from '../src/nobj-parse'
+import { NObjParseNext, preprocess } from '../src/nobj-parse'
 import { fieldLabelOfLine, lineLooksLikeField } from '../src/field-label'
 
 describe('fieldLabelOfLine: a label is accepted', () => {
@@ -106,5 +106,41 @@ describe('declared keys keep tolerant matching (measured asymmetry, fl-002/fl-00
     const open = { type: 'object', additionalProperties: true }
     expect(await NObjParseNext('Location:Berlin', open)).toEqual({})
     expect(await NObjParseNext('Location : Berlin', open)).toEqual({})
+  })
+})
+
+describe('a pure number is not a name (ruling D11 supplement, fl-012–fl-016)', () => {
+  it.each(['full', 'core-0.1'] as const)(
+    '%s: an undeclared numeric label continues the value above it',
+    async profile => {
+      const schema = { type: 'object', properties: { note: { type: 'string' } } }
+      expect(await NObjParseNext('note: keep\n14: x', schema, { profile })).toEqual({ note: 'keep\n14: x' })
+    }
+  )
+
+  it('a numeric property name declared in `properties` still binds, because it is matched by name', async () => {
+    const schema = { type: 'object', properties: { '2024': { type: 'integer' } } }
+    expect(await NObjParseNext('2024: 1200', schema)).toEqual({ 2024: 1200 })
+  })
+
+  it('a `patternProperties` pattern matches a name, it does not invent one out of digits', async () => {
+    const schema = { type: 'object', patternProperties: { '^\\d{4}$': { type: 'integer' } } }
+    expect(await NObjParseNext('2024: 1200', schema)).toEqual({})
+  })
+
+  it('`additionalProperties: true` keeps undeclared names, and digits are not a name', async () => {
+    const open = { type: 'object', additionalProperties: true }
+    expect(await NObjParseNext('2024: 1200\n2025: 1400', open)).toEqual({})
+  })
+
+  it('digits inside a label are ordinary characters — only an all-digits label is refused', async () => {
+    const open = { type: 'object', additionalProperties: true }
+    // an undeclared key carries no declared type, so its value is read by shape (D6 governs the
+    // declared side); what is pinned here is that both labels are names, digits inside them or not
+    expect(await NObjParseNext('Q1: 3\n2024x: 4', open)).toEqual({ Q1: 3, '2024x': 4 })
+  })
+
+  it('the line kind and the key site answer the same question now', () => {
+    expect(preprocess('14: x')[0].kind).toBe('continuation')
   })
 })

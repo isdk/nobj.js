@@ -46,8 +46,24 @@ export interface NObjDroppedTextDiagnostic {
   text: string
 }
 
+/**
+ * A line the reader skipped as document furniture: a rule (`---`, `***`, `___`), a document end
+ * (`...`), or a rule naming a format the schema can read (`--- yaml`). Skipping is a tolerance, so
+ * it is stated — the same demand ruling D13 makes of `fences` and `pseudoJson`.
+ */
+export interface NObjNoiseSkippedDiagnostic {
+  code: 'noise_skipped'
+  /** The line as it appeared in the text. */
+  text: string
+  /** 1-based line number in the parsed text. */
+  line: number
+}
+
 /** What the reader noticed about the text it was given. Emitted on `full` only. */
-export type NObjDiagnostic = NObjDroppedKeyDiagnostic | NObjDroppedTextDiagnostic
+export type NObjDiagnostic =
+  | NObjDroppedKeyDiagnostic
+  | NObjDroppedTextDiagnostic
+  | NObjNoiseSkippedDiagnostic
 
 /** Directives that mark a property as contract-internal (never parsed, never rendered). */
 export const DEFAULT_SKIP_DIRECTIVES = ['$source']
@@ -107,6 +123,16 @@ export interface NObjOptions {
    * Default: `true` on `full`, `false` on `core-0.1`.
    */
   locate?: boolean
+  /**
+   * Whether a whole line that is document furniture — a rule (`---`, `***`, `___`, `- - -`), a
+   * document end (`...`), or a rule naming a readable format (`--- yaml`) — is skipped or taken as
+   * text. Ruling D16. `full` skips and reports `noise_skipped`; `core-0.1` keeps the bytes, because
+   * a minimal implementation does no markdown hygiene (the line ruling D9/D13/D15 draw).
+   *
+   * A skipped marker never ends a block: the lines after it still belong to the document. Ending the
+   * block instead deletes the text after the rule, which is the failure D2's value fidelity forbids.
+   */
+  markers?: DocMarkerMode
 }
 
 /**
@@ -119,6 +145,8 @@ export type KeyMatchMode = 'literal' | 'normalized'
 export type FieldValueBoundaryMode = 'declared-only' | 'any-field-line'
 /** Whether ``` fence markers are treated as formatting or as content. */
 export type MarkdownFenceMode = 'extract' | 'off'
+/** Whether a whole line of document furniture (`---`, `...`, `--- yaml`) is skipped or kept as text. */
+export type DocMarkerMode = 'skip' | 'keep'
 /**
  * What to do with `**bold**` / `_italic_` markers in the text being parsed.
  * - `'keep'`: text is taken verbatim (what `core-0.1` does - a minimal implementation does no
@@ -156,6 +184,7 @@ export interface ResolvedNObjOptions extends NObjOptions {
   emphasis: MarkdownEmphasisMode
   pseudoJson: PseudoJsonRepairMode
   locate: boolean
+  markers: DocMarkerMode
 }
 
 /**
@@ -183,6 +212,7 @@ export function resolveOptions(options: NObjOptions = {}): ResolvedNObjOptions {
     emphasis: options.emphasis ?? (isCore ? 'keep' : 'unwrap-lines'),
     pseudoJson: options.pseudoJson ?? (isCore ? 'off' : 'repair'),
     locate: options.locate ?? !isCore,
+    markers: options.markers ?? (isCore ? 'keep' : 'skip'),
   }
 }
 
@@ -273,6 +303,9 @@ export function jsonRepairOptionsOf(options: ResolvedNObjOptions): JsonRepairOpt
     keyMatching: options.keyNames === 'normalized',
     stringCaptureStrategy: options.boundaries === 'any-field-line' ? 'conservative' : 'aggressive',
     locate: options.locate,
+    // `markers` is deliberately not mapped: the repair rung is handed the raw text, and its own
+    // switch for text around a document is `locate` — which reports what it discarded as
+    // `json_text_dropped`. The two channels each report the wrapper they removed (ruling D14).
   }
 }
 

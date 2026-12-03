@@ -57,7 +57,7 @@ default on `core-0.1` so that core text comes back byte-verbatim.
 
 ### Tolerance switches
 
-Six concrete switches, no presets and no bundle to guess through:
+Seven concrete switches, no presets and no bundle to guess through:
 
 | switch | values | `core-0.1` default | `full` default |
 | --- | --- | --- | --- |
@@ -67,6 +67,7 @@ Six concrete switches, no presets and no bundle to guess through:
 | `emphasis` | `keep` \| `unwrap-lines` | `keep` | `unwrap-lines` |
 | `pseudoJson` | `repair` \| `off` | `off` | `repair` |
 | `locate` | `true` \| `false` | `false` | `true` |
+| `markers` | `skip` \| `keep` | `keep` | `skip` |
 
 `resolveOptions()` fills every one of them once, at the public entry point, and the resolved object is
 what the recursion reads (`resolveOptions` is idempotent, pinned by `test/nobj-defaults.test.ts`).
@@ -87,6 +88,17 @@ It also widens the gate: text whose document body is bracket-delimited once the 
 ignored reaches the rung. A line-channel text that merely mentions brackets (`note: see {foo}`) stays
 in the line channel, and `fences: 'off'` still keeps fence markers as text — locating does not undo a
 switch the caller turned off.
+
+`markers: 'skip'` (ruling D16) names what a line **is** once, before parsing: a field, a list item,
+document furniture, or continuation text. Furniture is a whole line of `---` / `***` / `___` / `- - -`, a
+YAML document end (`...`), or a rule with a format name after it (`--- yaml`). A furniture line is
+skipped and reported (`onDiagnostic`, code `noise_skipped`) — it is **not** a block boundary, so the text
+after it is still part of the document (treating it as one deleted that text). `--- yaml` is furniture
+only when the tag names a format whose body is `key: value` shaped _and_ the label under it is a key the
+schema declares: `--- 以下是正文`, `--- python`, and a `--- yaml` above prose are kept as text. On
+`core-0.1` the classification is off and the bytes stay, which is where the second implementation already
+was. Measured on recorded model output, `markers` is recall-neutral (0 on both sizes) — it buys value
+fidelity and a spec a minimal implementation can follow, not recall.
 
 A backslash means the same thing in both channels (ruling D15): it is **content**, and only a value
 wrapped in one pair of quotes decodes the escapes strict JSON defines (`\" \\ \/ \b \f \n \r \t \uXXXX`).

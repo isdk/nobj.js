@@ -58,7 +58,16 @@ export const MEMBER_PREFIX_PATTERN = `${space}*(?:#+${space}+|[\\-*]${space}+|\\
 /** Parenthetical annotation tolerated after a label: `(city)`, `（城市）`, `[x]`, `【x】`. */
 export const KEY_ANNOTATION_PATTERN =
   `(?:${space}*(?:\\([^)]*\\)|（[^）]*）|\\[[^\\]]*\\]|【[^】]*】))?`;
+// A label of nothing but digits is not a name (ruling D11, supplemented 2026-12-03): measured on
+// 17,940 recorded model-reply lines, 98 key-shaped lines carry an all-digit label and none of them is
+// a gold field of that row (`78: 78` echo output, fenced scoring tables). `properties` may still name
+// a numeric key, because that is matching by name, not guessing.
 const NUMERIC_ONLY_LABEL = /^[\d.,]+$/;
+
+/** Is a candidate label nothing but digits (`14`, `3.14`, `12,5`)? Such a label is never a key name. */
+export function isNumericLabel(label: string): boolean {
+  return NUMERIC_ONLY_LABEL.test(label);
+}
 
 /** The longest label accepted as a key name. Longer text is prose, not a name. */
 export const MAX_FIELD_LABEL_LENGTH = 64;
@@ -72,7 +81,7 @@ export function fieldLabelOfLine(lineContent: string, maxKeyLength: number = MAX
   const m = rx.exec(lineContent);
   if (!m) return null;
   const key = m[1].trim();
-  if (!key || key.length > maxKeyLength || NUMERIC_ONLY_LABEL.test(key) || key.includes('://')) return null;
+  if (!key || key.length > maxKeyLength || isNumericLabel(key) || key.includes('://')) return null;
   return key;
 }
 

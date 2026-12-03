@@ -98,15 +98,18 @@ describe('long values a model wraps onto a second line (ruling D9: continuation 
   })
 })
 
-describe('what the parser refuses to guess (ruling D5; the open boundary question I-8)', () => {
+describe('what the parser refuses to guess (ruling D5)', () => {
   it('infers a multi-word key without a schema (full)', async () => {
     await expect(NObjParseNext('Official language: Italian\nCapital: Berlin', {}, { profile: 'full' }))
       .resolves.toEqual({ 'Official language': 'Italian', Capital: 'Berlin' })
   })
 
-  it('a `---` document start makes schema-less inference return the text unchanged (I-8)', async () => {
-    const text = '---\ncapital: Berlin'
-    await expect(NObjParseNext(text, {}, { profile: 'full' })).resolves.toBe(text)
+  it('a `---` document start does not veto schema-less inference (D16)', async () => {
+    // Ungraded surface (no schema = a guess), pinned for reproducibility: a rule line is document
+    // noise, not a reason to hand back the whole text as one string.
+    await expect(NObjParseNext('---\ncapital: Berlin', {}, { profile: 'full' })).resolves.toEqual({
+      capital: 'Berlin',
+    })
   })
 
   it('core-0.1 with an empty schema never infers an object (ruling D5)', async () => {
