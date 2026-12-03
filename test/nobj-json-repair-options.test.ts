@@ -5,9 +5,12 @@ import { NObjParseNext } from '../src/nobj-parse'
 
 /** The behaviour the parser relies on from the repair library, stated in src/options.ts (I-40). */
 const REPAIR_BASE = {
-  locate: false, literals: false, wrapArrays: true, dangling: true,
+  literals: false, wrapArrays: true, dangling: true,
   escapes: 'json', unescapedQuotes: 'keep', comments: false,
+  onMultiple: 'best', onDiscard: 'report',
 }
+/** The library switches that carry an NObj switch of their own, so they are not constants. */
+const MAPPED = ['keyMatching', 'stringCaptureStrategy', 'locate']
 
 /**
  * Ruling D14: the pseudo-JSON path must not receive NObj's own option bag, whose names
@@ -15,10 +18,11 @@ const REPAIR_BASE = {
  * switches the line parser honours. These tests pin the translation and the behaviour it produces.
  */
 describe('jsonRepairOptionsOf - NObj switches -> json-repair switches', () => {
-  it('maps the production defaults (normalized keys, declared-only boundaries)', () => {
+  it('maps the production defaults (normalized keys, declared-only boundaries, locating on)', () => {
     expect(jsonRepairOptionsOf(resolveOptions())).toEqual({
       keyMatching: true,
       stringCaptureStrategy: 'aggressive',
+      locate: true,
       ...REPAIR_BASE,
     })
   })
@@ -27,11 +31,19 @@ describe('jsonRepairOptionsOf - NObj switches -> json-repair switches', () => {
     expect(jsonRepairOptionsOf(resolveOptions({ profile: 'core-0.1' }))).toEqual({
       keyMatching: false,
       stringCaptureStrategy: 'aggressive',
+      locate: false,
       ...REPAIR_BASE,
     })
     expect(jsonRepairOptionsOf(resolveOptions({ keyNames: 'literal', boundaries: 'any-field-line' }))).toEqual({
       keyMatching: false,
       stringCaptureStrategy: 'conservative',
+      locate: true,
+      ...REPAIR_BASE,
+    })
+    expect(jsonRepairOptionsOf(resolveOptions({ locate: false }))).toEqual({
+      keyMatching: true,
+      stringCaptureStrategy: 'aggressive',
+      locate: false,
       ...REPAIR_BASE,
     })
   })
@@ -62,18 +74,21 @@ describe('jsonRepairOptionsOf - NObj switches -> json-repair switches', () => {
  */
 describe('jsonRepairOptionsOf - the repair behaviour NObj relies on is stated, not inherited', () => {
   it('names every dependency switch the parse depends on, and inherits none', () => {
-    const declared = [...Object.keys(REPAIR_BASE), 'keyMatching', 'stringCaptureStrategy'].sort()
+    const declared = [...Object.keys(REPAIR_BASE), ...MAPPED].sort()
     expect(Object.keys(jsonRepairOptionsOf(resolveOptions())).sort()).toEqual(declared)
   })
 
-  it('finding JSON inside prose stays the `fences` rung; the repair rung must not scout for it', async () => {
+  it('locating is a stated switch, not the library default: best fragment wins, ties go to the last', async () => {
     const schema = { type: 'object', properties: { Capital: { type: 'string' } } }
-    // A document the repair layer is asked to read, with a rival fragment behind it. With the
-    // 0.2.0 default (`locate: true`) the library ranks fragments and answers from the last one;
-    // NObj reads what the contract was handed, and fence wrapping is the `fences` rung's job.
+    // Two rival fragments. With `locate` on, `onMultiple: 'best'` ranks them, and an equal fit is
+    // decided by position, last first - a model usually drafts before it answers. That is now
+    // NObj's behaviour on `full`, stated rather than inherited, so a library upgrade cannot move it.
     const two = '{ Capital: Berlin } sure, and then: { Capital: Paris }'
-    expect(await NObjParseNext(two, schema, { profile: 'full' })).toMatchObject({ Capital: 'Berlin' })
-    // and a fenced document still needs the rung, not the library
+    expect(await NObjParseNext(two, schema, { profile: 'full' })).toMatchObject({ Capital: 'Paris' })
+    // `locate: false` is the 0.1.x reading: the whole text as one document, nothing scouted for.
+    expect(await NObjParseNext(two, schema, { profile: 'full', locate: false })).toMatchObject({ Capital: 'Berlin' })
+    // A fenced document still needs the `fences` rung: turning that switch off keeps the markers as
+    // text, and locating must not undo it (ruling D13).
     const fenced = 'Sure!\n```json\n{ Capital: Berlin }\n```'
     expect(await NObjParseNext(fenced, schema, { profile: 'full' })).toMatchObject({ Capital: 'Berlin' })
     expect(await NObjParseNext(fenced, schema, { profile: 'full', fences: 'off' })).not.toMatchObject({ Capital: 'Berlin' })

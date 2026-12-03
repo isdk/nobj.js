@@ -47,7 +47,7 @@ Tags:
 
 ### 容错开关
 
-五个具体开关，没有预设包，也没有让你猜的组合层：
+六个具体开关，没有预设包，也没有让你猜的组合层：
 
 | 开关 | 取值 | `core-0.1` 默认 | `full` 默认 |
 | --- | --- | --- | --- |
@@ -56,6 +56,7 @@ Tags:
 | `fences` | `extract` \| `off` | `off` | `extract` |
 | `emphasis` | `keep` \| `unwrap-lines` | `keep` | `unwrap-lines` |
 | `pseudoJson` | `repair` \| `off` | `off` | `repair` |
+| `locate` | `true` \| `false` | `false` | `true` |
 
 `resolveOptions()` 在公开入口处**一次**把所有开关填满，递归里读的就是这个填满的对象（`resolveOptions` 幂等，
 由 `test/nobj-defaults.test.ts` 钉住）。`normalized` 同时接受规范键与 schema 声明的显示名（`name`），
@@ -63,9 +64,13 @@ Tags:
 `emphasis: 'unwrap-lines'` 结构上就是保守的：只改写「整行被包裹」或「强调标签开头」两种，
 所以 `about **68 million** people` 的内容保留。
 `pseudoJson` 把像 JSON 的文本交给 `@isdk/json-repair`；交给它的参数由 `jsonRepairOptionsOf()` 生成，
-只映射有精确对应的两个开关（`keyNames` → `keyMatching`，`boundaries` → `stringCaptureStrategy`）。
+只映射有精确对应的开关（`keyNames` → `keyMatching`，`boundaries` → `stringCaptureStrategy`，`locate` → `locate`）。
 NObj 自己的参数对象**不再**直接传进去——两边名字不重叠，那样等于「全部用 json-repair 默认值」（裁决 D14）。
 凡是依赖该库才成立的基准数字，旁边必须打印被钉住的版本号。
+`locate: true` 让这一层在文本里**找出** JSON，而不是把整段文本当一个 JSON 文档：`---\n{capital: Berlin}\n...`、
+`{"capital":"Berlin"}\nHope this helps` 读成「文档 + 包装」，被丢掉的包装会上报（`onDiagnostic`，code `json_text_dropped`）。
+它同时放宽入口闸门：去掉首尾杂乱行之后文档体是括号包裹的，就进这一层。只是**提到**括号的行文本
+（`note: see {foo}`）仍走行通道；`fences: 'off'` 下围栏标记仍是文本——定位不得推翻调用者关掉的开关。
 
 一个反斜杠在两条通道里只有同一个意思（裁决 D15）：它是**内容**；只有被一对外层引号包裹的值会解码严格 JSON
 定义的转义（`\" \\ \/ \b \f \n \r \t \uXXXX`）。所以 `note: C:\Users` 保留反斜杠，`note: "a\nb"` 得到写者要的
@@ -100,7 +105,7 @@ pruneEmptyValues(value, { maxDepth: 3 }) // 数据裁剪 helper（喂给下一�
 | `stringifyNObj(value, schema?, options?)` | 值 → 文本 | 薄封装 `textify`（`@isdk/ai-tool`）；默认 `objectPrefix:''`/`arrayPrefix:'-'`/`indent:2`/`inlineStyle:'never'`/`stringQuoting:'auto'` |
 | `pruneEmptyValues(value, options?)` | 值 → 值 | helper：裁掉 `''`/`[]`/`{}`（可选 `null`/`0`/`false`），支持递归深度控制 |
 
-`options` 关键字段：`profile`（`'core-0.1' | 'full'`，默认 `full`）、`emptyValue`（`drop | null | raw | byType`，默认 `drop`，core 档忽略）、`skipDirectives`（默认 `['$source']`）、`onDiagnostic`（`additionalProperties: false` 丢键时回调，core 档不发），加上上面五个容错开关。
+`options` 关键字段：`profile`（`'core-0.1' | 'full'`，默认 `full`）、`emptyValue`（`drop | null | raw | byType`，默认 `drop`，core 档忽略）、`skipDirectives`（默认 `['$source']`）、`onDiagnostic`（`additionalProperties: false` 丢键、或伪 JSON 通道丢掉包装文本时回调，core 档不发），加上上面六个容错开关。
 
 语法与匹配的 helper 是公开的，因为第二个实现必须复现它们、外部工具也需要它们：`fieldLabelOfLine` / `lineLooksLikeField`（「这行算不算一个字段？」，`field-label.ts`）、`normalizeKeyName` / `keyPatternsOf` / `isKeyMatch`（「这个标签指哪个 schema 属性？」，`key-matching.ts`）、`removeMarkdown`（「文本清理」，`markdown.ts`）、`jsonRepairOptionsOf`。**一个问题一个文件**，`nobj-parse.ts` 只负责排序。
 

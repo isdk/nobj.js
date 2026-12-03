@@ -27,13 +27,27 @@ export type NObjProfile = typeof PROFILE_CORE | typeof PROFILE_FULL
  */
 export type EmptyValueMode = 'drop' | 'null' | 'raw' | 'byType'
 
-/** Emitted on the `full` profile when an undeclared key is dropped by `additionalProperties: false`. */
-export interface NObjDiagnostic {
+/** An undeclared key dropped by `additionalProperties: false` (the `full` profile only). */
+export interface NObjDroppedKeyDiagnostic {
   code: 'dropped_key'
   key: string
   /** 1-based line number in the parsed text. */
   line: number
 }
+
+/**
+ * Text the pseudo-JSON rung dropped to get at the document: the prose, fence or `---` wrapper a
+ * model put around it. `@isdk/json-repair` reports it as `RepairResult.discarded`; NObj forwards it
+ * verbatim. Locating is a tolerance, and a tolerance that is invisible is not an implementation
+ * (the same demand ruling D13 makes of `fences` and `pseudoJson`).
+ */
+export interface NObjDroppedTextDiagnostic {
+  code: 'json_text_dropped'
+  text: string
+}
+
+/** What the reader noticed about the text it was given. Emitted on `full` only. */
+export type NObjDiagnostic = NObjDroppedKeyDiagnostic | NObjDroppedTextDiagnostic
 
 /** Directives that mark a property as contract-internal (never parsed, never rendered). */
 export const DEFAULT_SKIP_DIRECTIVES = ['$source']
@@ -79,6 +93,20 @@ export interface NObjOptions {
   emphasis?: MarkdownEmphasisMode
   /** Whether JSON-looking text goes through the repair path. Default: `'repair'` on `full`, `'off'` on `core-0.1`. */
   pseudoJson?: PseudoJsonRepairMode
+  /**
+   * Whether the pseudo-JSON rung may find the JSON **inside** the text instead of reading the text
+   * as one JSON document: prose and `---` wrappers around the document are dropped and reported
+   * (`onDiagnostic`, code `json_text_dropped`), and rival fragments are ranked by Schema fit.
+   * The name is the library's (`@isdk/json-repair`), so the same switch reads the same way on both
+   * sides of the boundary (ruling D14).
+   *
+   * It also widens the gate: with `false` only text that is itself bracket-delimited reaches the
+   * rung; with `true`, text whose **document body** is bracket-delimited once the chatter lines
+   * around it are ignored does too. A line-channel text that merely mentions brackets
+   * (`note: see {foo}`) never opens the gate either way.
+   * Default: `true` on `full`, `false` on `core-0.1`.
+   */
+  locate?: boolean
 }
 
 /**
@@ -127,6 +155,7 @@ export interface ResolvedNObjOptions extends NObjOptions {
   fences: MarkdownFenceMode
   emphasis: MarkdownEmphasisMode
   pseudoJson: PseudoJsonRepairMode
+  locate: boolean
 }
 
 /**
@@ -153,6 +182,7 @@ export function resolveOptions(options: NObjOptions = {}): ResolvedNObjOptions {
     fences: options.fences ?? (isCore ? 'off' : 'extract'),
     emphasis: options.emphasis ?? (isCore ? 'keep' : 'unwrap-lines'),
     pseudoJson: options.pseudoJson ?? (isCore ? 'off' : 'repair'),
+    locate: options.locate ?? !isCore,
   }
 }
 
@@ -171,15 +201,23 @@ export function keyNameMatchMode(options: NObjOptions = {}): KeyMatchMode {
  * Ruling D14: the pseudo-JSON path must not receive NObj's resolved options straight through. The
  * names do not overlap, which would silently mean "all json-repair defaults", and the pseudo-JSON
  * path would then contradict the switches the line parser honours (alias keys, value boundaries).
- * The two switches with an exact counterpart are mapped here; nothing else is passed.
+ * Every switch the parse depends on is mapped or stated here; nothing is inherited.
  */
 export interface JsonRepairOptions {
   /** Separator/case-insensitive key matching: json-repair's form of `keyNames: 'normalized'`. */
   keyMatching: boolean
   /** What ends a captured value: at declared keys only, or at any key-shaped text. */
   stringCaptureStrategy: 'conservative' | 'aggressive'
-  /** Finding JSON inside prose. NObj's own `fences` switch owns that; the repair rung must not buy it. */
+  /**
+   * Finding the JSON inside the text (prose, `---`, several fragments). NObj's own switch, mapped
+   * from `NObjOptions.locate`; `false` is the 0.1.x behaviour of reading the whole text as one
+   * document. What locating drops is reported, and NObj forwards that report (`json_text_dropped`).
+   */
   locate: boolean
+  /** How rival fragments are chosen once locating finds more than one. */
+  onMultiple: 'best' | 'last' | 'first' | 'throw'
+  /** What happens to text the repair gave up. `'report'` keeps it in `RepairResult.discarded`. */
+  onDiscard: 'report' | 'throw' | 'ignore'
   /** Reading another language's bare tokens (`None`, `undefined`) as a literal. A value whose
    *  contract names no type stays the text the model wrote. */
   literals: boolean
@@ -208,29 +246,33 @@ export interface JsonRepairOptions {
  * `@isdk/json-repair@0.2.0` turned locating, list-wrapping, foreign literals and escape decoding on
  * by default. Those are its choices, and a dependency's defaults are not this contract: a rung whose
  * behaviour moves when the library upgrades reports a tolerance nobody asked for — the accident D14
- * exists to prevent, measured. So every switch the parse depends on is written here. The ones that change
- * 0.1.x behaviour are `wrapArrays` and `escapes`, and they are written down because they are wanted:
- * a record under a declared list is one item, and `escapes: 'json'` is the one setting whose rule is
- * also the rule the line channel follows - JSON's escapes decode, every other backslash is content
- * (ISSUES I-41).
+ * exists to prevent, measured. So every switch the parse depends on is written here. The ones that
+ * are wanted are written down as wanted: `wrapArrays` (a record under a declared list is one item),
+ * `escapes: 'json'` (the one setting whose rule is also the line channel's rule, ISSUES I-41), and
+ * `locate`, which is a switch of NObj's own rather than a constant — see {@link NObjOptions.locate}.
+ * `onMultiple` and `onDiscard` only mean something once `locate` is on, so they are stated here too:
+ * the best-fitting fragment wins, and text given up along the way is reported, never swallowed.
  * The intersection type is the guard: if the library renames a switch, this stops compiling instead
  * of quietly going back to its defaults.
  */
-const REPAIR_BASE: LibRepairOptions & Omit<JsonRepairOptions, 'keyMatching' | 'stringCaptureStrategy'> = {
-  locate: false,
-  literals: false,
-  wrapArrays: true,
-  dangling: true,
-  escapes: 'json',
-  unescapedQuotes: 'keep',
-  comments: false,
-}
+const REPAIR_BASE: LibRepairOptions
+  & Omit<JsonRepairOptions, 'keyMatching' | 'stringCaptureStrategy' | 'locate'> = {
+    literals: false,
+    wrapArrays: true,
+    dangling: true,
+    escapes: 'json',
+    unescapedQuotes: 'keep',
+    comments: false,
+    onMultiple: 'best',
+    onDiscard: 'report',
+  }
 
 export function jsonRepairOptionsOf(options: ResolvedNObjOptions): JsonRepairOptions {
   return {
     ...REPAIR_BASE,
     keyMatching: options.keyNames === 'normalized',
     stringCaptureStrategy: options.boundaries === 'any-field-line' ? 'conservative' : 'aggressive',
+    locate: options.locate,
   }
 }
 

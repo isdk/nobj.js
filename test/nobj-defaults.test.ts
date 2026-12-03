@@ -22,6 +22,7 @@ describe('production defaults', () => {
       fences: 'extract',
       emphasis: 'unwrap-lines',
       pseudoJson: 'repair',
+      locate: true,
     });
   });
 
@@ -37,6 +38,7 @@ describe('production defaults', () => {
       fences: 'off',
       emphasis: 'keep',
       pseudoJson: 'off',
+      locate: false,
     });
   });
 

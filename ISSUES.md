@@ -17,8 +17,36 @@
 `---\ncapital: Berlin` → 返回字符串。模型模仿 YAML 输出时经常带 `---`。
 需要裁决：`---`/`...` 在 NObj 里是噪声（跳过）还是语法（文档分隔）。倾向 `full` 档跳过、core 档保持原样。
 
-2026-12-02 复现仍在：`NObjParseNext('---\ncapital: Berlin', {}, {profile:'full'})` → 返回原文；
-去掉首行 → `{capital:"Berlin"}`。语料里没有这条（`validateCorpus()` 也管不到未裁决的语义）。
+**JSON 通道已解（2026-12-02，`locate` 开关）**：`@isdk/json-repair@0.2.0` 的 locate 能力默认启用
+（`full` 开、`core-0.1` 关，可关），并把闸门从「文本本身是括号包裹」放宽为
+「去掉首尾杂乱行后的**文档体**是括号包裹」。`---\n{capital: Berlin}\n...` → `{capital:"Berlin"}`，
+被丢掉的 `---`/`...` 经 `onDiagnostic`（code `json_text_dropped`）上报——跳过得看得见（D13 对每个容错开关的要求）。
+闸门只认「文档体」不认「含有括号」，所以 `note: see {foo} here` 这类行文本不会被拽进 JSON 通道。
+**已知缺口（无回归，但与 locate 的应有能力相比窄一档）**：判定按整行做，所以**同一行**里的包装进不来：
+`{"capital":"Berlin"} Hope this helps` → `{}`，`Here you go: {"capital": "Berlin"}` → `{"Here you go":"capital\": \"Berlin"}`（垃圾）。
+要放宽就得不猜「括号前的文本是键还是散文」——那是 I-11 的边界问题，不是闸门问题，先不动。
+
+**行通道未决**。2026-12-02 实测（`full`，`locate` 已默认开）：
+
+| 输入 | 结果 |
+| --- | --- |
+| `---\ncapital: Berlin`（schema `{}`） | 返回原文（推断被一条 `---` 废掉，原症状仍在） |
+| `---\ncapital: Berlin`（声明了 `capital`） | `{capital:"Berlin"}` —— 本来就是对的，账本原先写得比实际窄 |
+| `note x\n...\nmore x` | `{}`：`...` 不被认成任何东西 |
+| `Sure!\ncapital: Berlin\nHope this helps` | `capital="Berlin\nHope this helps"`（散文并进值，与 I-11 同机制） |
+
+机制不是「少了条 `---` 特例」：结构由 `parseObject` 的**键位定位表**决定（先全量扫出所有键在哪行，
+再按行号切块递归），**非键行没有身份**——不是 token 也不是 node，只是「落在某块里的续行」。
+于是噪声只有三种归宿：落在第一个键之前 → 丢（`---` 在文档起始「能用」就是这个原因，不是因为它被认出来了）；
+命中 `isHorizontalRule`(`src/nobj-parse.ts`) → **块结束**（后半截内容被丢，`note: a\n---\nmore` → `more` 没了）；
+其余 → 并进上一个值。I-8 / I-11 / 「散文污染无一般规则」（判据侧 `cjk-f-010` 只钉了一种形状）是同一个机制的三种症状。
+`isHorizontalRule` 认 `---` `***` `___` `- - -`，**跨档位无条件生效**——core 今天并不字面量，
+这与 D9/D12/D13「markdown 噪音只在 full 清」矛盾，所以「core 保持原样」要先说清指哪个原样。
+
+候选修法：在扫描阶段给每行一次**统一分类**（doc-marker / rule / key / continuation / prose），
+一次分类、两条通道共用，profile 只决定宽严；等于把「定位器」升格成语法本身。比加开关大，但一次收掉三个症状。
+判据侧目前没有 `---`/`...` 用例（`validateCorpus()` 管不到未裁决的语义），裁决要先立在那里，再改实现。
+`full` 的行为面因 locate 变宽，`@isdk/nobj-paper` 的一致性报告需重跑（core 不受影响）。
 
 ## I-11（2026-11-08 实测）未声明的 `key:` 行被**吞进上一个值**（值无边界）
 
@@ -191,17 +219,27 @@ L7（`channel: 'repair'`，note 写的是 "a general repair tool handed the raw 
 
 **钉住了什么**：
 
-- `src/options.ts` 的 `REPAIR_BASE` 把 NObj 依赖的 7 个依赖开关**写出来**：`locate:false`、`literals:false`、
+- `src/options.ts` 的 `REPAIR_BASE` 把 NObj 依赖的依赖开关**写出来**：`literals:false`、
   `wrapArrays:true`、`dangling:true`、`escapes:'json'`（2026-12-02 之前是 `json5`，被 I-41 改了）、
-  `unescapedQuotes:'keep'`、`comments:false`。
+  `unescapedQuotes:'keep'`、`comments:false`，以及 locate 开了之后才有意义的 `onMultiple:'best'` 与
+  `onDiscard:'report'`。
   类型取它与依赖 `RepairOptions` 的交集：依赖改名/删开关就编译不过，而不是静默回到它的默认值。
   其中 `wrapArrays` 与 `escapes` 是**有意接受**的新行为（声明列表下的单个对象成一项；值里的 `\n`
   按换行读），因此 `test/nobj-json-repair-options.test.ts` 把这两条按行为钉住。
 - `bench/tolerance/ladder.mts` 的 `REPAIR_BRACKET` 记下 bracket 是**哪个库的哪个版本**（`@isdk/json-repair@0.2.0`）。
   bracket 故意不传选项（测的就是它自己的默认值），所以版本就是它的含义：`repairBracketIssues()` 进了
   `rungIssues`，装了别的 minor 就拒绝跑仪器。
-- `fences` 与 `locate` 的分工从此明确：读围栏只有 R3（`fences: extract`）一档，`locate:false` 保证上沿
-  不会替 NObj 做这件事。
+- `fences` 与 `locate` 的分工从此明确：读围栏只有 R3（`fences: extract`）一档；`fences: 'off'` 时闸门不会
+  把围栏文本放进 locate（定位不得推翻调用者关掉的开关，D13）。
+
+**裁决（2026-12-02）：`locate` 从“被排除的依赖默认值”变成 NObj 自己的开关**，`full` 默认开、`core-0.1` 默认关，
+可显式关。理由不是“库默认开了”，而是实测：I-8 那一族形状（`---\n{...}\n...`、JSON 后面接一句客气话）
+行通道给 `{}`，locate 给对象并把包装上报（`json_text_dropped`）。它同时放宽入口闸门（文档体而非文本本身是括号包裹），
+并把 `onMultiple`/`onDiscard` 一并钉住——所以“没人申请过的容差”这条不成立：它是申请过的、可关的、可观察的。
+
+**因此 ladder 那边欠一件事**（证据仓）：`locate` 已是 NObj 的档位语义而不是括号档的第三方行为，
+所以它要么进 NObj 自己的档位表（按 C2 说明是哪一档），要么在 §4/表注里改写成“NObj 默认开、可关”。
+旧报告里“NObj 六档 L1–L6 逐字段未变”的结论只到 `locate:false` 为止，**不能沿用**。
 
 **已重测（2026-12-01 晚）**：12 份 ladder 报告按 `0.2.0+5dd9e86` 重新 derive，模型字节不变。结果干净：
 NObj 自己的六档 L1–L6 **逐字段未变**（`paper/tables/ladder*.md` 与旧表逐字相同），只有括号档动了——
@@ -209,7 +247,7 @@ NObj 自己的六档 L1–L6 **逐字段未变**（`paper/tables/ladder*.md` 与
 所以 0.2.0 的改动对本文主张没有影响，对“括号那一行是什么意思”有：**论文 §4/§5.5 与 ladder 表注已改成
 按 release 说话**（表注现在直接印 `@isdk/json-repair@0.2.0+5dd9e86`）。
 
-**留给裁决的一件事**：要不要把 0.2.0 的“在散文/围栏里定位 JSON + 多片段按 schema 打分排序”当成 ladder 的
+**留给裁决的一件事**（已被上面的裁决接管）：要不要把“在散文/围栏里定位 JSON + 多片段按 schema 打分排序”当成 ladder 的
 **新档**来测。测了就是一条新数字（并且要按 C2 的规矩说明它不是 NObj 的容差）；不测就维持现状：
 `locate:false` 明写，并在 §4 与表注里说明这件事被排除在外。不要把两种语义塑在同一档里。
 

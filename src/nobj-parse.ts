@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { jsonRepair } from '@isdk/json-repair'
+import { jsonRepairResult } from '@isdk/json-repair'
 import { extractCodeBlock, parseYaml } from '@isdk/ai-tool'
 import {
   type ResolvedNObjOptions,
@@ -120,12 +120,8 @@ export async function NObjParseNext(text: string, schema: any, options: NObjOpti
     let result: any = extractCodeBlock(trimmedText, ['json', 'yaml'])
     const lang = result?.lang
     if (lang === 'json') {
-      try {
-        result = await jsonRepair(result, schema, jsonRepairOptionsOf(resolved))
-        return result
-      } catch (err) {
-        // console.log('nobj json try parse error:', err)
-      }
+      const repaired = await repairJson(result + '', schema, resolved)
+      if (repaired) return repaired.value
     } else if (lang === 'yaml') {
       try {
         result = parseYaml(result + '')
@@ -134,13 +130,9 @@ export async function NObjParseNext(text: string, schema: any, options: NObjOpti
         // console.log('nobj yaml try parse error:', err)
       }
     }
-  } else if (resolved.pseudoJson === 'repair' && isJsonObjectStr(text.trim())) {
-    try {
-      const result = await jsonRepair(text.trim(), schema, jsonRepairOptionsOf(resolved))
-      return result
-    } catch (e) {
-      // ignore
-    }
+  } else if (resolved.pseudoJson === 'repair' && isJsonObjectText(text.trim(), resolved)) {
+    const repaired = await repairJson(text.trim(), schema, resolved)
+    if (repaired) return repaired.value
   }
 
   // 1. Preprocessing: Split into TextLine objects with metadata
@@ -808,6 +800,64 @@ function isJsonObjectStr(str: string) {
   const firstChar = str[0]
   const lastChar = str[str.length - 1]
   return (firstChar === '{' && lastChar === '}') || (firstChar === '[' && lastChar === ']')
+}
+
+/**
+ * Whether the pseudo-JSON rung reads this text at all (ISSUES I-8).
+ *
+ * `locate: false` keeps the gate exactly as it was: the text itself has to be bracket-delimited.
+ * `locate: true` asks whether the **document body** is bracket-delimited once the lines around it
+ * are ignored — that is what locating is, and it is what a model does when it writes
+ * `---\n{...}\n...` or answers in a sentence after the JSON. The body test, not a "contains a
+ * bracket" test, is what keeps a line-channel text that merely mentions brackets (`note: {x}`)
+ * in the line channel, where it belongs.
+ *
+ * Fence markers are chatter only while the `fences` switch says so: with `fences: 'off'` they are
+ * text, and the repair rung must not undo a switch the caller turned off (ruling D13).
+ */
+function isJsonObjectText(text: string, options: ResolvedNObjOptions): boolean {
+  if (isJsonObjectStr(text)) return true;
+  if (!options.locate) return false;
+  if (options.fences === 'off' && text.includes('```')) return false;
+  return isJsonObjectStr(stripChatterEdges(text));
+}
+
+/**
+ * The text between the first line that opens a bracket and the last one that closes a bracket.
+ * Everything outside is the wrapper a model puts around a document (`---`, `Sure:`, "Hope this
+ * helps") — json-repair locates the document and reports the wrapper; this only decides whether to
+ * ask it to.
+ */
+function stripChatterEdges(text: string): string {
+  const lines = text.split(/\r?\n/);
+  let start = 0;
+  while (start < lines.length && !/^[{[]/.test(lines[start].trim())) start++;
+  let end = lines.length - 1;
+  while (end >= start && !/[}\]]$/.test(lines[end].trim())) end--;
+  return lines.slice(start, end + 1).join('\n').trim();
+}
+
+/**
+ * The pseudo-JSON channel: one text, one attempt. `undefined` means "this is not JSON, hand it to
+ * the line parser"; a `value` of any other kind is the answer, including one the library got by
+ * discarding wrapper text — which is reported through `onDiagnostic`, because a tolerance that
+ * throws content away without saying so is not an implementation (the demand ruling D13 makes of
+ * every tolerance switch).
+ */
+async function repairJson(
+  text: string,
+  schema: any,
+  options: ResolvedNObjOptions
+): Promise<{ value: any } | undefined> {
+  try {
+    const result = await jsonRepairResult(text, schema, jsonRepairOptionsOf(options))
+    const onDiagnostic = options.onDiagnostic
+    if (onDiagnostic) for (const dropped of result.discarded) onDiagnostic({ code: 'json_text_dropped', text: dropped })
+    return { value: result.value }
+  } catch (err) {
+    // A text that cannot be made into JSON is not a failure: the line parser reads it (ruling D6).
+    return undefined
+  }
 }
 
 /** The escapes strict JSON defines. Nothing else in a document is an escape (ISSUES I-41). */
