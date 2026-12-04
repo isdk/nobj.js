@@ -24,6 +24,9 @@ describe('production defaults', () => {
       pseudoJson: 'repair',
       locate: true,
       markers: 'skip',
+      // I-38: re-adopting a declared key written at another indent is a tolerance, and it waits for
+      // the ablation to say whether it earns its keep. Off until then.
+      correctKeyIndent: false,
     });
   });
 
@@ -44,6 +47,8 @@ describe('production defaults', () => {
       pseudoJson: 'off',
       locate: false,
       markers: 'keep',
+      // core-0.1 has no such switch: its fixed behaviour is the one ruling D17 states.
+      correctKeyIndent: false,
     });
   });
 

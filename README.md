@@ -57,7 +57,7 @@ default on `core-0.1` so that core text comes back byte-verbatim.
 
 ### Tolerance switches
 
-Seven concrete switches, no presets and no bundle to guess through:
+Eight concrete switches, no presets and no bundle to guess through:
 
 | switch | values | `core-0.1` default | `full` default |
 | --- | --- | --- | --- |
@@ -68,6 +68,7 @@ Seven concrete switches, no presets and no bundle to guess through:
 | `pseudoJson` | `repair` \| `off` | `off` | `repair` |
 | `locate` | `true` \| `false` | `false` | `true` |
 | `markers` | `skip` \| `keep` | `keep` | `skip` |
+| `correctKeyIndent` | `true` \| `false` | `false` (no such switch) | `false` |
 
 `resolveOptions()` fills every one of them once, at the public entry point, and the resolved object is
 what the recursion reads (`resolveOptions` is idempotent, pinned by `test/nobj-defaults.test.ts`).
@@ -119,6 +120,19 @@ schema declares: `--- 以下是正文`, `--- python`, and a `--- yaml` above pro
 `core-0.1` the classification is off and the bytes stay, which is where the second implementation already
 was. Measured on recorded model output, `markers` is recall-neutral (0 on both sizes) — it buys value
 fidelity and a spec a minimal implementation can follow, not recall.
+
+`correctKeyIndent` (ruling D20) is the tolerance for a key the schema declares, written at an indent
+that is not its level's. The rule under it has no switch: an indent unit is **one character** (a tab is
+one unit), a level's indent is that of its first key site, and a value ends at the next key-shaped line
+at that same indent (ruling D17) — so a sibling one space off is continuation text of the value above
+it, and a scalar value throws those bytes away. With the switch on, such a line is re-adopted as the
+field its schema declares, except when the host is an `object`/`array` (deeper lines there are nesting)
+or the same key also sits at its level's indent (the text already gave that field a home). Off by
+default on both tiers, and `core-0.1` carries no such switch; the line is reported either way
+(`onDiagnostic`, code `indent_mismatch`, carrying `fixed` and the reason), and a ragged list **item** is
+reported and never rebuilt — no declared name vouches for it. It is deliberately not mapped into
+`@isdk/json-repair`: that channel reads no structure from indentation (ruling D14 asks for a mapping or
+a statement; this is the statement).
 
 A backslash means the same thing in both channels (ruling D15): it is **content**, and only a value
 wrapped in one pair of quotes decodes the escapes strict JSON defines (`\" \\ \/ \b \f \n \r \t \uXXXX`).

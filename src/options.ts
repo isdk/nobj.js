@@ -60,11 +60,39 @@ export interface NObjNoiseSkippedDiagnostic {
   line: number
 }
 
+/**
+ * A line whose label the Schema declares, sitting at an indent that is not its level's (I-38).
+ * Reported whether or not anything was corrected: by default such a line is continuation text of the
+ * value above it (ruling D17), and a scalar value drops it — a lost field nobody was told about is
+ * what this report exists to make visible.
+ *
+ * `what: 'item'` is the same hazard on a list item. The reader never rebuilds a list from it: under
+ * a list there is no declared name to vouch for the line, so re-adopting it would be guessing.
+ */
+export interface NObjIndentMismatchDiagnostic {
+  code: 'indent_mismatch'
+  /** What the line is: a field label, or a list item. */
+  what: 'key' | 'item'
+  /** The declared key the line names; `null` for a list item. */
+  key: string | null
+  /** 1-based line number in the parsed text. */
+  line: number
+  /** Leading whitespace counted in characters, where a tab is one — the rule the reader follows. */
+  indent: number
+  /** The indent of the level the line was read at. */
+  expectedIndent: number
+  /** Whether the line was re-adopted as a field (`correctKeyIndent`). */
+  fixed: boolean
+  /** Why it went the way it went, so a caller can tell a refusal from a disabled switch. */
+  why: 'fixed' | 'duplicate' | 'switch_off' | 'array_item'
+}
+
 /** What the reader noticed about the text it was given. Emitted on `full` only. */
 export type NObjDiagnostic =
   | NObjDroppedKeyDiagnostic
   | NObjDroppedTextDiagnostic
   | NObjNoiseSkippedDiagnostic
+  | NObjIndentMismatchDiagnostic
 
 /** Directives that mark a property as contract-internal (never parsed, never rendered). */
 export const DEFAULT_SKIP_DIRECTIVES = ['$source']
@@ -149,6 +177,26 @@ export interface NObjOptions {
    * block instead deletes the text after the rule, which is the failure D2's value fidelity forbids.
    */
   markers?: DocMarkerMode
+  /**
+   * Whether a key the Schema declares, written at an indent that is not its level's, is corrected:
+   * the line becomes a field of that level instead of continuation text of the value above it (I-38).
+   *
+   * Fixed whatever this switch says: an indent unit is one character, so a tab is one unit and tabs
+   * may be mixed with spaces; and a value ends at the next key-shaped line **at the same indent**
+   * (ruling D17), which is exactly why a sibling one space off is continuation text and not a field.
+   *
+   * The correction is guarded, because a deeper line under a string genuinely is its continuation:
+   * a host the Schema declares as `object`/`array` keeps its deeper lines (that is nesting, not a
+   * mistake); for any other host, a key that also appears at its own indent is left where the text
+   * put it, since the text already gave that field a home. A key the Schema does not declare is
+   * never re-adopted, and nothing crosses a level.
+   *
+   * `full` only, default `false`: it is a tolerance, and whether it earns its keep is a measured
+   * question (`bench/model-write/probes/reader-option-ablation.mts`), not an assumption. `core-0.1`
+   * carries no such switch. Deliberately not mapped into `@isdk/json-repair` — the JSON channel reads
+   * no structure from indentation (ruling D14 asks for a mapping or a statement; this is the statement).
+   */
+  correctKeyIndent?: boolean
 }
 
 /**
@@ -216,6 +264,7 @@ export interface ResolvedNObjOptions extends NObjOptions {
   pseudoJson: PseudoJsonRepairMode
   locate: boolean
   markers: DocMarkerMode
+  correctKeyIndent: boolean
 }
 
 /**
@@ -244,6 +293,7 @@ export function resolveOptions(options: NObjOptions = {}): ResolvedNObjOptions {
     pseudoJson: options.pseudoJson ?? (isCore ? 'off' : 'repair'),
     locate: options.locate ?? !isCore,
     markers: options.markers ?? (isCore ? 'keep' : 'skip'),
+    correctKeyIndent: isCore ? false : (options.correctKeyIndent ?? false),
   }
 }
 

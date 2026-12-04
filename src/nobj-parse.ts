@@ -13,6 +13,7 @@ import { adjustResolvedNObjValue } from './nobj-value'
 import { declaredTypes } from './schema-walk'
 import { fieldLabelOfLine, getGenericKeyRegex, isNumericLabel, MAX_FIELD_LABEL_LENGTH } from './field-label'
 import { classifyLine, hasListMarker, markerTagOf, type LineKind } from './line-kind'
+import { adoptRaggedKeys, type KeyLocation, type RaggedKey } from './key-indent'
 import {
   getObjectKeyRegex,
   isKeyMatch,
@@ -341,11 +342,21 @@ function parseObject(lines: TextLine[], schema: any, options: ResolvedNObjOption
   }
 
   // 1. Locate all property keys in the text
-  const keyLocations: { key: string, displayName: string, pattern?: string, lineIndex: number, matchedStr: string, propSchema: any }[] = [];
+  const keyLocations: KeyLocation[] = [];
   let baseIndent: number | null = null;
+  // The indent of this level, decided once and then applied to every line (ruling D20): the first line
+  // that names a field the Schema declares, and failing that the first field-shaped line (Phase 2).
+  // What it is NOT: the minimum indent in the block — the second implementation used that, and with a
+  // third reading available in this file, ragged siblings had three answers to one question. The
+  // indent test applies to a declared key like to any other; being named by the Schema buys a field,
+  // it does not buy an exemption from the level's indent (ruling D17).
   let maxKnownLineIdx = -1;
 
   // Phase 1: Scan for known properties
+  // A declared key at another indent is not a key site (ruling D17: a value ends at the next
+  // key-shaped line at the SAME indent), so it would otherwise vanish without a trace: collect it as
+  // a candidate and let `adoptRaggedKeys` decide, and say (I-38).
+  const raggedKeys: RaggedKey[] = []
   lines.forEach((line, idx) => {
     if (line.isKeyRemainder) return; // leftover text after a key is that key's value, not a key site
     for (const info of keyInfos) {
@@ -357,6 +368,8 @@ function parseObject(lines: TextLine[], schema: any, options: ResolvedNObjOption
           const propSchema = isSkippedProperty(properties[info.key], options) ? null : properties[info.key];
           keyLocations.push({ key: info.key, displayName: info.displayName, pattern, lineIndex: idx, matchedStr: line.content, propSchema });
           maxKnownLineIdx = idx;
+        } else {
+          raggedKeys.push({ key: info.key, displayName: info.displayName, pattern, lineIndex: idx });
         }
         break;
       }
@@ -437,6 +450,8 @@ function parseObject(lines: TextLine[], schema: any, options: ResolvedNObjOption
 
   // Ensure key locations are in order after interleaved Phase 2 matches
   keyLocations.sort((a, b) => a.lineIndex - b.lineIndex);
+
+  adoptRaggedKeys(raggedKeys, keyLocations, lines, schema, properties, baseIndent ?? 0, options)
 
   // Strict inference check: all lines at baseIndent must be keys
   if (isStrict) {
@@ -595,6 +610,21 @@ function parseArray(lines: TextLine[], schema: any, options: ResolvedNObjOptions
             isListItem: isListItem(cleanContent)
           });
         } else {
+          // Indented line under current list item. A marker line deeper than the list's own indent is
+          // the same hazard as a ragged key (I-38), but there is no declared name behind it to vouch
+          // for the line, so it is only ever reported. A nested array is the exception: writing its
+          // inner items one level deeper is how the core shape works (`- - a1` / `  - a2`).
+          if (!declaredTypes(itemSchema).includes('array'))
+            options.onDiagnostic?.({
+              code: 'indent_mismatch',
+              what: 'item',
+              key: null,
+              line: line.index + 1,
+              indent: line.indent,
+              expectedIndent: baseIndent,
+              fixed: false,
+              why: 'array_item',
+            })
           // Indented line under current list item
           currentItemLines.push(line);
         }
