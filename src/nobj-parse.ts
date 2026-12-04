@@ -745,6 +745,37 @@ function parseImplicitList(lines: TextLine[], itemSchema: any, options: Resolved
   return result;
 }
 
+/** A value that leads with a number: the number itself, and nothing before it (ruling D21). */
+const NUMERIC_PREFIX = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/;
+
+/**
+ * Say what a number conversion threw away (ruling D21, I-43).
+ *
+ * `Count: 42 apples` under `type: integer` is `42`: the conversion succeeds on the number the value
+ * leads with, and D6's promise — never throw, hand back the text when the conversion fails — is about
+ * a value that is not a number at all. Converting is not free though: it deletes `apples`, and the
+ * commonest way into this is a field the indent rule pushed into a value (ruling D20), where the
+ * deleted text is a whole key and its value. So the value stands and the cost is reported.
+ */
+function reportNumberTruncated(
+  text: string,
+  type: 'integer' | 'number',
+  value: number,
+  lines: TextLine[],
+  options: ResolvedNObjOptions
+): void {
+  const used = NUMERIC_PREFIX.exec(text);
+  if (!used || used[0].length === text.length) return; // the number was the whole value
+  options.onDiagnostic?.({
+    code: 'number_truncated',
+    type,
+    line: (lines[0]?.index ?? 0) + 1,
+    text,
+    value,
+    dropped: text.slice(used[0].length).trim(),
+  });
+}
+
 /**
  * Parses primitive values (string, number, boolean) from lines.
  * Cleans markdown noise, handles basic type conversion, and unescapes characters.
@@ -791,12 +822,16 @@ function parsePrimitive(lines: TextLine[], schema: any, options: ResolvedNObjOpt
   const lower = text.toLowerCase();
   if (schema.type === 'integer') {
     const num = parseInt(text, 10);
-    return isNaN(num) ? text : num;
+    if (isNaN(num)) return text;
+    reportNumberTruncated(text, 'integer', num, lines, options);
+    return num;
   }
 
   if (schema.type === 'number') {
     const num = parseFloat(text);
-    return isNaN(num) ? text : num;
+    if (isNaN(num)) return text;
+    reportNumberTruncated(text, 'number', num, lines, options);
+    return num;
   }
 
   if (schema.type === 'boolean') {

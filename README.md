@@ -143,6 +143,15 @@ would un-decode `"a\nb"`, so the same escape would mean one thing in valid JSON 
 comma off. The one backslash that is not content is the one that hid a separator from an `x-sep` or
 implicit comma split: it is gone once the split is done (`L: a\;b;c` → `['a;b','c']`).
 
+A declared `integer`/`number` reads the number a value **leads with** (ruling D21): `Count: 42 apples`
+→ `42`, `N: 3.5 kg` → `3.5`, and the multi-line value `1\nB: 2` → `1`. That is a conversion, not a
+miss — what D6 calls a miss is a value that is not a number where the number should be (`N: 三点` stays
+text). Converting costs text, so the cost is stated (`onDiagnostic`, code `number_truncated`, with the
+value as written, what was returned and what was dropped). One route into it is ruling D20: a field
+written off its level's indent becomes continuation text of the value above, so under `type: integer`
+the dropped text is a whole key and its value — the two reports name the same line, and together they
+say where the field went.
+
 ## API
 
 Three layers, one option surface (`NObjOptions`) — so reading and writing cannot drift into two vocabularies:
