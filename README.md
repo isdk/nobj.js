@@ -85,6 +85,12 @@ camelCase is where two forms meet: it writes the boundary as a letter-case chang
 `officialLanguage` ≡ `official_language` needs `case` **and** `separators`. The tiers are defaults
 over these forms, so `core-0.1` is byte-strict about spelling while still reading the names its
 schemas print, and `false` is the empty set: the canonical key, byte for byte.
+The **count** of the boundary belongs to that form too (ruling D19), and the form reaches the line
+grammar: with `separators` on, `Official  language: Italian` is a field line (it ends the value above
+it and is discovered as its own key, label as written); with it off, a label takes exactly one space,
+so those same bytes are continuation text — the corpus pins both readings: `kn-form-run-028`/`029`
+with the form bought, `fl-017`/`fl-018` on `core-0.1` without it. NBSP, an ideographic space and a newline are not boundaries either
+way: `KEY_SEPARATORS` is a closed list, not `\s`.
 `emphasis: 'unwrap-lines'` is conservative by construction: only a whole-line wrapper or an emphasized
 label is rewritten, so `about **68 million** people` keeps its content.
 `pseudoJson` routes JSON-looking text to `@isdk/json-repair`; the options handed to that library are

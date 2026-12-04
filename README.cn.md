@@ -71,6 +71,10 @@ Tags:
 camelCase 是两条轴的交点：它把边界写成大小写变化，所以 `officialLanguage` ≡ `official_language` 需要
 `case` 与 `separators` **同时**开。档位只是这些形式上的默认：core-0.1 对拼写逐字，但仍认 schema 写出来的名字；
 `false` 是空集——只有规范名，逐字。
+边界的**个数**也属于这条形式（裁决 D19），而且形式一路管到行语法：`separators` 开着时
+`Official  language: Italian` 就是字段行（它断开上一个值，并自成一个键，名字按写出来的样子）；关着时标签
+恰好一个空格，同样的字节就是续行文本——语料两侧各钉一条：买形式的 `kn-form-run-028`/`029`，没买的
+`fl-017`/`fl-018`。NBSP、全角空格、换行都不是边界：`KEY_SEPARATORS` 是闭集，不是 `\s`。
 `emphasis: 'unwrap-lines'` 结构上就是保守的：只改写「整行被包裹」或「强调标签开头」两种，
 所以 `about **68 million** people` 的内容保留。
 `pseudoJson` 把像 JSON 的文本交给 `@isdk/json-repair`；交给它的参数由 `jsonRepairOptionsOf()` 生成，

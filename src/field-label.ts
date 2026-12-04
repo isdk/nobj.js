@@ -10,8 +10,8 @@
  * The rule (owner's wording, in code):
  *   - the key starts the line (after optional indent and an NObj member prefix);
  *   - before the colon there is a label, not a space and not punctuation: a letter/digit (any script)
- *     then letters/digits/`_`/`-`, with at most two internal spaces (multi-word display names like
- *     `Official language` are keys, prose sentences are not);
+ *     then letters/digits/`_`/`-`, with at most two internal word boundaries (multi-word display names
+ *     like `Official language` are keys, prose sentences are not);
  *   - the colon is followed by at least one space and content, or ends the line (empty value);
  *   - a pure number (`14`, `3.14`) is never a key, and a candidate containing `://` is not a key.
  *
@@ -77,8 +77,31 @@ export const DISCOVERED_KEY_COLON_PATTERN =
 
 // `$` is allowed at the start so contract directives (`$source`) are keys like any other label.
 const LABEL_WORD_PATTERN = '[\\p{L}\\p{N}$][\\p{L}\\p{N}_\\-]{0,58}';
-/** A label: 1-3 words separated by single spaces. */
-export const FIELD_LABEL_PATTERN = `${LABEL_WORD_PATTERN}(?: ${LABEL_WORD_PATTERN}){0,2}`;
+
+/**
+ * The label grammar: 1-3 words. How the boundary between two words may be **written** is the
+ * `separators` form's question, so the grammar takes the form instead of hard-coding an answer
+ * (ruling D19, closing the case where one tier answered "is this line a field?" twice: the
+ * declared-key matcher folded `Official  language` while this grammar refused it, so an undeclared
+ * doubled space was silently glued onto the value above it).
+ *
+ * - form off (the `core-0.1` default): exactly one ASCII space — byte-predictable for a minimal
+ *   implementation, and what the second implementation `nobj-py` implements;
+ * - form on: one or more `KEY_SEPARATORS` characters, so `Official  language`, `Official\tlanguage`
+ *   and `Official–language` are labels here exactly as they are labels to the declared-key matcher
+ *   (`keyPatternsOf`, which joins the same words with the same character class).
+ *
+ * Neither way accepts `.`, a non-breaking space or an ideographic space: {@link KEY_SEPARATORS} is a
+ * closed list, and widening it is a claim about bytes that has to be measured (0 of the 155,403
+ * recorded model-reply lines contain one), not inherited from `\s`.
+ */
+export function fieldLabelPattern(separators: boolean = false): string {
+  const boundary = separators ? `${KEY_SEPARATOR_CLASS}+` : ' '
+  return `${LABEL_WORD_PATTERN}(?:${boundary}${LABEL_WORD_PATTERN}){0,2}`;
+}
+
+/** The label grammar with the `separators` form off: 1-3 words joined by a single space. */
+export const FIELD_LABEL_PATTERN = fieldLabelPattern(false);
 /** NObj/Markdown member prefixes a key may sit behind: `## `, `- `, `* `, `1. `. */
 export const MEMBER_PREFIX_PATTERN = `${space}*(?:#+${space}+|[\\-*]${space}+|\\d+[.]${space}+)?`;
 /** Parenthetical annotation tolerated after a label: `(city)`, `（城市）`, `[x]`, `【x】`. */
@@ -98,10 +121,19 @@ export function isNumericLabel(label: string): boolean {
 /** The longest label accepted as a key name. Longer text is prose, not a name. */
 export const MAX_FIELD_LABEL_LENGTH = 64;
 
-/** The key of a key-shaped line, or null when the line is not key-shaped. */
-export function fieldLabelOfLine(lineContent: string, maxKeyLength: number = MAX_FIELD_LABEL_LENGTH): string | null {
+/**
+ * The key of a key-shaped line, or null when the line is not key-shaped.
+ *
+ * @param separators - whether the written word boundary is free (the `separators` form); see
+ *                     {@link fieldLabelPattern}. `false` is the core grammar.
+ */
+export function fieldLabelOfLine(
+  lineContent: string,
+  maxKeyLength: number = MAX_FIELD_LABEL_LENGTH,
+  separators: boolean = false,
+): string | null {
   const rx = new RegExp(
-    `^${space}*${MEMBER_PREFIX_PATTERN}[*]*['"]?(${FIELD_LABEL_PATTERN})['"]?[*]*` +
+    `^${space}*${MEMBER_PREFIX_PATTERN}[*]*['"]?(${fieldLabelPattern(separators)})['"]?[*]*` +
     `${KEY_ANNOTATION_PATTERN}` +
     `(?::${space}+(?=\\S)|:${space}*$|：${space}*(?=\\S)|：${space}*$)`, 'iu');
   const m = rx.exec(lineContent);
@@ -112,8 +144,8 @@ export function fieldLabelOfLine(lineContent: string, maxKeyLength: number = MAX
 }
 
 /** True when the line reads as a field (see {@link fieldLabelOfLine}). */
-export function lineLooksLikeField(lineContent: string): boolean {
-  return fieldLabelOfLine(lineContent) !== null;
+export function lineLooksLikeField(lineContent: string, separators: boolean = false): boolean {
+  return fieldLabelOfLine(lineContent, MAX_FIELD_LABEL_LENGTH, separators) !== null;
 }
 
 /**
@@ -122,10 +154,13 @@ export function lineLooksLikeField(lineContent: string): boolean {
  * rule is stricter than the one used for declared keys.
  *
  * @param forRemoval - if true, includes trailing spaces so the match can be removed.
+ * @param separators - the `separators` form in force (see {@link fieldLabelPattern}). Discovery and
+ *                     line identity must use the same grammar, or the two answer "is this a field?"
+ *                     differently for one tier (ruling D19).
  */
-export function getGenericKeyRegex(forRemoval: boolean = false): RegExp {
+export function getGenericKeyRegex(forRemoval: boolean = false, separators: boolean = false): RegExp {
   const prefix = `^${space}*${MEMBER_PREFIX_PATTERN}`;
-  const keyPart = `([*]*)(['"]?)(${FIELD_LABEL_PATTERN})\\2`;
+  const keyPart = `([*]*)(['"]?)(${fieldLabelPattern(separators)})\\2`;
   // The colon must be followed by content (or end the line): that is what separates a field
   // label from a colon inside prose (`see the note: it says ...` still reads as prose here,
   // because the label would have to be <= 3 words).

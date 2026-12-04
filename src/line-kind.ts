@@ -17,7 +17,9 @@
  * What a profile *does* with a marker is a different question and is not decided here: `full` skips
  * the line and reports it, `core-0.1` keeps the bytes (ruling D9/D13/D15's line — a minimal
  * implementation does no markdown hygiene). The kind is therefore profile-independent, and so is the
- * order the tests below: rule, item, key, prose.
+ * order the tests below: rule, item, key, prose. The one permission the `key` answer consults is the
+ * `separators` form, because that is the form that decides how a word boundary may be written
+ * (ruling D19) — the tier name is never part of the answer.
  *
  * A tagged rule (`--- yaml`) is only furniture when it introduces something readable: the tag must
  * name a format whose text is `key: value` shaped, and the line under it must be a field line. The
@@ -78,11 +80,13 @@ export function isDocMarkerLine(lineContent: string): boolean {
  * The line's kind. `next` is the following line (or null at the end of the text): a tagged rule is
  * furniture only when a field line follows it. Anything else — including a rule with trailing text,
  * which in markdown is a setext heading underline — is content.
+ *
+ * @param separators - the `separators` form in force, passed to the label grammar (D19).
  */
-export function classifyLine(content: string, next: string | null): LineKind {
-  if (markerTagOf(content) !== null) return next !== null && lineLooksLikeField(next) ? 'marker' : 'continuation'
+export function classifyLine(content: string, next: string | null, separators: boolean = false): LineKind {
+  if (markerTagOf(content) !== null) return next !== null && lineLooksLikeField(next, separators) ? 'marker' : 'continuation'
   if (isDocMarkerLine(content)) return 'marker'
   if (/^([-*]|\d+\.)\s/.test(content)) return 'item'
-  if (lineLooksLikeField(content)) return 'key'
+  if (lineLooksLikeField(content, separators)) return 'key'
   return 'continuation'
 }

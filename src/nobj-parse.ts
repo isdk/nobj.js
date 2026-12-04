@@ -11,7 +11,7 @@ import {
 } from './options'
 import { adjustResolvedNObjValue } from './nobj-value'
 import { declaredTypes } from './schema-walk'
-import { fieldLabelOfLine, getGenericKeyRegex, isNumericLabel } from './field-label'
+import { fieldLabelOfLine, getGenericKeyRegex, isNumericLabel, MAX_FIELD_LABEL_LENGTH } from './field-label'
 import { classifyLine, hasListMarker, markerTagOf, type LineKind } from './line-kind'
 import {
   getObjectKeyRegex,
@@ -40,7 +40,7 @@ export {
   type JsonRepairOptions,
   jsonRepairOptionsOf,
 } from './options'
-export { fieldLabelOfLine, getGenericKeyRegex, isNumericLabel, lineLooksLikeField, MAX_FIELD_LABEL_LENGTH } from './field-label'
+export { fieldLabelOfLine, fieldLabelPattern, getGenericKeyRegex, isNumericLabel, lineLooksLikeField, MAX_FIELD_LABEL_LENGTH } from './field-label'
 export { DOC_MARKER_TAGS, isDocMarkerLine, markerTagOf, type DocMarkerTag, type LineKind } from './line-kind'
 export {
   getObjectKeyRegex,
@@ -155,7 +155,7 @@ export async function NObjParseNext(text: string, schema: any, options: NObjOpti
 
   // 1. Preprocessing: Split into TextLine objects with metadata, then drop the document furniture
   //    the `full` profile is allowed to skip (ruling D16; `core-0.1` keeps every byte).
-  const lines = skipDocMarkers(preprocess(text), schema, resolved);
+  const lines = skipDocMarkers(preprocess(text, resolved.keyNameForms.separators), schema, resolved);
 
   // 2. Recursive Parsing
   const result = parseNode(lines, schema, resolved);
@@ -169,9 +169,12 @@ export async function NObjParseNext(text: string, schema: any, options: NObjOpti
  * Filters out empty lines and identifies list markers and indentation.
  *
  * @param text - Raw input text.
+ * @param separators - the `separators` form in force: it decides what a word boundary inside a label
+ *                     may look like, so the line taxonomy and the discovery regex cannot disagree
+ *                     (ruling D19). `false` is the core grammar.
  * @returns Array of TextLine metadata objects.
  */
-export function preprocess(text: string): TextLine[] {
+export function preprocess(text: string, separators: boolean = false): TextLine[] {
   const rawLines = text.split(/\r?\n/);
   const result: TextLine[] = [];
 
@@ -202,7 +205,7 @@ export function preprocess(text: string): TextLine[] {
   // the next line with content, so a blank line between `--- yaml` and its first field does not hide
   // the document under the marker.
   for (let i = 0; i < result.length; i++)
-    result[i].kind = classifyLine(result[i].content, result[i + 1]?.content ?? null);
+    result[i].kind = classifyLine(result[i].content, result[i + 1]?.content ?? null, separators);
 
   return result;
 }
@@ -231,7 +234,7 @@ function skipDocMarkers(lines: TextLine[], schema: any, options: ResolvedNObjOpt
       continue;
     }
     if (markerTagOf(line.content) !== null) {
-      const label = lineLabelOf(lines[i + 1]);
+      const label = lineLabelOf(lines[i + 1], options.keyNameForms.separators);
       if (!label || !isDeclaredLabel(label, declared, options)) {
         kept.push(line); // no readable document under it: ordinary text
         continue;
@@ -243,8 +246,8 @@ function skipDocMarkers(lines: TextLine[], schema: any, options: ResolvedNObjOpt
 }
 
 /** The field label of a line, if it is shaped like one (null for prose and for a missing line). */
-function lineLabelOf(line: TextLine | undefined): string | null {
-  return line ? fieldLabelOfLine(line.content) : null;
+function lineLabelOf(line: TextLine | undefined, separators: boolean): string | null {
+  return line ? fieldLabelOfLine(line.content, MAX_FIELD_LABEL_LENGTH, separators) : null;
 }
 
 /**
@@ -361,7 +364,7 @@ function parseObject(lines: TextLine[], schema: any, options: ResolvedNObjOption
   });
 
   // Phase 2: Scan for dynamic properties (patternProperties & additionalProperties)
-  const genericRegex = getGenericKeyRegex();
+  const genericRegex = getGenericKeyRegex(false, options.keyNameForms.separators);
   const matchedIndices = new Set(keyLocations.map(loc => loc.lineIndex));
   // D17: shape and indent decide whether a line is a key site; where it sits relative to the
   // declared keys never does. `declared-only` is the compatibility arm and restores the old
@@ -531,7 +534,7 @@ function parseArray(lines: TextLine[], schema: any, options: ResolvedNObjOptions
         index: idx,
         isListItem: false,
         // a fragment of one split line gets the same shape label a real line would get
-        kind: classifyLine((hidden ? unescapeSeparators(content, hidden) : content).trim(), null)
+        kind: classifyLine((hidden ? unescapeSeparators(content, hidden) : content).trim(), null, options.keyNameForms.separators)
       })).filter(l => l.content);
 
       if (partLines.length === 0) continue;
@@ -637,7 +640,7 @@ function parseArray(lines: TextLine[], schema: any, options: ResolvedNObjOptions
     const parts = splitBySeparator(text, /[,，、]/);
     for (const part of parts) {
       const unescaped = unescapeSeparators(part, /[,，、]/);
-      const partLines = [{ content: unescaped, rawContent: part, indent: 0, index: 0, isListItem: false, kind: classifyLine(unescaped, null) }];
+      const partLines = [{ content: unescaped, rawContent: part, indent: 0, index: 0, isListItem: false, kind: classifyLine(unescaped, null, options.keyNameForms.separators) }];;
       const val = parseNode(partLines, itemSchema, options);
       if (val !== undefined) result.push(val);
     }
@@ -803,7 +806,7 @@ function joinLines(lines: TextLine[]): string {
  * Checks if a block of text starts with a skip directive.
  */
 function isDirectiveLine(text: string, options: ResolvedNObjOptions): boolean {
-  const match = getGenericKeyRegex().exec(text);
+  const match = getGenericKeyRegex(false, options.keyNameForms.separators).exec(text);
   if (!match) return false;
   const dynamicKey = match[3];
   const skipDirectives = getSkipDirectives(options);

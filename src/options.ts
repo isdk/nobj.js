@@ -94,9 +94,13 @@ export interface NObjOptions {
    * member is one spelling axis, purchasable on its own.
    *
    * - `'case'` — `COUNTRY` is `Country`.
-   * - `'separators'` — the written word boundary is free: `Official-Language`, `Official language`
-   *   and `OFFICIAL_LANGUAGE` (camelCase writes that boundary as a letter-case change, so it is
-   *   only reached together with `'case'`).
+   * - `'separators'` — the written word boundary is free, **including its count**: `Official-Language`,
+   *   `Official language`, `Official  language` (a run, a tab, an en dash — the characters are
+   *   {@link KEY_SEPARATORS}, one closed list for both reading channels). The line-identity grammar
+   *   reads this form too, so a label written with a run is a field line and not a continuation of
+   *   the value above it (ruling D19; the closed set is why `\s` is not the answer — NBSP and an
+   *   ideographic space are content unless the list says otherwise). camelCase writes that boundary as
+   *   a letter-case change, so it is only reached together with `'case'`.
    * - `'displayName'` — the `name` the Schema declares for a property is a spelling of it, in both
    *   directions: the reader binds it, the writer emits it.
    *
