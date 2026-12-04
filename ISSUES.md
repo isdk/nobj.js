@@ -12,40 +12,6 @@
 
 编号不复用：新条目取历史里出现过的最大编号 +1（`git log -S 'I-<n>' -- ISSUES.md` 查得回旧号用没用过）。
 
-## I-26（待裁决；2026-12-02 重测过）伪 JSON / 围栏通道**绕过** NObj 的值层；`coerceTypes` 也救不了声明为 string 的数字
-
-实测（`npx tsx bench/model-write/probes/json-channel-coercion.mts bench/model-write/out/writer-1b.jsonl`，40/64 行走 JSON 通道）：
-
-```
-mapped today (keyMatching:true, aggressive)   exact 272/640 | 非字符串值 8 | 造出的键 56
-+ keyMatching:false                           exact 208/640                        （I-24 映射在此语料 +64 精确字段）
-+ additionalProperties:remove                 exact 272/640 | 造出的键 0
-+ coerceTypes:false / true                    exact 272/640（与默认完全相同）
-```
-
-两个事实：
-
-1. `src/nobj-parse.ts` 的两处 JSON 通道都是 `return await jsonRepair(...)`，**没有走 `adjustResolvedNObjValue`**：`emptyValue`、`skipDirectives`、类型解释这些值层规则在 JSON 通道里不生效，与行解析通道行为不一致。
-2. 模型写 `"Population in millions": 12`（schema 声明 `string`）时，json-repair 返回**数字 12**：`coerceValue` 对严格 JSON 标量只在 `types` 含 number/integer 时做转换，不做 number→string。同一值走行解析通道（`Population in millions: 12` + `type: string`）则保持文本 `"12"` —— **同一 schema 同一值，走哪条通道决定类型**，这正是 NObj 反 YAML 式静默转型卖点被自己绕过的地方。
-
-**2026-12-02 重测**（`bench/model-write/probes/json-channel-coercion.mts bench/model-write/out/writer-1b.jsonl`，同一份记录）：
-
-```
-mapped today (keyMatching, aggressive)   exact 280/640 | type-damaged 8 | invented keys 56
-+ coerceTypes:false                      exact 272/640 | type-damaged 8 | invented keys 56
-+ coerceTypes:true                       exact 280/640 | type-damaged 8 | invented keys 56
-+ additionalProperties:remove            exact 280/640 | type-damaged 8 | invented keys 0
-+ keyMatching:false                      exact 208/640 | type-damaged 0 | invented keys 48
-```
-
-三条变化与一条更正：精确字段数从 272 涨到 280（键语法收口的功劳），**`type-damaged` 仍是 8**（值层绕过没修），
-`additionalProperties: 'remove'` 仍能把造出的键 56→0 且不损失精确字段——**当年那条映射提案至今没实现**。
-
-更正一处：当年写的 `coerceTypes:false / true 与默认完全相同` 不复现——现在映射里打开 `coerceTypes`
-多拿回 8 个精确字段（272→280）。它是否修掉 `type-damaged` 是另一问，先记录这个差异，别照旧表做判断。
-
-提案（等你裁决）：JSON 通道拿到结果后**同样过一遍 `adjustResolvedNObjValue`**（值层统一），并把 `additionalProperties: false → additionalProperties: 'remove'` 加入映射（实测造出的键 56 → 0，精确字段数不变）。`coerceTypes` 是否映射需要先在 json-repair 侧确认语义（当前它对"声明 string 的 JSON 数字"不做转换）。
-
 ## I-32（未决）声明键匹配的**大小写**在 core-0.1 上就被折了，两套实现因此相反（截至 2026-11-13，9682d3d 起实测）
 
 **怎么发现的**：不是语料发现的，是 `bench/tolerance` 的宽容度阶梯发现的。同一批模型输出按 8 档 reader

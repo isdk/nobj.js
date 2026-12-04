@@ -132,18 +132,20 @@ export async function NObjParseNext(text: string, schema: any, options: NObjOpti
     const lang = result?.lang
     if (lang === 'json') {
       const repaired = await repairJson(result + '', schema, resolved)
-      if (repaired) return repaired.value
+      // The repair library knows JSON, not NObj's value layer: skip-directive properties are
+      // only removed here, where every channel rejoins it (I-26).
+      if (repaired) return adjustResolvedNObjValue(repaired.value, schema, resolved)
     } else if (lang === 'yaml') {
       try {
         result = parseYaml(result + '')
-        return result
+        return adjustResolvedNObjValue(result, schema, resolved)
       } catch (err) {
         // console.log('nobj yaml try parse error:', err)
       }
     }
   } else if (resolved.pseudoJson === 'repair' && isJsonObjectText(text.trim(), resolved)) {
     const repaired = await repairJson(text.trim(), schema, resolved)
-    if (repaired) return repaired.value
+    if (repaired) return adjustResolvedNObjValue(repaired.value, schema, resolved)
   }
 
   // 1. Preprocessing: Split into TextLine objects with metadata, then drop the document furniture
