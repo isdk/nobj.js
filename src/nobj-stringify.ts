@@ -17,7 +17,7 @@
  * own defaults (`objectPrefix: '*'`, `inlineStyle: 'auto'`) do not round-trip.
  */
 import { TextifyRawText, type TextifyInlineOptions, type TextifyInlineStyleMode, type TextifyNestedArrayStyle, type TextifyStringQuoting, textify } from '@isdk/ai-tool'
-import { PROFILE_FULL, resolveOptions, type NObjOptions } from './options'
+import { resolveOptions, type NObjOptions } from './options'
 import type { JSONSchemaLike } from './types'
 import { adjustResolvedNObjValue } from './nobj-value'
 import { childSchemaOf, itemSchemaOf } from './schema-walk'
@@ -36,8 +36,6 @@ export interface NObjRenderOptions extends NObjOptions {
   stringQuoting?: TextifyStringQuoting
   /** Nested array shape. Default `'inline'` (`- - a1`, the core reader's form). */
   nestedArrayStyle?: TextifyNestedArrayStyle
-  /** Use each property's `name` as the written key (as the parser expects). Default `true`. */
-  useDisplayNames?: boolean
 }
 
 /**
@@ -60,11 +58,11 @@ export function stringifyNObj(value: any, schema?: JSONSchemaLike, options: NObj
   if (adjusted === null || typeof adjusted !== 'object')
     return textify(adjusted, textifyOptions(options))
 
-  // Tier split (mirrors propertyKeyInfos): display names are a FULL feature. A core-0.1 render
-  // writes the canonical key, so core text stays re-readable by a core-0.1 reader.
-  // `useDisplayNames` still overrides explicitly in both directions.
-  // The profile default (`full`) is decided in resolveOptions, not here.
-  const useNames = options.useDisplayNames ?? (resolved.profile === PROFILE_FULL)
+  // The writer emits a name the reader of the SAME options accepts (ruling I-32): `displayName` is
+  // one `keyNames` form, shared by both directions, so a round trip cannot drift by having the
+  // writer invent a spelling the reader was never told to expect. `resolveOptions` picks the
+  // profile default; this line only reads it.
+  const useNames = resolved.keyNameForms.displayName
   let displayValue = useNames ? applyDisplayNames(adjusted, schema) : adjusted
   // an `x-sep` array is read from one line of separator-separated text, so write it that way
   displayValue = foldSeparatorArrays(displayValue, schema)

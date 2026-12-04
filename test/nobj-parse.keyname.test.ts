@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, it, expect } from 'vitest';
 import { NObjParseNext } from '../src/nobj-parse';
+import { KEY_SEPARATOR_CLASS } from '../src/field-label'
 import { normalizeKeyName, keyPatternsOf } from '../src/key-matching';
 
 /**
@@ -93,9 +94,13 @@ describe('key-name helpers', () => {
   });
 
   it('keyPatternsOf yields one pattern per label, canonical first', () => {
-    expect(keyPatternsOf('official_language', 'Official language')).toEqual(['official[\\s_\\-]*language']);
-    expect(keyPatternsOf('area_km2')).toEqual(['area[\\s_\\-]*km2']);
+    // The separator between words is the declared constant, not a second list that can drift.
+    expect(keyPatternsOf('official_language', 'Official language')).toEqual([`official${KEY_SEPARATOR_CLASS}*language`])
+    expect(keyPatternsOf('area_km2')).toEqual([`area${KEY_SEPARATOR_CLASS}*km2`])
     // regex metacharacters in a key stay escaped
     expect(keyPatternsOf('$source')).toEqual(['\\$source']);
+    // no `separators` form: the label is matched literally, its own boundary included
+    expect(keyPatternsOf('official_language', undefined, { case: false, separators: false, displayName: false }))
+      .toEqual(['official_language']);
   });
 });

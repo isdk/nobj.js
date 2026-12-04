@@ -51,7 +51,7 @@ Tags:
 
 | 开关 | 取值 | `core-0.1` 默认 | `full` 默认 |
 | --- | --- | --- | --- |
-| `keyNames` | `literal` \| `normalized` | `literal` | `normalized` |
+| `keyNames` | `false` \| `true` \| `'case'`/`'separators'`/`'displayName'` 的任意集合 | `['displayName']` | 全部形式 |
 | `boundaries` | `declared-only` \| `any-field-line` | `any-field-line` | `any-field-line` |
 | `fences` | `extract` \| `off` | `off` | `extract` |
 | `emphasis` | `keep` \| `unwrap-lines` | `keep` | `unwrap-lines` |
@@ -63,13 +63,21 @@ Tags:
 由 `test/nobj-defaults.test.ts` 钉住）。
 `boundaries` 是七个开关里唯一的**语法而非容错**：值在下一个「同缩进的键形行」处结束，不管那个键有没有被声明，
 两个档位同一条规则（裁决 D17）；`declared-only` 只在 `full` 上作为兼容档留着。
-`normalized` 同时接受规范键与 schema 声明的显示名（`name`），
-折叠大小写、`_`/`-`/空格与 camelCase；它**不展开缩写**——那等于瞎猜。
+`keyNames` 是一组**拼写形式**，不是两档模式（裁决 D18）：`case` 忽略大小写（`COUNTRY` ≡ `Country`）；
+`separators` 忽略词与词之间**写出来的**边界（`official_language` ≡ `official-language` ≡ `official language`，
+字符集是导出的常量 `KEY_SEPARATORS`：空格、`\t`、`_`、`-`、`–`、`—`；`.` 是内容）；`displayName` 让属性声明的
+`name` 成为该字段的一种拼写，**读写对称**——reader 认它，writer 也写它，所以 `Capital city: Berlin` 在任何档位
+都能往返成 `{capital:"Berlin"}`。别名开着时规范名照样有效；任何形式都**不展开缩写**——那等于瞎猜。
+camelCase 是两条轴的交点：它把边界写成大小写变化，所以 `officialLanguage` ≡ `official_language` 需要
+`case` 与 `separators` **同时**开。档位只是这些形式上的默认：core-0.1 对拼写逐字，但仍认 schema 写出来的名字；
+`false` 是空集——只有规范名，逐字。
 `emphasis: 'unwrap-lines'` 结构上就是保守的：只改写「整行被包裹」或「强调标签开头」两种，
 所以 `about **68 million** people` 的内容保留。
 `pseudoJson` 把像 JSON 的文本交给 `@isdk/json-repair`；交给它的参数由 `jsonRepairOptionsOf()` 生成，
-只映射有精确对应的开关（`keyNames` → `keyMatching`，`boundaries` → `stringCaptureStrategy`，`locate` → `locate`）。
+只映射有精确对应的开关（`keyNames` → `keyMatching`，交过去的是显式的 `{ forms, separators, aliases }`；
+`boundaries` → `stringCaptureStrategy`；`locate` → `locate`）。
 NObj 自己的参数对象**不再**直接传进去——两边名字不重叠，那样等于「全部用 json-repair 默认值」（裁决 D14）。
+交形式集与本包的分隔符字符集、而不是交 `keyMatching: true`，才是两个通道读同一份文档结果一致的前提。
 凡是依赖该库才成立的基准数字，旁边必须打印被钉住的版本号。
 `locate: true` 让这一层在文本里**找出** JSON，而不是把整段文本当一个 JSON 文档：`---\n{capital: Berlin}\n...`、
 `{"capital":"Berlin"}\nHope this helps` 读成「文档 + 包装」，被丢掉的包装会上报（`onDiagnostic`，code `json_text_dropped`）。

@@ -52,7 +52,7 @@ label — multi-word labels (`Official language`), CJK colons (`首都：柏林`
 label (`**Capital**:`, `"Capital":`), list/header prefixes (`- Capital:`, `## Capital:`), and the
 prose it must not mistake for a key (`14:30`, `http://…`, `Capital:Berlin` when the key is undeclared) —
 is core semantics, so a minimal implementation has to reproduce it. Cleaning markdown, extracting ```
-fences, repairing pseudo-JSON and folding key-name variants are `full` features, switched off by
+fences, repairing pseudo-JSON and folding key-name spellings are `full` features, switched off by
 default on `core-0.1` so that core text comes back byte-verbatim.
 
 ### Tolerance switches
@@ -61,7 +61,7 @@ Seven concrete switches, no presets and no bundle to guess through:
 
 | switch | values | `core-0.1` default | `full` default |
 | --- | --- | --- | --- |
-| `keyNames` | `literal` \| `normalized` | `literal` | `normalized` |
+| `keyNames` | `false` \| `true` \| any set of `'case'` / `'separators'` / `'displayName'` | `['displayName']` | every form |
 | `boundaries` | `declared-only` \| `any-field-line` | `any-field-line` | `any-field-line` |
 | `fences` | `extract` \| `off` | `off` | `extract` |
 | `emphasis` | `keep` \| `unwrap-lines` | `keep` | `unwrap-lines` |
@@ -73,15 +73,27 @@ Seven concrete switches, no presets and no bundle to guess through:
 what the recursion reads (`resolveOptions` is idempotent, pinned by `test/nobj-defaults.test.ts`).
 `boundaries` is the one rule that is **grammar, not tolerance**: a value ends at the next line that is
 key-shaped at the same indent, whatever that key is declared as, and both profiles use it (ruling D17);
-`declared-only` remains selectable on `full` as the compatibility arm. `normalized` accepts the canonical key **and** the declared display name (`name`), with case, `_` / `-`
-/ spaces and camelCase folded; it never expands abbreviations — that would be guessing.
+`declared-only` remains selectable on `full` as the compatibility arm.
+`keyNames` is a **set of spelling forms**, not a mode (ruling D18): `case` ignores letter case
+(`COUNTRY` ≡ `Country`); `separators` ignores the written word boundary (`official_language` ≡
+`official-language` ≡ `official language`, over the characters named by the exported
+`KEY_SEPARATORS` — space, tab, `_`, `-`, `–`, `—`; a `.` is content); `displayName` makes the `name`
+a property declares a spelling of it, **in both directions** — the reader binds it and the writer
+emits it, so `Capital city: Berlin` round-trips to `{capital:"Berlin"}` on every tier. The canonical
+key stays legal whenever its alias does; nothing expands abbreviations — that would be guessing.
+camelCase is where two forms meet: it writes the boundary as a letter-case change, so
+`officialLanguage` ≡ `official_language` needs `case` **and** `separators`. The tiers are defaults
+over these forms, so `core-0.1` is byte-strict about spelling while still reading the names its
+schemas print, and `false` is the empty set: the canonical key, byte for byte.
 `emphasis: 'unwrap-lines'` is conservative by construction: only a whole-line wrapper or an emphasized
 label is rewritten, so `about **68 million** people` keeps its content.
 `pseudoJson` routes JSON-looking text to `@isdk/json-repair`; the options handed to that library are
 produced by `jsonRepairOptionsOf()`, which maps the switches that have an exact counterpart
-(`keyNames` → `keyMatching`, `boundaries` → `stringCaptureStrategy`, `locate` → `locate`). NObj's own
+(`keyNames` → `keyMatching` as an explicit `{ forms, separators, aliases }` spec, `boundaries` →
+`stringCaptureStrategy`, `locate` → `locate`) and states the rest. NObj's own
 option object is **not** passed through — the names do not overlap, and doing so silently meant "all
-json-repair defaults" (ruling D14). Where a benchmark conclusion depends on that dependency, the
+json-repair defaults" (ruling D14). Passing the form set and NObj's separator characters, rather than
+`keyMatching: true`, is what keeps the two channels reading one document the same way. Where a benchmark conclusion depends on that dependency, the
 pinned version is printed next to the number.
 `locate: true` lets that rung **find** the JSON inside the text instead of reading the text as one
 document: `---\n{capital: Berlin}\n...` and `{"capital":"Berlin"}\nHope this helps` are read as the

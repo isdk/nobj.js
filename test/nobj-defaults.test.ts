@@ -17,7 +17,7 @@ describe('production defaults', () => {
       emptyValue: 'drop',
       skipDirectives: ['$source'],
       fillMissing: false,
-      keyNames: 'normalized',
+      keyNameForms: { case: true, separators: true, displayName: true },
       boundaries: 'any-field-line',
       fences: 'extract',
       emphasis: 'unwrap-lines',
@@ -34,7 +34,10 @@ describe('production defaults', () => {
       emptyValue: 'drop',
       skipDirectives: ['$source'],
       fillMissing: false,
-      keyNames: 'literal',
+      // ruling I-32: core buys exactly one spelling form - the name the Schema prints. Case and
+      // the written word boundary stay byte-strict, which is what a minimal implementation can
+      // reproduce without a normalization spec.
+      keyNameForms: { case: false, separators: false, displayName: true },
       boundaries: 'any-field-line',
       fences: 'off',
       emphasis: 'keep',
@@ -66,11 +69,13 @@ describe('production defaults', () => {
   it('core-0.1 is opt-in and narrows exactly the switches it claims to', async () => {
     const schema = { type: 'object', properties: { official_language: { type: 'string', name: 'Official language' } } };
     const core = { profile: 'core-0.1' as const };
-    // literal key matching only: the display label is not bound
+    // the one form core buys is the declared display name, in both directions and byte for byte
     expect(await NObjParseNext('Official language: Italian', schema, core))
-      .toEqual({ 'Official language': 'Italian' });
+      .toEqual({ official_language: 'Italian' });
+    expect(await NObjParseNext('official language: Italian', schema, core))
+      .toEqual({ 'official language': 'Italian' });
     expect(stringifyNObj({ official_language: 'Italian' }, schema, core))
-      .toBe('official_language: Italian');
+      .toBe('Official language: Italian');
     expect(stringifyNObj({ official_language: 'Italian' }, schema))
       .toBe('Official language: Italian');
     // the model-output tolerances are off in core: a fence and JSON-looking text are text

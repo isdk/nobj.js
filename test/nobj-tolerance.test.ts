@@ -16,12 +16,15 @@ describe('keyNames: label matching', () => {
     expect(await NObjParseNext('Official language: Italian', schema)).toEqual({ official_language: 'Italian' })
   })
 
-  it('literal does not bind it, and is the core-0.1 default', async () => {
-    const withSwitch = await NObjParseNext('Official language: Italian', schema, { keyNames: 'literal' })
+  it('the declared display name is bound byte for byte, and nothing looser (I-32)', async () => {
+    // core-0.1 buys exactly one form: the name the Schema prints. Case and separators stay strict.
     const coreDefault = await NObjParseNext('Official language: Italian', schema, { profile: 'core-0.1' })
-    expect(withSwitch).not.toHaveProperty('official_language')
-    expect(coreDefault).not.toHaveProperty('official_language')
-    expect(coreDefault).toEqual(withSwitch)
+    expect(coreDefault).toEqual({ official_language: 'Italian' })
+    expect(await NObjParseNext('official language: Italian', schema, { profile: 'core-0.1' }))
+      .not.toHaveProperty('official_language')
+    // no form at all: the canonical key only, and the printed name becomes an undeclared key
+    expect(await NObjParseNext('Official language: Italian', schema, { profile: 'core-0.1', keyNames: false }))
+      .not.toHaveProperty('official_language')
   })
 })
 

@@ -35,6 +35,32 @@
 export const SPACE_PATTERN = '[ \t]';
 const space = SPACE_PATTERN;
 
+/**
+ * The characters that count as a word separator inside a field name: `official_language`,
+ * `Official-Language`, `official language` are one name when the `separators` form is on.
+ *
+ * Declared once because three readers have to agree on it — the folding that splits a label into
+ * tokens, the pattern that joins them again, and the pseudo-JSON channel, which is handed this
+ * very set rather than the repair library's own default. Two lists that drift are a contract that
+ * drifts (ruling I-32).
+ *
+ * Not in the set: `.`, which is content (`area.km2` is not `area km2`), and newlines, which end the
+ * line a key lives on. camelCase is absent for a different reason: it writes the boundary as a
+ * letter-case change, and only the `case` form can see it.
+ */
+export const KEY_SEPARATORS: readonly string[] = [' ', '\t', '_', '-', '–', '—']
+
+/** Characters with a special meaning inside a regex character class. */
+const CLASS_ESCAPE_PATTERN = /[\\\]^-]/g
+
+/** Control characters spelled the way a regex reads them, so a pattern stays readable. */
+const CLASS_CONTROL_ESCAPES: Record<string, string> = { '\t': '\\t', '\n': '\\n', '\r': '\\r' }
+
+/** `KEY_SEPARATORS` as a regex character class, escaped once for reuse. */
+export const KEY_SEPARATOR_CLASS = `[${KEY_SEPARATORS
+  .map((c) => CLASS_CONTROL_ESCAPES[c] ?? c.replace(CLASS_ESCAPE_PATTERN, '\\$&'))
+  .join('')}]`
+
 /** Regex back-reference to the closing emphasis marker opened by `([*]*)` in a key pattern. */
 const EMPHASIS_CLOSING_BACKREF = '\\1';
 

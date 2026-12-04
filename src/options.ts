@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { RepairOptions as LibRepairOptions } from '@isdk/json-repair'
+import { KEY_SEPARATORS } from './field-label'
 
 /**
  * Shared option surface for both directions of NObj.
@@ -89,12 +90,22 @@ export interface NObjOptions {
   fillMissing?: boolean
 
   /**
-   * How a field label in the text is matched to a schema property.
-   * `literal`: the schema key only. `normalized`: the schema key plus a declared display name, with
-   * case, separators (`_`, `-`, spaces) and camelCase folded. Default: `literal` on `core-0.1`,
-   * `normalized` on `full` (owner ruling: label normalization is a FULL feature).
+   * Which spellings of a declared property name the text may use. A SET, not a mode: every
+   * member is one spelling axis, purchasable on its own.
+   *
+   * - `'case'` — `COUNTRY` is `Country`.
+   * - `'separators'` — the written word boundary is free: `Official-Language`, `Official language`
+   *   and `OFFICIAL_LANGUAGE` (camelCase writes that boundary as a letter-case change, so it is
+   *   only reached together with `'case'`).
+   * - `'displayName'` — the `name` the Schema declares for a property is a spelling of it, in both
+   *   directions: the reader binds it, the writer emits it.
+   *
+   * `false` is the empty set (the canonical key, byte for byte), `true` is every member, a bare
+   * member is a one-member set. Default: `['displayName']` on `core-0.1` — the name in the text is
+   * the name the Schema prints, and nothing else may differ, which is what keeps a minimal core
+   * implementation byte-predictable — and every member on `full` (ruling I-32).
    */
-  keyNames?: KeyMatchMode
+  keyNames?: boolean | KeyNameForm | readonly KeyNameForm[]
   /**
    * What ends a string value: the next line that is **key-shaped at the same indent** (ruling D11
    * grammar, D17 boundary), whatever that key is declared as.
@@ -140,8 +151,18 @@ export interface NObjOptions {
  * Values of the feature switches above. Named for what they switch, because a type name appears in
  * an import with no surrounding prose to infer it from.
  */
-/** How a field label in the text is matched to a schema property name. */
-export type KeyMatchMode = 'literal' | 'normalized'
+/**
+ * One spelling axis of a declared property name. See {@link NObjOptions.keyNames}.
+ * Named for what may differ, so a set of them reads as the permission it grants.
+ */
+export type KeyNameForm = 'case' | 'separators' | 'displayName'
+
+/** Every form `keyNames` can name, in the order the projection lists them. */
+export const KEY_NAME_FORMS: readonly KeyNameForm[] = ['case', 'separators', 'displayName']
+
+/** {@link NObjOptions.keyNames} after the profile default is applied: one flag per form. */
+export type ResolvedKeyNames = Record<KeyNameForm, boolean>
+
 /** What kind of line may end the value of the field above it. */
 export type FieldValueBoundaryMode = 'declared-only' | 'any-field-line'
 /** Whether ``` fence markers are treated as formatting or as content. */
@@ -179,7 +200,12 @@ export interface ResolvedNObjOptions extends NObjOptions {
   emptyValue: EmptyValueMode
   skipDirectives: string[]
   fillMissing: boolean
-  keyNames: KeyMatchMode
+  /**
+   * `keyNames` resolved to one flag per form. Named apart from the option it resolves because the
+   * resolved shape is not a legal option value: a reader that re-derived it would re-pick a profile
+   * default, and the parser must not do that (same reasoning as `isCore`).
+   */
+  keyNameForms: ResolvedKeyNames
   boundaries: FieldValueBoundaryMode
   fences: MarkdownFenceMode
   emphasis: MarkdownEmphasisMode
@@ -205,7 +231,7 @@ export function resolveOptions(options: NObjOptions = {}): ResolvedNObjOptions {
     onDiagnostic: isCore ? undefined : options.onDiagnostic,
     raiseError: options.raiseError,
     fillMissing: isCore ? false : (options.fillMissing ?? false),
-    keyNames: keyNameMatchMode(options),
+    keyNameForms: keyNameFormsOf(options),
     boundaries: options.boundaries ?? 'any-field-line',
     // Ruling D13, option A: model-output tolerances belong to `full`.
     // `core-0.1` must stay reproducible by a minimal implementation, so it takes text literally.
@@ -218,12 +244,44 @@ export function resolveOptions(options: NObjOptions = {}): ResolvedNObjOptions {
 }
 
 /**
- * Which key-name matching mode applies: the explicit switch, otherwise the profile's default
- * (`literal` on `core-0.1`, `normalized` on `full`). Owner ruling 2026-11-08: display names and
- * label normalization are FULL features, so a minimal core implementation stays byte-predictable.
+ * Which name forms apply: the set the caller names, otherwise the profile's default —
+ * `['displayName']` on `core-0.1`, every form on `full` (ruling I-32: the tiers are statements
+ * about these forms, nothing else).
+ *
+ * A name outside {@link KEY_NAME_FORMS} is an error rather than a silently empty set: a typo in a
+ * permission reads as a strictness choice, and strictness looks like success.
  */
-export function keyNameMatchMode(options: NObjOptions = {}): KeyMatchMode {
-  return options.keyNames ?? ((options.profile ?? PROFILE_FULL) === PROFILE_FULL ? 'normalized' : 'literal')
+export function keyNameFormsOf(options: NObjOptions = {}): ResolvedKeyNames {
+  const given = options.keyNames ?? (options.profile === PROFILE_CORE ? ['displayName'] : true)
+  const wanted: readonly KeyNameForm[] =
+    typeof given === 'boolean' ? (given ? KEY_NAME_FORMS : [])
+      : typeof given === 'string' ? [given]
+        : given
+  for (const form of wanted) {
+    if (!KEY_NAME_FORMS.includes(form))
+      throw new TypeError(`keyNames: unknown form ${JSON.stringify(form)} (expected one of ${KEY_NAME_FORMS.join(', ')})`)
+  }
+  const forms = { case: false, separators: false, displayName: false } as ResolvedKeyNames
+  for (const form of wanted) forms[form] = true
+  return forms
+}
+
+/**
+ * `keyNames` in the shape `@isdk/json-repair` reads. The two libraries name the same permission
+ * differently (`keyNames` / `keyMatching`), so the mapping is written once, here, and states every
+ * field: inheriting the repair library's `true` would silently add its separator set and drop the
+ * Schema's display names, which is exactly the drift ruling D14 forbids.
+ *
+ * `displayName` has no counterpart form: a name the Schema declares under `name` is not a spelling
+ * the repair may guess, so it travels as a declared `aliases` entry instead.
+ */
+export interface JsonKeyMatchSpec {
+  /** The forms the repair folds itself. `displayName` is not one of them - see `aliases`. */
+  forms: readonly ('case' | 'separators')[]
+  /** NObj's separator characters, not the repair library's default set. */
+  separators: readonly string[]
+  /** Canonical property name -> the other spellings the Schema declares for it. */
+  aliases: Record<string, readonly string[]>
 }
 
 /**
@@ -235,8 +293,8 @@ export function keyNameMatchMode(options: NObjOptions = {}): KeyMatchMode {
  * Every switch the parse depends on is mapped or stated here; nothing is inherited.
  */
 export interface JsonRepairOptions {
-  /** Separator/case-insensitive key matching: json-repair's form of `keyNames: 'normalized'`. */
-  keyMatching: boolean
+  /** The key-name contract, spelled out: which forms may differ, and which names are declared. */
+  keyMatching: JsonKeyMatchSpec
   /** What ends a captured value: at declared keys only, or at any key-shaped text. */
   stringCaptureStrategy: 'conservative' | 'aggressive'
   /**
@@ -298,10 +356,18 @@ const REPAIR_BASE: LibRepairOptions
     onDiscard: 'report',
   }
 
-export function jsonRepairOptionsOf(options: ResolvedNObjOptions): JsonRepairOptions {
+export function jsonRepairOptionsOf(
+  options: ResolvedNObjOptions,
+  aliases: Record<string, readonly string[]> = {}
+): JsonRepairOptions {
+  const forms = options.keyNameForms
   return {
     ...REPAIR_BASE,
-    keyMatching: options.keyNames === 'normalized',
+    keyMatching: {
+      forms: KEY_NAME_FORMS.filter((form) => form !== 'displayName' && forms[form]) as ('case' | 'separators')[],
+      separators: KEY_SEPARATORS,
+      aliases,
+    },
     stringCaptureStrategy: options.boundaries === 'any-field-line' ? 'conservative' : 'aggressive',
     locate: options.locate,
     // `markers` is deliberately not mapped: the repair rung is handed the raw text, and its own

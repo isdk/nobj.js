@@ -17,7 +17,8 @@ import {
   getObjectKeyRegex,
   isKeyMatch,
   keyPatternRegex,
-  normalizeKeyName,
+  foldKeyLabel,
+  displayNameAliases,
   propertyKeyInfos,
   declaredLabelSet,
   isDeclaredLabel,
@@ -30,7 +31,8 @@ export {
   type NObjOptions,
   type NObjParseOptions,
   type FieldValueBoundaryMode,
-  type KeyMatchMode,
+  type KeyNameForm,
+  type ResolvedKeyNames,
   type MarkdownEmphasisMode,
   type MarkdownFenceMode,
   type PseudoJsonRepairMode,
@@ -45,10 +47,13 @@ export {
   isKeyMatch,
   keyPatternsOf,
   keyPatternRegex,
+  foldKeyLabel,
   normalizeKeyName,
+  displayNameAliases,
   propertyKeyInfos,
   removeKey,
 } from './key-matching'
+export { KEY_SEPARATORS, KEY_SEPARATOR_CLASS } from './field-label'
 export { removeMarkdown, type MarkdownOptions } from './markdown'
 
 /**
@@ -307,18 +312,21 @@ function parseObject(lines: TextLine[], schema: any, options: ResolvedNObjOption
   const isStrict = (options as any)._strictInference;
 
   // Canonical key AND declared display name are both accepted (owner ruling, see keyPatternsOf).
-  const keyInfos = propertyKeyInfos(schema, options);
-  // Tier-aware name set (owner ruling): `full` compares normalized labels, `core-0.1` compares
-  // the literal canonical key only. In core an unrecognized-but-key-shaped line is an UNDECLARED
-  // key (kept, D2) - it must not be silently claimed as "a known key we chose not to bind",
-  // which is what made known labels swallow their neighbours' lines.
-  const normalizedLabels = options.keyNames === 'normalized';
+  const keyInfos = propertyKeyInfos(schema, options)
+  // Which names the text may use is one question with one answer here (ruling I-32): the forms
+  // decide the patterns a line is matched with, the same forms decide whether a key-shaped line is
+  // a KNOWN key. In core an unrecognized-but-key-shaped line is an UNDECLARED key (kept, D2) - it
+  // must not be silently claimed as "a known key we chose not to bind", which is what made known
+  // labels swallow their neighbours' lines.
+  const forms = options.keyNameForms
+  const folding = forms.case || forms.separators
   const knownKeyNames = new Set<string>();
   for (const i of keyInfos) {
-    if (normalizedLabels) { knownKeyNames.add(normalizeKeyName(i.key)); knownKeyNames.add(normalizeKeyName(i.displayName)); }
-    else knownKeyNames.add(i.key);
+    knownKeyNames.add(i.key)
+    knownKeyNames.add(i.displayName)
+    if (folding) { knownKeyNames.add(foldKeyLabel(i.key, forms)); knownKeyNames.add(foldKeyLabel(i.displayName, forms)) }
   }
-  const isKnownKeyName = (name: string) => knownKeyNames.has(normalizedLabels ? normalizeKeyName(name) : name);
+  const isKnownKeyName = (name: string) => knownKeyNames.has(name) || (folding && knownKeyNames.has(foldKeyLabel(name, forms)));
   const skippedNames: string[] = [];
 
   for (const key of Object.keys(properties)) {
@@ -338,7 +346,7 @@ function parseObject(lines: TextLine[], schema: any, options: ResolvedNObjOption
   lines.forEach((line, idx) => {
     if (line.isKeyRemainder) return; // leftover text after a key is that key's value, not a key site
     for (const info of keyInfos) {
-      const pattern = info.patterns.find(pt => keyPatternRegex(pt).test(line.content));
+      const pattern = info.patterns.find(pt => keyPatternRegex(pt, false, forms).test(line.content));
       if (pattern !== undefined) {
         if (baseIndent === null) baseIndent = line.indent;
         // For known properties, we are more lenient but still prefer baseIndent
@@ -451,7 +459,7 @@ function parseObject(lines: TextLine[], schema: any, options: ResolvedNObjOption
     const keyLines: TextLine[] = [];
 
     // Process the line where the key was found: remove the key prefix
-    const regex = getObjectKeyRegex(current.displayName, true, current.pattern);
+    const regex = getObjectKeyRegex(current.displayName, true, current.pattern, options.keyNameForms);
     const content = removeMarkdown(lines[startLineIdx].content, markdownOptionsOf(options));
     const match = regex.exec(content);
     if (match) {
@@ -678,7 +686,7 @@ function parseImplicitList(lines: TextLine[], itemSchema: any, options: Resolved
   for (const line of lines) {
     let matchedKey: string | null = null;
     for (const info of itemKeyInfos) {
-      if (isKeyMatch(line.content, info.patterns)) {
+      if (isKeyMatch(line.content, info.patterns, options.keyNameForms)) {
         matchedKey = info.key;
         break;
       }
@@ -825,7 +833,7 @@ function parseOneOf(lines: TextLine[], candidates: any[], options: ResolvedNObjO
 
     if (schema.type === 'object' && schema.properties) {
       const infos = propertyKeyInfos(schema, options, { skipSkipped: true });
-      const hasKey = lines.some(l => infos.some(i => isKeyMatch(l.content, i.patterns)));
+      const hasKey = lines.some(l => infos.some(i => isKeyMatch(l.content, i.patterns, options.keyNameForms)));
       if (hasKey) return parseNode(lines, schema, options);
     }
     if (schema.type === 'array') {
@@ -909,7 +917,7 @@ async function repairJson(
   options: ResolvedNObjOptions
 ): Promise<{ value: any } | undefined> {
   try {
-    const result = await jsonRepairResult(text, schema, jsonRepairOptionsOf(options))
+    const result = await jsonRepairResult(text, schema, jsonRepairOptionsOf(options, displayNameAliases(schema, options.keyNameForms)))
     const onDiagnostic = options.onDiagnostic
     if (onDiagnostic) for (const dropped of result.discarded) onDiagnostic({ code: 'json_text_dropped', text: dropped })
     return { value: result.value }

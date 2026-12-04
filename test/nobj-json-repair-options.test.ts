@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest'
 import { jsonRepairOptionsOf, resolveOptions } from '../src/options'
-import { NObjParseNext } from '../src/nobj-parse'
+import { KEY_SEPARATORS, NObjParseNext } from '../src/nobj-parse'
+
+/** The key-name contract as the repair library reads it: forms, separators, declared aliases. */
+const spec = (forms: ('case' | 'separators')[], aliases: Record<string, readonly string[]> = {}) => ({
+  forms,
+  separators: KEY_SEPARATORS,
+  aliases,
+})
 
 /** The behaviour the parser relies on from the repair library, stated in src/options.ts (I-40). */
 const REPAIR_BASE = {
@@ -18,9 +25,9 @@ const MAPPED = ['keyMatching', 'stringCaptureStrategy', 'locate']
  * switches the line parser honours. These tests pin the translation and the behaviour it produces.
  */
 describe('jsonRepairOptionsOf - NObj switches -> json-repair switches', () => {
-  it('maps the production defaults (normalized keys, any-field-line boundaries, locating on)', () => {
+  it('maps the production defaults (every key form, any-field-line boundaries, locating on)', () => {
     expect(jsonRepairOptionsOf(resolveOptions())).toEqual({
-      keyMatching: true,
+      keyMatching: spec(['case', 'separators']),
       stringCaptureStrategy: 'conservative',
       locate: true,
       ...REPAIR_BASE,
@@ -28,31 +35,38 @@ describe('jsonRepairOptionsOf - NObj switches -> json-repair switches', () => {
   })
 
   it('maps core defaults and the explicit switches', () => {
+    // core-0.1 buys no folding: what it does buy is the Schema's display name, which travels as an
+    // alias entry (ruling I-32), and aliases come from the Schema, not from the options.
     expect(jsonRepairOptionsOf(resolveOptions({ profile: 'core-0.1' }))).toEqual({
-      keyMatching: false,
+      keyMatching: spec([]),
       stringCaptureStrategy: 'conservative',
       locate: false,
       ...REPAIR_BASE,
     })
-    expect(jsonRepairOptionsOf(resolveOptions({ keyNames: 'literal', boundaries: 'any-field-line' }))).toEqual({
-      keyMatching: false,
+    expect(jsonRepairOptionsOf(resolveOptions({ keyNames: false, boundaries: 'any-field-line' }))).toEqual({
+      keyMatching: spec([]),
       stringCaptureStrategy: 'conservative',
       locate: true,
       ...REPAIR_BASE,
     })
     expect(jsonRepairOptionsOf(resolveOptions({ locate: false }))).toEqual({
-      keyMatching: true,
+      keyMatching: spec(['case', 'separators']),
       stringCaptureStrategy: 'conservative',
       locate: false,
       ...REPAIR_BASE,
     })
   })
 
+  it('hands the repair NObj\'s own separator set and the Schema\'s display names', () => {
+    expect(jsonRepairOptionsOf(resolveOptions(), { capital: ['Capital city'] }).keyMatching)
+      .toEqual(spec(['case', 'separators'], { capital: ['Capital city'] }))
+  })
+
   it('the pseudo-JSON path honours keyNames', async () => {
     const schema = { type: 'object', properties: { 'Official language': { type: 'string' } } }
     expect(await NObjParseNext('{ Official_language: Berlin }', schema, { profile: 'full' }))
       .toMatchObject({ 'Official language': 'Berlin' })
-    expect(await NObjParseNext('{ Official_language: Berlin }', schema, { profile: 'full', keyNames: 'literal' }))
+    expect(await NObjParseNext('{ Official_language: Berlin }', schema, { profile: 'full', keyNames: false }))
       .toMatchObject({ Official_language: 'Berlin' })
   })
 

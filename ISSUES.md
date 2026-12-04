@@ -12,44 +12,6 @@
 
 编号不复用：新条目取历史里出现过的最大编号 +1（`git log -S 'I-<n>' -- ISSUES.md` 查得回旧号用没用过）。
 
-## I-32（未决）声明键匹配的**大小写**在 core-0.1 上就被折了，两套实现因此相反（截至 2026-11-13，9682d3d 起实测）
-
-**怎么发现的**：不是语料发现的，是 `bench/tolerance` 的宽容度阶梯发现的。同一批模型输出按 8 档 reader
-重读，召回评了两路：一路让评分器自己归一化键名（`field-score` 的默认），一路**逐字**匹配声明名。
-`hazard|yaml` 那 8 条在 L1（`core-0.1`）逐字只有 **18.8%**、归一化匹配 **50.0%**（红利 **31.3pp**），
-到 L2（`keyNames: 'normalized'`）逐字也变成 **50.0%**（红利 **0.0**）。也就是说：默认那一路把
-解析器的键名宽容度**完全看不见**了——评分器替解析器做了归一化。顺着这条差异往回查，才看到实现的分歧。
-
-**实测**（同一 schema：`Country` / `Official language`）：
-
-- `nobj-ref`（`src/`，`profile: 'core-0.1'`）：`country: France` → `{"Country":"France"}`；
-  `official_language: Italian` → 保留成自己的键 `"official_language"`。
-- `nobj-py`（`conformance/py/nobj_core.py`，同一 profile）：`country: France` → `{"country":"France"}`。
-
-原因在 `src/key-matching.ts`：`getObjectKeyRegex()` 无条件带 `i`。同文件的注释说 core-0.1
-"matches the literal canonical key, so a minimal implementation stays byte-predictable"——
-`keyNames: 'literal'` 实际只挡住**格式**折叠（`official_language` / `officialLanguage` / `OFFICIAL-LANGUAGE`），
-**不挡大小写**。spec 文本与实现不一致。
-
-**语料缺口**（脚本核过）：改这条之前的 154 条里，**0 条** core-0.1 用例的输入是声明键的大小写变体
-（新增的探针之后是 1 条）。所以两套实现在这里相反，报告仍是 `0 divergence(s)`——证据源有洞，
-不是实现有洞。这与 I-14 同类：语料没写的地方，第二实现就是自由发挥。
-
-**本轮已收口**（不改语义）：新增探针 `kn-casefold-probe-021`（`profile: 'core-0.1'`，
-`expected: "DIVERGENCE_PROBE"`，`ruling` 指向本条）；`conformance/second-impl.test.ts` 把探针改成
-**必须登记**（`OPEN_PROBES` 列出 id 与它等的台账条目，并检查该条目真的在 `ISSUES.md` 里）；
-`bench/tolerance/ladder.mts` 的 L1/L2 标签改正——L1 是"声明键"（大小写照折），L2 买的是**格式折叠**，
-并加了一个测量测试钉住 `L1 → ['Country','official_language']`、`L2 → ['Country','Official language']`。
-
-**待裁决**（改哪边都会改变第二实现的结果，所以先写裁决再动实现）：
-
-- **路 A**：承认"声明键匹配大小写不敏感"属于 core-0.1 → 改 spec 文本（`keyNames: 'literal'` 的定义
-  写明只管格式），`nobj-py` 对齐 JS。代价：core 的"字节可预测"承诺变窄，第三方最小实现必须实现折叠。
-- **路 B**：core-0.1 严格逐字（JS 去掉 `i`）→ 代价实测过一部分：`hazard|yaml` 那批里 31.3pp 的字段
-  本来靠大小写/格式命中，严格逐字后要靠 L2 才救得回来。生产用 `full`，不受影响；受影响的是 core 档用户。
-
-裁决前，这条在报告里显示为 **open disagreement**（见 I-33），不计入 divergence。
-
 ## I-38（未决）同级缩进不等宽 / 制表符混用时，core-0.1 上两套实现给出**三种相反结果**，参考实现**静默丢字段**（截至 2026-11-29，aa383df 起实测）
 
 **怎么发现的**：外部提问"一个字段缩进 2 空格、另一个 3 空格、还有一个 4 空格，算同一层吗？空格和 tab 混用呢？"。
@@ -188,3 +150,23 @@ full 4 条钉伪 JSON 通道与切分处）。钉行为的测试：`test/nobj-pa
 - ladder 的 L7 括号档按库默认跑（`json5`），与 NObj 钉的 `json` 差一条规则：括号那一行与 NObj 各档在**沾
   反斜杠的字节上不可比**（现在没有这样的字节，所以表看起来齐平）。该不该写进 L7 的 note，在重新 derive 那个
   提交里定。
+
+## I-42（未裁决，已实测）标签里多一个空格：这个字段在 `core-0.1` 上**不是字段**，静默消失或被吞进上一个值（截至 2026-12-04）
+
+`src/field-label.ts` 的 `FIELD_LABEL_PATTERN` 只允许标签内**单个**空格（1-3 词）。模型把声明名写成
+`Official  language: I`（两个空格）时，这一行根本不是 field 行：
+
+- 单独一行：`core-0.1` → `{}`，**没有 diagnostic**（`full` 且不开 `separators` 同样是 `{}`）；
+- 前一行是字段时，这一行被当续行**吞进上一个值**：`Foo: A` + `Foo  bar: I` → `{"Foo":"A\nFoo  bar: I"}`。
+
+`full` 的默认（三条拼写形式全买）认它——语料 `kn-alias-004` 钉住。两套实现在这里**一致**（`nobj-py` 的
+`FIELD_LABEL_RE` 同样只允许单空格），所以不是分歧，是**没人裁决的静默损失**。D18 把形式拆开后这条更醒目：
+`separators` 明说"分隔符可以是一串"，但那是买来的容错；而"声明名逐字"是 core 的承诺，承诺之外的那一行
+连"它是一个字段"都不算，于是值整个丢了。
+
+要选的是：**(A)** 标签内的空格数属于键语法、跨档位宽容（那 core 的字节承诺要写明例外）；**(B)** core 只认
+单空格，但这类行必须发 diagnostic，且不得被吞进上一个值；**(C)** 维持现状（模型输出里这类行有多少未测）。
+
+顺带一条**契约巧合**（同一文件）：`KEY_ANNOTATION_PATTERN` 让声明的 display 名 `Temperature (C):` 读得回来，
+靠的是标签后面的括号注释被剥掉，不是"显示名可以带括号"这条契约。未声明的 `Foo (x): v` 读回的键是 `Foo`。
+要不要把它升格成契约，未裁决。

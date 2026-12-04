@@ -68,16 +68,19 @@ describe('the grammar is tier-independent (core-0.1 and full agree)', () => {
   })
 })
 
-describe('the binding of a label is tier-dependent (D10 names the alias set, D13 puts it in full)', () => {
+describe('the binding of a declared label follows the keyNames forms (I-32 supersedes the tier split of D10/D13)', () => {
   const schema = { type: 'object', properties: { official_language: { type: 'string', name: 'Official language' } } }
 
-  it('full binds the display label to the canonical key', async () => {
+  it('full binds the display label to the canonical key, however it is spelled', async () => {
     expect(await NObjParseNext('Official language: Italian', schema)).toEqual({ official_language: 'Italian' })
+    expect(await NObjParseNext('OFFICIAL LANGUAGE: Italian', schema)).toEqual({ official_language: 'Italian' })
   })
 
-  it('core-0.1 keeps the label it was given and does not bind it', async () => {
+  it('core-0.1 binds the same name, but byte for byte', async () => {
     expect(await NObjParseNext('Official language: Italian', schema, { profile: 'core-0.1' }))
-      .toEqual({ 'Official language': 'Italian' })
+      .toEqual({ official_language: 'Italian' })
+    expect(await NObjParseNext('official language: Italian', schema, { profile: 'core-0.1' }))
+      .toEqual({ 'official language': 'Italian' })
   })
 })
 
