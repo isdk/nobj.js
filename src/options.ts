@@ -191,8 +191,9 @@ export interface NObjOptions {
    * put it, since the text already gave that field a home. A key the Schema does not declare is
    * never re-adopted, and nothing crosses a level.
    *
-   * `full` only, default `false`: it is a tolerance, and whether it earns its keep is a measured
-   * question (`bench/model-write/probes/reader-option-ablation.mts`), not an assumption. `core-0.1`
+   * `full` only, default `false`: it is a tolerance, and a cheap one. Measured on recorded model output
+   * (`bench/model-write/probes/reader-option-ablation.mts` in `@isdk/nobj-paper`), turning it on moves
+   * field recall by 0 at both sizes: what it buys is the report below, not the recall. `core-0.1`
    * carries no such switch. Deliberately not mapped into `@isdk/json-repair` — the JSON channel reads
    * no structure from indentation (ruling D14 asks for a mapping or a statement; this is the statement).
    */
