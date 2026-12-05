@@ -105,6 +105,8 @@ pinned version is printed next to the number.
 `locate: true` lets that rung **find** the JSON inside the text instead of reading the text as one
 document: `---\n{capital: Berlin}\n...` and `{"capital":"Berlin"}\nHope this helps` are read as the
 document plus wrapper, and what was thrown away is reported (`onDiagnostic`, code `json_text_dropped`).
+A member dropped because the Schema forbids undeclared keys is not wrapper text: it is reported as
+`dropped_key { key, line }`, the same record the line parser gives for the same violation.
 It also widens the gate: text whose document body is bracket-delimited once the lines around it are
 ignored reaches the rung. A line-channel text that merely mentions brackets (`note: see {foo}`) stays
 in the line channel, and `fences: 'off'` still keeps fence markers as text — locating does not undo a
@@ -179,7 +181,7 @@ pruneEmptyValues(value, { maxDepth: 3 })
 | `stringifyNObj(value, schema?, options?)` | value → text | thin wrapper over `textify` (`@isdk/ai-tool`); defaults `objectPrefix:''` / `arrayPrefix:'-'` / `indent:2` / `inlineStyle:'never'` / `stringQuoting:'auto'`, all overridable |
 | `pruneEmptyValues(value, options?)` | value → value | helper: drop `''` / `[]` / `{}` (optionally `null` / `0` / `false`), with recursion-depth control |
 
-Key `options`: `profile` (`'core-0.1' | 'full'`, default `full`), `emptyValue` (`drop | null | raw | byType`, default `drop`, ignored on core), `skipDirectives` (default `['$source']`), `onDiagnostic` (fires when `additionalProperties: false` drops an undeclared key, or when the pseudo-JSON rung drops wrapper text; never on core), plus the six tolerance switches above.
+Key `options`: `profile` (`'core-0.1' | 'full'`, default `full`), `emptyValue` (`drop | null | raw | byType`, default `drop`, ignored on core), `skipDirectives` (default `['$source']`), `onDiagnostic` (fires when an undeclared key is dropped — on either channel, under the same name — or when the pseudo-JSON rung drops wrapper text; never on core), plus the six tolerance switches above.
 
 The grammar and matching helpers are public, because a second implementation has to reproduce them and
 tooling wants them: `fieldLabelOfLine` / `lineLooksLikeField` ("is this line a field?", `field-label.ts`),

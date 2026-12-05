@@ -58,6 +58,40 @@ describe('D2 — undeclared keys enter the result', () => {
     expect(seen).toEqual([{ code: 'dropped_key', key: 'Zzz', line: 2 }])
   })
 
+  it('the pseudo-JSON channel names a dropped undeclared key the same way, with its line', async () => {
+    // one contract violation, one name: which channel read the bytes may not decide what a consumer
+    // filtering on `dropped_key` can see
+    const strict = { ...schema, additionalProperties: false }
+    const seen: any[] = []
+    const r = await NObjParseNext('{ "A": "one",\n  "Zzz": "noise" }', strict, { onDiagnostic: d => seen.push(d) })
+    expect(r).toEqual({ A: 'one' })
+    expect(seen).toEqual([{ code: 'dropped_key', key: 'Zzz', line: 2 }])
+  })
+
+  it('prose that ends in a colon is wrapper text, not a dropped key', async () => {
+    const strict = { ...schema, additionalProperties: false }
+    const seen: any[] = []
+    const r = await NObjParseNext('sure:\n{ "A": "one", "Zzz": "noise" }\nthanks!', strict, {
+      onDiagnostic: d => seen.push(d),
+    })
+    expect(r).toEqual({ A: 'one' })
+    expect(seen.filter(d => d.code === 'dropped_key')).toEqual([{ code: 'dropped_key', key: 'Zzz', line: 2 }])
+    expect(seen.map(d => d.text).filter(Boolean)).toEqual(['sure:', 'thanks!'])
+  })
+
+  it('wrapper text the locator gave up stays `json_text_dropped`', async () => {
+    const strict = { ...schema, additionalProperties: false }
+    const seen: any[] = []
+    const r = await NObjParseNext('sure, here it is:\n{ "A": "one", "Zzz": "noise" }\nthanks!', strict, {
+      onDiagnostic: d => seen.push(d),
+    })
+    expect(r).toEqual({ A: 'one' })
+    const codes = seen.map(d => d.code)
+    expect(codes).toContain('dropped_key')
+    expect(codes).toContain('json_text_dropped')
+    expect(seen.filter(d => d.code === 'dropped_key')).toEqual([{ code: 'dropped_key', key: 'Zzz', line: 2 }])
+  })
+
   it('core profile never emits diagnostics', async () => {
     const seen: any[] = []
     const strict = { ...schema, additionalProperties: false }

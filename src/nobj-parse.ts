@@ -987,11 +987,68 @@ async function repairJson(
   try {
     const result = await jsonRepairResult(text, schema, jsonRepairOptionsOf(options, displayNameAliases(schema, options.keyNameForms)))
     const onDiagnostic = options.onDiagnostic
-    if (onDiagnostic) for (const dropped of result.discarded) onDiagnostic({ code: 'json_text_dropped', text: dropped })
+    if (onDiagnostic) reportRepairedText(text, result, onDiagnostic)
     return { value: result.value }
   } catch (err) {
     // A text that cannot be made into JSON is not a failure: the line parser reads it (ruling D6).
     return undefined
+  }
+}
+
+/**
+ * What the repair gave up, told in the name the caller filters on. Wrapper prose is `json_text_dropped`
+ * (ruling D13: a tolerance that discards content says so). A member dropped because the Schema's
+ * `additionalProperties` forbids undeclared keys is the same contract violation the line parser reports,
+ * so it is reported as `dropped_key { key, line }` too — which channel read the bytes may not decide
+ * whether a consumer watching for dropped keys can see it.
+ *
+ * The library flags that it dropped an undeclared key and hands back the member's text, so the key and
+ * the line it sits on are read back out of that text.
+ */
+function reportRepairedText(text: string, result: any, onDiagnostic: NonNullable<ResolvedNObjOptions['onDiagnostic']>): void {
+  const droppedKeys = (result.flags ?? []).includes('undeclared-keys-dropped')
+  const survived = new Set<string>()
+  collectValueKeys(result.value, survived)
+  for (const dropped of result.discarded ?? []) {
+    const key = droppedKeys ? droppedMemberKey(dropped) : null
+    if (key === null || survived.has(key)) {
+      onDiagnostic({ code: 'json_text_dropped', text: dropped })
+      continue
+    }
+    const at = text.indexOf(dropped)
+    onDiagnostic({ code: 'dropped_key', key, line: at < 0 ? 1 : text.slice(0, at).split('\n').length })
+  }
+}
+
+/**
+ * The key of a dropped JSON member. A member is `key: value` with a value: prose that ends in a colon
+ * (`sure:`) has none, and prose with a sentence after it (`Note: see the docs`) has one that is not a
+ * value. Those are texts the locator gave up, and they stay reported as what they are.
+ */
+function droppedMemberKey(dropped: string): string | null {
+  const quoted = /^\s*"((?:[^"\\]|\\.)+)"\s*:\s*/.exec(dropped)
+  const bare = quoted ? null : /^\s*([^"{},:\[\]\n]+?)\s*:\s*/.exec(dropped)
+  const head = (quoted ?? bare) as RegExpExecArray | null
+  if (!head) return null
+  return isMemberValue(dropped.slice(head[0].length)) ? (quoted ? quoted[1] : (bare as RegExpExecArray)[1].trim()) : null
+}
+
+/** A value as it is written in a document: JSON's own, or one bare token (`France`, `42`, `2026-12-05`). */
+function isMemberValue(rest: string): boolean {
+  const value = /^("(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null|[[{])/.test(rest)
+  return value || /^[\w$\u4e00-\u9fff.\-]+$/.test(rest.trim())
+}
+
+/** The key names the repaired value still carries, at any depth. */
+function collectValueKeys(value: unknown, into: Set<string>, depth = 0): void {
+  if (depth > 1000 || value === null || typeof value !== 'object') return
+  for (const entry of Array.isArray(value) ? value : Object.entries(value)) {
+    if (Array.isArray(value)) collectValueKeys(entry, into, depth + 1)
+    else {
+      const [key, child] = entry as [string, unknown]
+      into.add(key)
+      collectValueKeys(child, into, depth + 1)
+    }
   }
 }
 

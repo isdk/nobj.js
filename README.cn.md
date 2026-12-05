@@ -86,6 +86,7 @@ NObj 自己的参数对象**不再**直接传进去——两边名字不重叠�
 凡是依赖该库才成立的基准数字，旁边必须打印被钉住的版本号。
 `locate: true` 让这一层在文本里**找出** JSON，而不是把整段文本当一个 JSON 文档：`---\n{capital: Berlin}\n...`、
 `{"capital":"Berlin"}\nHope this helps` 读成「文档 + 包装」，被丢掉的包装会上报（`onDiagnostic`，code `json_text_dropped`）。
+因契约不许未声明键而丢掉的成员不是包装文本：它按 `dropped_key { key, line }` 上报，与行通道同一条记录。
 它同时放宽入口闸门：去掉首尾杂乱行之后文档体是括号包裹的，就进这一层。只是**提到**括号的行文本
 （`note: see {foo}`）仍走行通道；`fences: 'off'` 下围栏标记仍是文本——定位不得推翻调用者关掉的开关。
 
@@ -144,7 +145,7 @@ pruneEmptyValues(value, { maxDepth: 3 }) // 数据裁剪 helper（喂给下一�
 | `stringifyNObj(value, schema?, options?)` | 值 → 文本 | 薄封装 `textify`（`@isdk/ai-tool`）；默认 `objectPrefix:''`/`arrayPrefix:'-'`/`indent:2`/`inlineStyle:'never'`/`stringQuoting:'auto'` |
 | `pruneEmptyValues(value, options?)` | 值 → 值 | helper：裁掉 `''`/`[]`/`{}`（可选 `null`/`0`/`false`），支持递归深度控制 |
 
-`options` 关键字段：`profile`（`'core-0.1' | 'full'`，默认 `full`）、`emptyValue`（`drop | null | raw | byType`，默认 `drop`，core 档忽略）、`skipDirectives`（默认 `['$source']`）、`onDiagnostic`（`additionalProperties: false` 丢键、或伪 JSON 通道丢掉包装文本时回调，core 档不发），加上上面六个容错开关。
+`options` 关键字段：`profile`（`'core-0.1' | 'full'`，默认 `full`）、`emptyValue`（`drop | null | raw | byType`，默认 `drop`，core 档忽略）、`skipDirectives`（默认 `['$source']`）、`onDiagnostic`（丢未声明键时回调——两条通道同一名目——以及伪 JSON 通道丢掉包装文本时；core 档不发），加上上面六个容错开关。
 
 语法与匹配的 helper 是公开的，因为第二个实现必须复现它们、外部工具也需要它们：`fieldLabelOfLine` / `lineLooksLikeField`（「这行算不算一个字段？」，`field-label.ts`）、`normalizeKeyName` / `keyPatternsOf` / `isKeyMatch`（「这个标签指哪个 schema 属性？」，`key-matching.ts`）、`removeMarkdown`（「文本清理」，`markdown.ts`）、`jsonRepairOptionsOf`。**一个问题一个文件**，`nobj-parse.ts` 只负责排序。
 

@@ -12,25 +12,6 @@
 
 编号不复用：新条目取历史里出现过的最大编号 +1（`git log -S 'I-<n>' -- ISSUES.md` 查得回旧号用没用过）。
 
-## I-44（未决，2026-12-05 实测）未声明键在两条通道**都被丢**，但报的形状不同：`dropped_key` 还是 `json_text_dropped`
-
-契约写 `additionalProperties: false`，同一个意图的两条通道（`profile: 'full'`）：
-
-| 输入 | 值 | 诊断 |
-| --- | --- | --- |
-| `A: x` / `B: y` | `{"A":"x"}` | `dropped_key { key: 'B', line: 2 }` |
-| `{ "A": "x", "B": "y" }` | `{"A":"x"}` | `json_text_dropped { text: '"B": "y"' }` |
-
-**值一致**（两边都丢），代价的**形状不一致**：行通道给出键名与行号，伪 JSON 通道只给出被丢的文本——
-那条是依赖 `RepairResult.discarded` 里的条目，NObj 原样转发（`src/nobj-parse.ts` 里的 `repairJson()`）。
-只按 `dropped_key` 过滤的消费方，在伪 JSON 读法下什么都看不到。影响面在证据仓量过：
-`bench/model-write/README.md` 的 P5 表，`additionalProperties:false` 把造出的键从 62 压到 0。
-
-**未决的是形状**：伪 JSON 通道丢未声明键要不要也记成 `dropped_key`（键名 + 位置），还是“这段文本被丢了”
-就是它的记录。归一要在依赖给的文本里认回键名；不归一则保住 D13 的底线（丢了必有记录），但同一个契约
-违规有两个名字。依赖侧自己另有未声明键的诊断名，NObj 不转发——**转发哪几条、翻到什么形状**是同一件事
-的另一半（与 D14“同一字节不得两个通道两个读法”相邻：现在是同一个丢法、两个记法）。
-
 ## I-40（已钉住、已重测；留一个未裁决的设计问题）依赖的**默认开关**会渗进 ladder 的档位含义：括号必须钉住那一次发布
 
 **怎么发现的**：发布 0.2.0 之后跑 `bench/tolerance/ladder.test.mts`，`brackets the NObj ladder ...` 那条红了——

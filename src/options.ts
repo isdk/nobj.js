@@ -28,7 +28,11 @@ export type NObjProfile = typeof PROFILE_CORE | typeof PROFILE_FULL
  */
 export type EmptyValueMode = 'drop' | 'null' | 'raw' | 'byType'
 
-/** An undeclared key dropped by `additionalProperties: false` (the `full` profile only). */
+/**
+ * An undeclared key dropped because the Schema's `additionalProperties` forbids it (the `full` profile
+ * only). Reported under this name on either channel: the line parser drops the line, and the pseudo-JSON
+ * rung drops the member. Which channel read the bytes does not decide whether a consumer can see it.
+ */
 export interface NObjDroppedKeyDiagnostic {
   code: 'dropped_key'
   key: string
