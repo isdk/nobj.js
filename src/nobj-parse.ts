@@ -901,7 +901,13 @@ function parsePrimitive(lines: TextLine[], schema: any, options: ResolvedNObjOpt
   // `note: C:\Users` and decoded nothing, so `line1\nline2` lost the backslash without gaining a
   // newline - and the core-0.1 reference implementation kept both bytes. The backslash that hid a
   // separator from a splitter is removed where the split happens, not here.
-  if (quoted) text = decodeJsonEscapes(text)
+  if (quoted) {
+    // Recorded before the decode: the sequences are what the text wrote, and after decoding they are
+    // either gone (a JSON escape) or still sitting in the value with no mark on them.
+    const bad = invalidEscapesOf(text)
+    if (bad.length) options.onDiagnostic?.({ code: 'invalid_escape', line: lineOf(lines), escapes: bad })
+    text = decodeJsonEscapes(text)
+  }
 
   return text;
 }
@@ -1103,13 +1109,15 @@ async function repairJson(
  * (ruling D13: a tolerance that discards content says so). A member dropped because the Schema's
  * `additionalProperties` forbids undeclared keys is the same contract violation the line parser reports,
  * so it is reported as `dropped_key { key, line }` too — which channel read the bytes may not decide
- * whether a consumer watching for dropped keys can see it.
+ * whether a consumer watching for dropped keys can see it. The library's `invalid-escape` flag is
+ * forwarded under `invalid_escape` for the same reason (I-41).
  *
  * The library flags that it dropped an undeclared key and hands back the member's text, so the key and
  * the line it sits on are read back out of that text.
  */
 function reportRepairedText(text: string, result: any, onDiagnostic: NonNullable<ResolvedNObjOptions['onDiagnostic']>): void {
-  const droppedKeys = (result.flags ?? []).includes('undeclared-keys-dropped')
+  const flags: string[] = result.flags ?? []
+  const droppedKeys = flags.includes('undeclared-keys-dropped')
   const survived = new Set<string>()
   collectValueKeys(result.value, survived)
   for (const dropped of result.discarded ?? []) {
@@ -1120,6 +1128,14 @@ function reportRepairedText(text: string, result: any, onDiagnostic: NonNullable
     }
     const at = text.indexOf(dropped)
     onDiagnostic({ code: 'dropped_key', key, line: at < 0 ? 1 : text.slice(0, at).split('\n').length })
+  }
+  // The library notices a backslash it could not read as an escape and names no position for it, so the
+  // position is read back out of the text it was handed — the same way a dropped key's line is found.
+  if (flags.includes('invalid-escape')) {
+    text.split('\n').forEach((line, i) => {
+      const escapes = invalidEscapesInLine(line)
+      if (escapes.length) onDiagnostic({ code: 'invalid_escape', line: i + 1, escapes })
+    })
   }
 }
 
@@ -1205,6 +1221,44 @@ function decodeJsonEscapes(text: string): string {
     out += char // not an escape JSON defines: the backslash is content
   }
   return out
+}
+
+/**
+ * The backslash sequences in a value that strict JSON defines no escape for, in the order they appear
+ * and folded to distinct ones: the same `\\d` twice is one thing the reader declined to decode, not two
+ * events. The rule is read off the same table {@link decodeJsonEscapes} decodes from, so the record and
+ * the behaviour cannot drift apart.
+ */
+function invalidEscapesOf(text: string): string[] {
+  const found: string[] = []
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== '\\') continue
+    const next = text[i + 1]
+    if (next === undefined) {
+      found.push('\\') // a trailing backslash hides nothing
+      continue
+    }
+    if (JSON_ESCAPE_MAP[next] !== undefined) {
+      i++
+      continue
+    }
+    if (next === 'u' && /^[0-9a-fA-F]{4}$/.test(text.slice(i + 2, i + 6))) {
+      i += 5
+      continue
+    }
+    found.push(`\\${next}`)
+  }
+  return [...new Set(found)]
+}
+
+/**
+ * The same question asked of a whole written line, looking only inside its quoted spans: outside
+ * quotes a backslash is never syntax (ruling D15), so a bare `C:\Users` is content and says nothing.
+ */
+function invalidEscapesInLine(line: string): string[] {
+  const found: string[] = []
+  for (const span of line.match(/"((?:[^"\\]|\\.)*)"/g) ?? []) found.push(...invalidEscapesOf(span.slice(1, -1)))
+  return [...new Set(found)]
 }
 
 /** Quoted literal → regex source, so a separator string cannot be read as a pattern. */
