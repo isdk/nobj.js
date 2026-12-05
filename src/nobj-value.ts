@@ -17,7 +17,7 @@
  */
 import type { JSONSchemaLike } from './types'
 import { type NObjOptions, type ResolvedNObjOptions, isSkippedProperty, resolveOptions } from './options'
-import { childSchemaOf, declaredTypes, itemSchemaOf, propertiesOf, schemaAllowsNull } from './schema-walk'
+import { childSchemaOf, declaredTypes, itemSchemaOf, propertiesOf } from './schema-walk'
 
 /** Marker: the key / element must be omitted. */
 const SKIP = Symbol('nobj.skip')
@@ -100,9 +100,12 @@ function adjustValue(value: any, schema: any, opts: ResolvedNObjOptions): any {
 function emptyValueFor(schema: any, opts: ResolvedNObjOptions): any {
   switch (opts.emptyValue) {
     case 'null':
-      // `Key: null` only round-trips as null when the schema permits null;
-      // otherwise the reader would produce the string "null".
-      return schemaAllowsNull(schema) ? null : SKIP
+      // The caller asked for an empty value to be written as null, and the reader does not overrule
+      // that because the declared type forbids null (ruling D26): whether the result then violates
+      // the contract is the Schema layer's report, not a reason to make the field disappear. The old
+      // guard solved a different problem — reading `Key: null` as *text* under a string type yields the
+      // string "null" — which a written null from the repair rung never has.
+      return null
 
     case 'raw': {
       // raw = the source text as-is; an empty block is the empty string.

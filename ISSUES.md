@@ -12,26 +12,45 @@
 
 编号不复用：新条目取历史里出现过的最大编号 +1（`git log -S 'I-<n>' -- ISSUES.md` 查得回旧号用没用过）。
 
-## I-46（2026-12-05 实测：`emptyValue` 只管一条通道；已提上游 isdk/json-repair.js#3）同一个空值，一边丢键、一边给空串
+## I-48（2026-12-05：`emptyValue: 'byType'` 在伪 JSON 档给不出按类型的形状；已提上游 isdk/json-repair.js#6）
 
-**怎么复现**：`profile:'full'`，schema `{ type:'object', properties:{ V:{} } }`。
+**怎么复现**：`profile:'full'`，`emptyValue:'byType'`，schema `{ S: string, L: array<string> }`。
 
-| `emptyValue` | 行通道 `V:` | 伪 JSON 通道 `{ "V": }` |
+| 输入 | 行通道（`pseudoJson:'off'`） | 伪 JSON 档（`pseudoJson:'repair'`） |
 | --- | --- | --- |
-| `'drop'`（默认） | `{}`（键不见） | `{ V: "" }` |
-| `'null'` | `{ V: null }` | `{ V: "" }` |
-| `'raw'` | `{ V: "" }` | `{ V: "" }` |
-| `'by-type'` | `{}` | `{ V: "" }` |
+| `S:\nL:` | `{ S: "", L: [] }` | — |
+| `{ S:, L: }` | — | `{ S: "", L: "" }` |
 
-（`V` 声明成 `string` 时 `'null'` 也给 `{}`——契约不允许 null 就不造 null；`string|null` 时才给 `null`。）
+**为什么现在还不等**：`byType` 要的是**声明类型**暗示的空的形状（`string`→`""`、`array`→`[]`、`object`→`{}`、
+`boolean`/`number` 按 drop），而依赖那把开关（`emptyValue: 'keep'|'drop'|'null'`）是**整篇文档一个设置**，
+per-member 的答案只有拿着 Schema 的一方给得出。
 
-**为什么算缺陷**：`emptyValue` 是 NObj 的开关，不是档位常量，而伪 JSON 通道当它是空气。契约写“空值丢”，
-模型把字段写成 `{ "V": }` 时空值就回来了 —— 与 I-25 / I-41 / I-44 / I-45 同族：通道决定语义。
+**缺的只是名字**：库内部已经记下每个被留空的成员——`EmptyMember { path, key, created }`
+（`json-repair/src/parser.ts:45`），并随候选一路带到 `settleEmptyMembers()`；但公开的 `RepairResult`
+（`src/types.ts:456`）不返回它，实测 `r.emptyMembers === undefined`。上游 issue 要的就是这一行。
 
-**为什么不在 NObj 后处理**：空值是库**造出来**的（`{ "V": }` 里那个键本来没有值），而且造完就把两条不同的
-话揉成同一个 `""`：`V:`（没值）与 `"V": ""`（一个空串）出来都是 `""`、都不带 flag。事后处理只能瞎猜，
-区分不了——只有造它的那一层还知道当时是哪一种。
+**今天的 interim（已钉，不藏）**：`REPAIR_EMPTY_VALUE` 把 `byType` 映射成 `'keep'`（三者里不丢信息的那个），
+行通道保留按类型形状。这一半**不进语料、不进论文**，只有 `test/nobj-empty-value-channels.test.ts` 把它
+钉成"已知 interim"。上游给了列表之后：NObj 在 repair 返回之后按 `path` 自己定形状（不损失信息，因为库
+说了是哪个成员被留空），再补语料、重导证据。
 
-**已提上游**：[isdk/json-repair.js#3](https://github.com/isdk/json-repair.js/issues/3)（2026-12-05）要
-`emptyValues?: 'keep' | 'drop' | 'null'`（默认 `'keep'` = 今天的行为）加一条“这是造出来的空值”的 flag。
-NObj 这边不动：库落地以后 `LibrarySwitchesAllNamed` 会逼着把新开关点名，`REPAIR_BASE` 写上一行就接上。
+## I-49（2026-12-05 实测：写到一半断掉的 JSON 根本到不了伪 JSON 档，`dangling` 那半边够不着）
+
+**怎么复现**：`profile:'full'`，`pseudoJson:'repair'`，输入 `{ A: x, B:`（被 max tokens 截断的典型形状）。
+
+- NObj：`{}`，`onDiagnostic` 一条不报。
+- 直接问库（`jsonRepairResult('{ A: x, B:', schema, { dangling:true, emptyValue:'null' })`）：
+  `{ A: "x", B: null }`，并带 flag `truncated-candidate`。
+
+**为什么**：门是 `isJsonObjectText()`（`src/nobj-parse.ts` 里 `isJsonObjectText` / `stripChatterEdges`），要求文本
+——或去掉外壳之后的正文——**两端**都是括号。截断的正文右端没有闭括号，于是 NObj 不 ask，直接走行通道，
+而行通道认不出一行 `{ A: x, B:` 里的字段。结果：`REPAIR_BASE.dangling: true` 只在"括号闭合、多一个逗号或
+空成员"这类形状上真的生效，截断那一半够不着。
+
+**未决两问**（要先裁决再动代码）：
+
+1. 门在 `dangling` 开着时是否该接受"只有开括号"的正文——这是 `dangling` 的既有语义，还是要一把新开关？
+2. 走到行通道而一个字段都没认出来（`{}`）时该不该有记录：今天静默，读起来像"这份输出里没有我们要的字段"，
+   实际是"这份输出被切断了"。
+
+语料里今天没有任何"括号没闭上"的用例（实测：0 条），所以这件事既没被裁决也没被钉住。

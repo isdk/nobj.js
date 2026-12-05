@@ -121,9 +121,12 @@ describe('adjustNObjValue — the shared low-level adjustment', () => {
       .toEqual({ B: 'x', List: ['y'], Nil: null })
   })
 
-  it('null: only where the schema permits null', () => {
+  it('null: writes null, and the declared type does not overrule the caller (ruling D26)', () => {
+    // `C` is declared `string`, which forbids null. The reader used to drop the key instead, which
+    // hid the fact that the caller's switch and the contract disagree — the Schema layer's report is
+    // where that belongs (the same division ruling D13 draws).
     const schema = { type: 'object', properties: { A: { type: ['string', 'null'] }, C: str } }
-    expect(adjustNObjValue({ A: undefined, C: undefined }, schema, { emptyValue: 'null' })).toEqual({ A: null })
+    expect(adjustNObjValue({ A: undefined, C: undefined }, schema, { emptyValue: 'null' })).toEqual({ A: null, C: null })
   })
 
   it('raw: the source text as-is, never a fabricated container', () => {

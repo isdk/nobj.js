@@ -17,10 +17,10 @@
  * own defaults (`objectPrefix: '*'`, `inlineStyle: 'auto'`) do not round-trip.
  */
 import { TextifyRawText, type TextifyInlineOptions, type TextifyInlineStyleMode, type TextifyNestedArrayStyle, type TextifyStringQuoting, textify } from '@isdk/ai-tool'
-import { resolveOptions, type NObjOptions } from './options'
+import { resolveOptions, type NObjOptions, type ResolvedNObjOptions } from './options'
 import type { JSONSchemaLike } from './types'
 import { adjustResolvedNObjValue } from './nobj-value'
-import { childSchemaOf, itemSchemaOf } from './schema-walk'
+import { childSchemaOf, itemSchemaOf, schemaAllowsNull } from './schema-walk'
 
 /** Rendering knobs on top of the shared {@link NObjOptions}. */
 export interface NObjRenderOptions extends NObjOptions {
@@ -66,6 +66,8 @@ export function stringifyNObj(value: any, schema?: JSONSchemaLike, options: NObj
   let displayValue = useNames ? applyDisplayNames(adjusted, schema) : adjusted
   // an `x-sep` array is read from one line of separator-separated text, so write it that way
   displayValue = foldSeparatorArrays(displayValue, schema)
+  // spelled last: this shape is for the writer alone, and the fold above rebuilds every object it walks
+  displayValue = spellNulls(displayValue, schema, resolved)
   return textify(displayValue, textifyOptions(options))
 }
 
@@ -78,6 +80,35 @@ function textifyOptions(options: NObjRenderOptions) {
     stringQuoting: options.stringQuoting ?? 'auto',
     nestedArrayStyle: options.nestedArrayStyle ?? 'inline',
   }
+}
+
+/**
+ * Spell a null in a shape the reader of **these same options** reads back as null (ruling D26).
+ *
+ * Where the declared type allows null, or declares no type at all, the word is readable: the line
+ * channel reads a bare `null` as null exactly when the schema does not say otherwise (ruling D22).
+ * Where a type *forbids* null, the word reads back as the text "null", and the format has no other
+ * word for it — but `emptyValue: 'null'` is precisely the mode that says an empty member means null,
+ * so the empty member is the spelling that comes back unchanged. The reader no longer refuses to
+ * write null because of the type (that refusal hid a contract violation); the writer instead picks the
+ * shape that survives, which is where knowing the type belongs.
+ */
+function spellNulls(value: any, schema: JSONSchemaLike | undefined, resolved: ResolvedNObjOptions): any {
+  if (resolved.emptyValue !== 'null')
+    return value
+  if (value instanceof TextifyRawText)
+    return value // already the writer's own text; rebuilding it would expose its `text` property
+  if (value === null)
+    return schemaAllowsNull(schema) ? value : new TextifyRawText('')
+  if (Array.isArray(value))
+    return value.map(item => spellNulls(item, itemSchemaOf(schema), resolved))
+  if (value && typeof value === 'object') {
+    const out: Record<string, any> = {}
+    for (const [key, child] of Object.entries(value))
+      out[key] = spellNulls(child, childSchemaOf(schema, key), resolved)
+    return out
+  }
+  return value
 }
 
 /** Rewrite property keys to their schema `name`, mirroring what the parser reads. */

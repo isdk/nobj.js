@@ -487,6 +487,32 @@ export interface JsonRepairOptions {
    * does not declare; a level that writes its own keyword outranks this default either way.
    */
   additionalProperties: boolean | object
+  /**
+   * How a member the model named and then gave no value to comes out — the library's word for the
+   * question NObj calls `emptyValue`. Its domain is three, not ours: `'keep'` leaves the empty text
+   * the parse produced, `'drop'` leaves the member out, `'null'` writes JSON's null. It never
+   * touches an empty string the model actually wrote: that is content on either channel (ruling D26).
+   * `byType` has no counterpart here, because it asks what shape the *declared type* implies and this
+   * switch is one setting for the whole document — see {@link REPAIR_EMPTY_VALUE} and ISSUES I-48.
+   */
+  emptyValue: JsonRepairEmptyValueMode
+}
+
+/** The repair library's three settings for a member it was told about and given nothing for. */
+export type JsonRepairEmptyValueMode = 'keep' | 'drop' | 'null'
+
+/**
+ * NObj's four modes onto the library's three (ruling D26): the pseudo-JSON rung honours `emptyValue`
+ * for the shapes the library can express, so a member left empty answers the same way whichever
+ * channel read it. `byType` goes to `'keep'` — the answer that loses nothing — because per-type empty
+ * shapes need the library to say *which* members it left empty, and it only flags that it left some
+ * (ISSUES I-48).
+ */
+export const REPAIR_EMPTY_VALUE: Record<EmptyValueMode, JsonRepairEmptyValueMode> = {
+  drop: 'drop',
+  null: 'null',
+  raw: 'keep',
+  byType: 'keep',
 }
 
 /**
@@ -518,7 +544,7 @@ export type LibrarySwitchesAllNamed = AssertNever<Exclude<keyof LibRepairOptions
  * default is the one an upgrade can move without touching a line here (ISSUES I-40).
  */
 const REPAIR_BASE: LibRepairOptions
-  & Omit<JsonRepairOptions, 'keyMatching' | 'stringCaptureStrategy' | 'locate'> = {
+  & Omit<JsonRepairOptions, 'keyMatching' | 'stringCaptureStrategy' | 'locate' | 'emptyValue'> = {
     literals: false,
     wrapArrays: true,
     dangling: true,
@@ -545,6 +571,9 @@ export function jsonRepairOptionsOf(
     },
     stringCaptureStrategy: options.boundaries === 'any-field-line' ? 'conservative' : 'aggressive',
     locate: options.locate,
+    // Our `emptyValue` travels: the rung used to leave it unspoken, so `V:` respected the switch while
+    // `{ V: }` always answered "" — the channel deciding the semantics (ruling D26).
+    emptyValue: REPAIR_EMPTY_VALUE[options.emptyValue],
     // `markers` is deliberately not mapped: the repair rung is handed the raw text, and its own
     // switch for text around a document is `locate` — which reports what it discarded as
     // `json_text_dropped`. The two channels each report the wrapper they removed (ruling D14).

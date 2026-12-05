@@ -19,7 +19,7 @@ const REPAIR_BASE = {
   onMultiple: 'best', onDiscard: 'report',
 }
 /** The library switches that carry an NObj switch of their own, so they are not constants. */
-const MAPPED = ['keyMatching', 'stringCaptureStrategy', 'locate']
+const MAPPED = ['keyMatching', 'stringCaptureStrategy', 'locate', 'emptyValue']
 
 /**
  * Ruling D14: the pseudo-JSON path must not receive NObj's own option bag, whose names
@@ -32,8 +32,20 @@ describe('jsonRepairOptionsOf - NObj switches -> json-repair switches', () => {
       keyMatching: spec(['case', 'separators']),
       stringCaptureStrategy: 'conservative',
       locate: true,
+      emptyValue: 'drop',
       ...REPAIR_BASE,
     })
+  })
+
+  it('maps each empty-value mode onto the library\'s three (ruling D26)', () => {
+    // The rung used to receive no word about empty members at all, so `V:` obeyed the switch while
+    // `{ V: }` always answered "". `byType` is the mode the library cannot express: it settles every
+    // empty member with one setting, so it gets the answer that loses nothing and the split stays in
+    // the ledger (ISSUES I-48) rather than being hidden by a mapping that does not exist.
+    expect(jsonRepairOptionsOf(resolveOptions({ emptyValue: 'drop' })).emptyValue).toBe('drop')
+    expect(jsonRepairOptionsOf(resolveOptions({ emptyValue: 'null' })).emptyValue).toBe('null')
+    expect(jsonRepairOptionsOf(resolveOptions({ emptyValue: 'raw' })).emptyValue).toBe('keep')
+    expect(jsonRepairOptionsOf(resolveOptions({ emptyValue: 'byType' })).emptyValue).toBe('keep')
   })
 
   it('maps core defaults and the explicit switches', () => {
@@ -43,18 +55,21 @@ describe('jsonRepairOptionsOf - NObj switches -> json-repair switches', () => {
       keyMatching: spec([]),
       stringCaptureStrategy: 'conservative',
       locate: false,
+      emptyValue: 'drop',
       ...REPAIR_BASE,
     })
     expect(jsonRepairOptionsOf(resolveOptions({ keyNames: false, boundaries: 'any-field-line' }))).toEqual({
       keyMatching: spec([]),
       stringCaptureStrategy: 'conservative',
       locate: true,
+      emptyValue: 'drop',
       ...REPAIR_BASE,
     })
     expect(jsonRepairOptionsOf(resolveOptions({ locate: false }))).toEqual({
       keyMatching: spec(['case', 'separators']),
       stringCaptureStrategy: 'conservative',
       locate: false,
+      emptyValue: 'drop',
       ...REPAIR_BASE,
     })
   })
