@@ -391,8 +391,12 @@ export interface JsonRepairOptions {
   onMultiple: 'best' | 'last' | 'first' | 'throw'
   /** What happens to text the repair gave up. `'report'` keeps it in `RepairResult.discarded`. */
   onDiscard: 'report' | 'throw' | 'ignore'
-  /** Reading another language's bare tokens (`None`, `undefined`) as a literal. A value whose
-   *  contract names no type stays the text the model wrote. */
+  /** Reading another language's bare tokens (`None`, `undefined`) as a literal. Off here: the
+   *  pseudo-JSON channel takes such a token as the text the model wrote. Ruling D22 made that the
+   *  rule for both channels — a property the contract declares without a type is text unless its own
+   *  bytes are JSON's `null` / `true` / `false` or a decimal number (`UNTYPED_BASE_LITERALS`,
+   *  `UNTYPED_NUMBER_PATTERN` in `nobj-parse.ts`). Turning this on would ask the library for a
+   *  dictionary NObj does not have. */
   literals: boolean
   /** A record where the contract declares a list is read as one item of it. */
   wrapArrays: boolean

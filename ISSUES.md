@@ -20,8 +20,12 @@ L7（`channel: 'repair'`，note 写的是 "a general repair tool handed the raw 
 
 - `'{ Capital: Berlin } sure, and then: { Capital: Paris }'` 在 `profile: 'full'` 下给出 `Capital: Paris`——
   库的片段排名挑了后一个片段，**不是** NObj 被交给的那一段；
-- `{ Country: France, Note: None }`（`Note` 未声明类型）给出 `Note: null`，而 NObj 的规范是
-  “契约没指名类型的值按字面取文本”。
+- `{ Country: France, Note: None }`（`Note` 未声明类型）给出 `Note: null`。
+  **这句的归因当时写错了（2026-12-05 复核）**：行通道对同一条字节也给 `null` ——
+  `src/nobj-parse.ts` 在无类型属性上按 D5 推断 `None`/`nil`/`True`。所以「契约没指名类型就取文本」
+  只在 `core-0.1` 成立；`full` 上两条通道都在推断，只是一条吃库的 `literals`、一条吃 D5。
+  钉 `literals:false` 以后只有伪 JSON 那侧改口取文本，行通道没说 → 症状没消，只是换了方向。账开在 I-45，
+  已由裁决 D22（2026-12-05）关：两条通道都只认字节里 JSON 自己写的类型，其余取文本。
 
 **为什么算缺陷**：ladder 的每一档是“生产者只需要遵守这些”的**契约声明**，档位含义只能由 NObj 的开关决定。
 依赖的默认值决定的事若进了表，就等于宣告了一条没人申请过的容差；而 0.2.0 自己的 changelog 把
@@ -34,7 +38,13 @@ L7（`channel: 'repair'`，note 写的是 "a general repair tool handed the raw 
   `wrapArrays:true`、`dangling:true`、`escapes:'json'`（2026-12-02 之前是 `json5`，被 I-41 改了）、
   `unescapedQuotes:'keep'`、`comments:false`，以及 locate 开了之后才有意义的 `onMultiple:'best'` 与
   `onDiscard:'report'`。
-  类型取它与依赖 `RepairOptions` 的交集：依赖改名/删开关就编译不过，而不是静默回到它的默认值。
+  2026-12-05 补上 `coerceTypes:true` 与 `additionalProperties:true`：此前 13 个开关里只落了 11 个，这两个是
+  **没点名的继承**。值不变，但默认值是升级能挪的东西，没点名就等于没人替它做过决定 —— 正是本条要防的事故。
+  类型上写的是它与依赖 `RepairOptions` 的交集，但**交集不是那道保险**（2026-12-05 实测）：库的开关全是可选、
+  NObj 自己的 `JsonRepairOptions` 声明着同名必填字段，库改名/删开关时 `tsc` 退出 0，运行时静默回到库默认；
+  交集只挡得住“库收窄已写出开关的取值域”（0.3.0 对 `additionalProperties` 就是这么被抓到的）。会响的是
+  `LibrarySwitchesAllNamed`：`AssertNever<Exclude<keyof RepairOptions, keyof JsonRepairOptions>>`，
+  库里出现这边没点名的开关就编译不过。
   其中 `wrapArrays` 与 `escapes` 是**有意接受**的新行为（声明列表下的单个对象成一项；值里的 `\n`
   按换行读），因此 `test/nobj-json-repair-options.test.ts` 把这两条按行为钉住。
 - `bench/tolerance/ladder.mts` 的 `REPAIR_BRACKET` 记下 bracket 是**哪个库的哪个版本**（`REPAIR_BRACKET.pinned`）。
@@ -51,6 +61,12 @@ L7（`channel: 'repair'`，note 写的是 "a general repair tool handed the raw 
 **因此 ladder 那边欠一件事**（证据仓）：`locate` 已是 NObj 的档位语义而不是括号档的第三方行为，
 所以它要么进 NObj 自己的档位表（按 C2 说明是哪一档），要么在 §4/表注里改写成“NObj 默认开、可关”。
 旧报告里“NObj 六档 L1–L6 逐字段未变”的结论只到 `locate:false` 为止，**不能沿用**。
+
+**2026-12-05 还了一半**：L6 把 `locate:true` 写出来（不再从 `core-0.1` 继承），`rungIssues` 的开关对照表
+补进 `locate`/`markers`/`correctKeyIndent`（此前它只比 7 个开关，“L6 就是 production”没人检），§4 与 §5.5
+改成按开关说话。**实测：`locate` 开/关在 288 条 ladder 录制回复上改变 0 行**（含 15 条外壳包裹的），
+L6 与 `full` 字段召回相等——所以这是表述与自检的债，不是数字的债；但仪器代码变了，表与报告得重新 derive。
+还欠的一条：`locate` 在判据里没有裁决条目（`criteria/OPEN-QUESTIONS.md` 搜不到），它的档位语义没有可引用的出处。
 
 **已重测（2026-12-01 晚）**：12 份 ladder 报告按 `0.2.0+5dd9e86` 重新 derive，模型字节不变。结果干净：
 NObj 自己的六档 L1–L6 **逐字段未变**（`paper/tables/ladder*.md` 与旧表逐字相同），只有括号档动了——
@@ -116,3 +132,66 @@ full 4 条钉伪 JSON 通道与切分处）。钉行为的测试：`test/nobj-pa
 - ladder 的 L7 括号档按库默认跑（`json5`），与 NObj 钉的 `json` 差一条规则：括号那一行与 NObj 各档在**沾
   反斜杠的字节上不可比**（现在没有这样的字节，所以表看起来齐平）。该不该写进 L7 的 note，在重新 derive 那个
   提交里定。
+
+## I-45（2026-12-05 实测；裁决 D22 已关：声明了键、没声明类型的属性，默认是文本）两条通道对同一条字节给两个值
+
+**怎么复现**（改动前）：`profile:'full'`，其余开关默认，schema `{ type:'object', properties:{ V:{} } }`（`V` 声明了键，
+没声明类型）。
+
+| 输入字节 | 走哪条通道 | 实际输出 |
+| --- | --- | --- |
+| `V: None` | 行通道 | `{ V: null }` |
+| `{ "V": None }` | 伪 JSON 通道 | `{ V: "None" }` |
+| `V: True` / `V: FALSE` / `V: nil` | 行通道 | `true` / `false` / `null` |
+| `{ "V": True }` / `{ "V": FALSE }` / `{ "V": nil }` | 伪 JSON 通道 | `"True"` / `"FALSE"` / `"nil"` |
+| `V: null`、`V: 42`、`V: undefined` | 两条 | 一致（`null` / `42` / `"undefined"`） |
+
+**为什么算缺陷**：同一个声明字段，走哪条通道决定它的值 —— 与 I-25（通道决定形状）、I-41（通道决定转义）、
+I-44（通道决定未声明键怎么报）同一族。I-40 钉 `literals:false` 只动了伪 JSON 那一侧，行通道里 D5 的无类型
+推断照旧，分裂就从“库渗进来的”变成“一侧推断、一侧取文本”。
+
+**裁决（D22，2026-12-05，`../nobj-paper/criteria/OPEN-QUESTIONS.md`）**：默认是文本，换类型只能来自一个闭集，
+两条通道读同一个闭集 —— JSON 自己的 `null` / `true` / `false`（严格小写）加十进制
+`-?\d+(\.\d+)?([eE][+-]?\d+)?`。需要词典的一律不算类型（`None`/`nil`/`undefined`/`yes`/`是`/`TRUE`），那张词表
+只在声明 `type: boolean` 时生效（D4）；数字只认写法不认 JS 的 `Number()`：`0644`→`644`（前导零是一种写法，
+不是八进制主张），`0x10`/`Infinity`/`NaN`/`1_000` 取文本。只管值层：D5 的结构推断（`{}` 下整块 → 对象/数组）
+不动。两个候选（`any`、纯 `string`）的理由与否决写在裁决里，不重复。
+
+**落点**：`src/nobj-parse.ts` 导出 `UNTYPED_BASE_LITERALS`、`UNTYPED_NUMBER_PATTERN`、`untypedValueOf()`，行通道的
+无类型分支改成读它（原先读词表和 `Number()`）。伪 JSON 通道一行没改 —— 它本来就在这条闭集上，这也是拿它当
+参照的原因。`REPAIR_BASE.literals:false` 的注释改口：它表达的就是这条规则，开成 `true` 等于向库要一份 NObj
+没有的词典。第二实现 `criteria/py/nobj_core.py` 对无类型本来交回文本，不动。
+
+**语料**：`criteria/cases/96-untyped-base-types.json` 18 条（core 3 条两份实现都要过；full 15 条把行通道与伪 JSON
+通道成对钉同值）。TDD 顺序可查：先写用例 → `runner/conformance.test.ts` 7 条红（`None`/`nil`/`yes`/`是`/`TRUE`/
+`0x10`/`Infinity`）→ 改实现 → 239 全绿，`nobj-py` 113/113。库里另加
+`test/nobj-parse.untyped-base-types.test.ts`（闭集逐项 + 两条通道同值 + 声明 `type: boolean` 仍吃词表 + core 一律文本）。
+
+**代价（已测）**：ladder 与 ablation 是 0：两边的 schema 由 gold 键生成，每个键都写 `{type:'string'}`，
+走不到无类型这条路。但**不是全表不动** —— `reader-bracket`（无 schema 那个 reader）有一行动：
+`plain|yaml` × `nobj` recall 81.3 → 87.5、wrong 6.3 → 0.0。原因很具体：模型写 `Calling code: +49`，
+旧规则 `Number('+49')` 把它变成 49，跟 gold `+49` 不同→ 计入 wrong（静默转类型）；JSON 的数字写法不带
+开头的 `+`，所以现在它是文本，那一格与 `nobj_schema`/`regex_line` 打平。重新 derive 在
+`@isdk/nobj-paper` 的下一提交里（表与报告是生成物）。
+
+**顺带查出、不归本条**：`parseOneOf` 仍用 `none`/`nil` 去选 `type:'null'` 候选（`src/nobj-parse.ts` 里
+`parseOneOf` 开头）。那是在**声明了** null 的候选之间挑结构，不是给无类型值猜类型，D22 不管它；要不要同样
+只认 `null`，另案。
+
+## I-46（2026-12-05 实测：`emptyValue` 只管一条通道）同一个空值，一边丢键、一边给空串
+
+**怎么复现**：`profile:'full'`，schema `{ type:'object', properties:{ V:{} } }`。
+
+| `emptyValue` | 行通道 `V:` | 伪 JSON 通道 `{ "V": }` |
+| --- | --- | --- |
+| `'drop'`（默认） | `{}`（键不见） | `{ V: "" }` |
+| `'null'` | `{ V: null }` | `{ V: "" }` |
+| `'raw'` | `{ V: "" }` | `{ V: "" }` |
+| `'by-type'` | `{}` | `{ V: "" }` |
+
+**为什么算缺陷**：`emptyValue` 是 NObj 的开关，不是档位常量，而伪 JSON 通道当它是空气。契约写“空值丢”，
+模型把字段写成 `{ "V": }` 时空值就回来了 —— 与 I-25 / I-41 / I-44 / I-45 同族：通道决定语义。
+
+**方向（未定，先记账）**：库没对应开关（`@isdk/json-repair` 只有 `empty-required` 这条 suspicion），所以要么
+NObj 在伪 JSON 结果上补同一条 `emptyValue` 规则（两条通道共用一个后处理），要么给库提开关。前者归 NObj；
+改完 ladder 的 L7 括号档要跟着重新 derive（那一档把字节整个交给库）。

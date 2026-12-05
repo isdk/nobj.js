@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest'
-import { jsonRepairOptionsOf, resolveOptions } from '../src/options'
+import { PROFILE_CORE, jsonRepairOptionsOf, resolveOptions } from '../src/options'
 import { KEY_SEPARATORS, NObjParseNext } from '../src/nobj-parse'
 
 /** The key-name contract as the repair library reads it: forms, separators, declared aliases. */
@@ -119,6 +119,14 @@ describe('jsonRepairOptionsOf - the repair behaviour NObj relies on is stated, n
   it('a bare token stays the text the model wrote where the contract names no type', async () => {
     const schema = { type: 'object', properties: { Country: { type: 'string' }, Note: {} } }
     expect(await NObjParseNext('{ Country: France, Note: None }', schema, { profile: 'full' }))
+      .toEqual({ Country: 'France', Note: 'None' })
+    // Ruling D22 settled the pair this test used to pin as a defect: an undeclared property is text
+    // unless its own bytes are JSON's `null` / `true` / `false` or a decimal number. Both channels now
+    // read that one closed set, and `test/nobj-parse.untyped-base-types.test.ts` holds the set.
+    expect(await NObjParseNext('Country: France\nNote: None', schema, { profile: 'full' }))
+      .toEqual({ Country: 'France', Note: 'None' })
+    // `core-0.1` infers nothing (D5), so the text is what both channels must give there too.
+    expect(await NObjParseNext('Country: France\nNote: None', schema, { profile: PROFILE_CORE }))
       .toEqual({ Country: 'France', Note: 'None' })
   })
 

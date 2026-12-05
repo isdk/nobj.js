@@ -96,6 +96,10 @@ const LIST_ITEM_REGEX = /^([-*]|\d+\.)\s/;
  * reader guessing — the same rule that keeps `0644` from becoming 420 and `null` under a
  * string field from becoming `null`. `full` adds the natural-language spellings an LLM
  * actually emits in English, and the CJK spellings our CJK key/value support demands.
+ *
+ * This table applies to a **declared** `type: boolean` only. An undeclared property reads its type
+ * from `UNTYPED_BASE_LITERALS` below (D22) — otherwise `Flag: 是` and an untyped `V: 是` disagreed,
+ * and the pseudo-JSON channel knew neither word.
  */
 export const CORE_TRUE_WORDS: readonly string[] = ['true']
 export const CORE_FALSE_WORDS: readonly string[] = ['false']
@@ -103,6 +107,39 @@ export const FULL_EXTRA_TRUE_WORDS: readonly string[] =
   ['yes', 'y', 'on', 'ok', '是', '对', '有', '真', '开', '开启', '启用']
 export const FULL_EXTRA_FALSE_WORDS: readonly string[] =
   ['no', 'n', 'off', '否', '不', '错', '无', '假', '关', '关闭', '禁用']
+
+/**
+ * The closed set a value may take a type from when the contract declares none (D22) — one set, read
+ * the same way by both channels: what JSON itself spells, and nothing that needs a dictionary.
+ *
+ * `None`, `nil`, `undefined`, `yes`, `是`, `TRUE` are words; recognising them takes a table, and the
+ * reader makes no dictionary guesses (D4/D6). Those tables stay where they belong: a declared
+ * `type: boolean` still reads them (D4). `parseOneOf` below is the other place a null word is
+ * consulted, to choose among *declared* candidates, not to type an undeclared value.
+ */
+export const UNTYPED_BASE_LITERALS = new Map<string, null | boolean>([
+  ['null', null],
+  ['true', true],
+  ['false', false],
+])
+
+/**
+ * The number shape D22 admits: an optionally signed decimal with an optional fraction and exponent.
+ * A leading zero is a written digit run, so `0644` is 644 — as the pseudo-JSON channel already reads
+ * it — not an octal claim. What JavaScript's `Number()` took and no JSON writer emits stays text:
+ * `0x10`, `Infinity`, `NaN`, `1_000`, and a number with a tail (`42 apples`).
+ */
+export const UNTYPED_NUMBER_PATTERN = /^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/
+
+/**
+ * The type a value's own bytes state for a property the contract left untyped, or `undefined` when
+ * they state none and the value stays text.
+ */
+export function untypedValueOf(text: string): null | boolean | number | undefined {
+  const written = text.trim()
+  if (UNTYPED_BASE_LITERALS.has(written)) return UNTYPED_BASE_LITERALS.get(written)
+  return UNTYPED_NUMBER_PATTERN.test(written) ? Number(written) : undefined
+}
 
 /** Is `lower` a truth word? On the core profile only the core table applies. */
 function isTrueWord(lower: string, isCore: boolean): boolean {
@@ -840,15 +877,14 @@ function parsePrimitive(lines: TextLine[], schema: any, options: ResolvedNObjOpt
     return text;
   }
 
-  // Automatic type inference when type is not specified — `full` only (D5).
+  // A property the contract left untyped is text unless its own bytes state a type — `full` only
+  // (D5, bounded by D22). The set is closed and shared with the pseudo-JSON channel: JSON's own
+  // `null` / `true` / `false` and a decimal number. The truth-word table, another language's null
+  // words and JavaScript's `Number()` reached past it, which made `V: None` null while
+  // `{ "V": None }` was "None" — one declared field, typed by whichever channel happened to read it.
   if (!schema.type && !options.isCore) {
-    if (lower === 'null' || lower === 'none' || lower === 'nil') return null;
-    if (isTrueWord(lower, false)) return true;
-    if (isFalseWord(lower, false)) return false;
-
-    // Only infer number if it's a valid number and not an empty string
-    const num = Number(text);
-    if (text.trim() !== '' && !isNaN(num)) return num;
+    const base = untypedValueOf(text)
+    if (base !== undefined) return base
   }
 
   // One backslash rule for every channel (ISSUES I-41): a backslash is content. Inside a quoted
