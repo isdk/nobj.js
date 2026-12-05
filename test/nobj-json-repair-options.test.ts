@@ -14,6 +14,8 @@ const spec = (forms: ('case' | 'separators')[], aliases: Record<string, readonly
 const REPAIR_BASE = {
   literals: false, wrapArrays: true, dangling: true,
   escapes: 'json', unescapedQuotes: 'keep', comments: false,
+  // written at the library's own value: not new behaviour, but no longer an unspoken inheritance
+  coerceTypes: true, additionalProperties: true,
   onMultiple: 'best', onDiscard: 'report',
 }
 /** The library switches that carry an NObj switch of their own, so they are not constants. */
@@ -87,7 +89,13 @@ describe('jsonRepairOptionsOf - NObj switches -> json-repair switches', () => {
  * and the ladder reports a tolerance nobody asked for.
  */
 describe('jsonRepairOptionsOf - the repair behaviour NObj relies on is stated, not inherited', () => {
-  it('names every dependency switch the parse depends on, and inherits none', () => {
+  it('names a switch for every one the library owns — nothing is left unspoken', () => {
+    // This is the *key-set* half of the account: the translation passes no key the account does not
+    // name. The other half is compile-time — `LibrarySwitchesAllNamed` in src/options.ts fails the
+    // build when the library owns a switch this interface does not mention (a rename or a new switch
+    // is invisible to an intersection type, because every library option is optional).
+    // `coerceTypes` and `additionalProperties` are stated at the library's own default: same behaviour,
+    // but now a value a test can move and a reader can see.
     const declared = [...Object.keys(REPAIR_BASE), ...MAPPED].sort()
     expect(Object.keys(jsonRepairOptionsOf(resolveOptions())).sort()).toEqual(declared)
   })

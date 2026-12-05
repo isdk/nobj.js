@@ -411,7 +411,31 @@ export interface JsonRepairOptions {
   unescapedQuotes: 'keep' | 'declared' | 'lookahead'
   /** Skipping comment syntax between members. In a label-per-line contract `#` is content. */
   comments: boolean
+  /**
+   * Coercing a value to the type the Schema declares (`"Approx. 1,200.50 USD"` -> `1200.5`).
+   * Stated because the line channel converts too: if this ever turned off, the same bytes would give
+   * a number through the pseudo-JSON channel and text through the line channel.
+   */
+  coerceTypes: boolean
+  /**
+   * The JSON Schema keyword `additionalProperties`, as the default for every level that does not
+   * state it. `true` is JSON Schema's own assumption and what the line channel does with a key it
+   * does not declare; a level that writes its own keyword outranks this default either way.
+   */
+  additionalProperties: boolean | object
 }
+
+/**
+ * Every switch the library owns has to be named by {@link JsonRepairOptions} — written out, mapped,
+ * or stated as deliberately inherited. This is the guard that actually fires when the library renames
+ * a switch or adds one: it is a type error here, not a silent return to the library's default.
+ * (The intersection type on {@link REPAIR_BASE} only catches a library that *narrows the value domain*
+ * of a switch already written - what `0.3.0` did to `additionalProperties`. Renames, removals and
+ * moved defaults are invisible to it, because every library option is optional and our own interface
+ * keeps the name.)
+ */
+type AssertNever<T extends never> = T
+export type LibrarySwitchesAllNamed = AssertNever<Exclude<keyof LibRepairOptions, keyof JsonRepairOptions>>
 
 /**
  * What NObj relies on from the repair library, stated rather than inherited (ISSUES I-40).
@@ -425,8 +449,9 @@ export interface JsonRepairOptions {
  * `locate`, which is a switch of NObj's own rather than a constant — see {@link NObjOptions.locate}.
  * `onMultiple` and `onDiscard` only mean something once `locate` is on, so they are stated here too:
  * the best-fitting fragment wins, and text given up along the way is reported, never swallowed.
- * The intersection type is the guard: if the library renames a switch, this stops compiling instead
- * of quietly going back to its defaults.
+ * `coerceTypes` and `additionalProperties` are written at the value the library already defaults to:
+ * they are not new behaviour, they are the two that were being inherited unspoken, and an unspoken
+ * default is the one an upgrade can move without touching a line here (ISSUES I-40).
  */
 const REPAIR_BASE: LibRepairOptions
   & Omit<JsonRepairOptions, 'keyMatching' | 'stringCaptureStrategy' | 'locate'> = {
@@ -436,6 +461,8 @@ const REPAIR_BASE: LibRepairOptions
     escapes: 'json',
     unescapedQuotes: 'keep',
     comments: false,
+    coerceTypes: true,
+    additionalProperties: true,
     onMultiple: 'best',
     onDiscard: 'report',
   }
