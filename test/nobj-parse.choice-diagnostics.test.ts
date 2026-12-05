@@ -1,5 +1,5 @@
 /**
- * I-47: a choice the reader makes between declared alternatives is a correction, and a correction
+ * Ruling D23: a choice the reader makes between declared alternatives is a correction, and one
  * that leaves no record is the failure mode ruling D13 exists to prevent.
  *
  * `oneOf` / `anyOf` (and a Schema that lists types as an array) make the reader pick a candidate

@@ -948,7 +948,7 @@ function isDirectiveLine(text: string, options: ResolvedNObjOptions): boolean {
  * - Array list markers.
  * - Primitive type compatibility (integer, number, boolean).
  *
- * Every choice is reported with the ground it was made on (ruling D23, ISSUES I-47): a candidate
+ * Every choice is reported with the ground it was made on (ruling D23): a candidate
  * whose structure matched the bytes is a different event from one the reader settled on because
  * nothing matched, and the value alone cannot tell a caller which happened — the same contract
  * written `[object, null]` instead of `[null, object]` turns `V: banana` into an invented `{}`.
