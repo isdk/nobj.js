@@ -12,7 +12,26 @@
 
 编号不复用：新条目取历史里出现过的最大编号 +1（`git log -S 'I-<n>' -- ISSUES.md` 查得回旧号用没用过）。
 
-## I-40（已钉住、已重测；留一个未裁决的设计问题）依赖的**默认开关**会渗进 ladder 的档位含义：0.2.0 把“在散文里定位 JSON”变成默认（截至 2026-12-01）
+## I-44（未决，2026-12-05 实测）未声明键在两条通道**都被丢**，但报的形状不同：`dropped_key` 还是 `json_text_dropped`
+
+契约写 `additionalProperties: false`，同一个意图的两条通道（`profile: 'full'`）：
+
+| 输入 | 值 | 诊断 |
+| --- | --- | --- |
+| `A: x` / `B: y` | `{"A":"x"}` | `dropped_key { key: 'B', line: 2 }` |
+| `{ "A": "x", "B": "y" }` | `{"A":"x"}` | `json_text_dropped { text: '"B": "y"' }` |
+
+**值一致**（两边都丢），代价的**形状不一致**：行通道给出键名与行号，伪 JSON 通道只给出被丢的文本——
+那条是依赖 `RepairResult.discarded` 里的条目，NObj 原样转发（`src/nobj-parse.ts` 里的 `repairJson()`）。
+只按 `dropped_key` 过滤的消费方，在伪 JSON 读法下什么都看不到。影响面在证据仓量过：
+`bench/model-write/README.md` 的 P5 表，`additionalProperties:false` 把造出的键从 62 压到 0。
+
+**未决的是形状**：伪 JSON 通道丢未声明键要不要也记成 `dropped_key`（键名 + 位置），还是“这段文本被丢了”
+就是它的记录。归一要在依赖给的文本里认回键名；不归一则保住 D13 的底线（丢了必有记录），但同一个契约
+违规有两个名字。依赖侧自己另有未声明键的诊断名，NObj 不转发——**转发哪几条、翻到什么形状**是同一件事
+的另一半（与 D14“同一字节不得两个通道两个读法”相邻：现在是同一个丢法、两个记法）。
+
+## I-40（已钉住、已重测；留一个未裁决的设计问题）依赖的**默认开关**会渗进 ladder 的档位含义：括号必须钉住那一次发布
 
 **怎么发现的**：发布 0.2.0 之后跑 `bench/tolerance/ladder.test.mts`，`brackets the NObj ladder ...` 那条红了——
 L7（`channel: 'repair'`，note 写的是 "a general repair tool handed the raw bytes"）现在能读围栏里的 JSON。
@@ -37,7 +56,7 @@ L7（`channel: 'repair'`，note 写的是 "a general repair tool handed the raw 
   类型取它与依赖 `RepairOptions` 的交集：依赖改名/删开关就编译不过，而不是静默回到它的默认值。
   其中 `wrapArrays` 与 `escapes` 是**有意接受**的新行为（声明列表下的单个对象成一项；值里的 `\n`
   按换行读），因此 `test/nobj-json-repair-options.test.ts` 把这两条按行为钉住。
-- `bench/tolerance/ladder.mts` 的 `REPAIR_BRACKET` 记下 bracket 是**哪个库的哪个版本**（`@isdk/json-repair@0.2.0`）。
+- `bench/tolerance/ladder.mts` 的 `REPAIR_BRACKET` 记下 bracket 是**哪个库的哪个版本**（`REPAIR_BRACKET.pinned`）。
   bracket 故意不传选项（测的就是它自己的默认值），所以版本就是它的含义：`repairBracketIssues()` 进了
   `rungIssues`，装了别的 minor 就拒绝跑仪器。
 - `fences` 与 `locate` 的分工从此明确：读围栏只有 R3（`fences: extract`）一档；`fences: 'off'` 时闸门不会
@@ -61,6 +80,10 @@ NObj 自己的六档 L1–L6 **逐字段未变**（`paper/tables/ladder*.md` 与
 **留给裁决的一件事**（已被上面的裁决接管）：要不要把“在散文/围栏里定位 JSON + 多片段按 schema 打分排序”当成 ladder 的
 **新档**来测。测了就是一条新数字（并且要按 C2 的规矩说明它不是 NObj 的容差）；不测就维持现状：
 `locate:false` 明写，并在 §4 与表注里说明这件事被排除在外。不要把两种语义塑在同一档里。
+
+**机制有效的证据（2026-12-05）**：树上的依赖换到 `0.3.0` 后，`rungIssues` 直接拒绝采数，直到 `pinned` 与
+L7 的 note 重读、12 份 ladder 报告重新 derive。重采结果：模型字节不变，NObj 各档数字**逐字段未变**，
+只有括号那一行按新的 release 重算——表里两条“依赖出处不完整”的注记消失。
 
 ## I-41（2026-12-01 实测；裁决 D15）`escapes` 钉哪一档都改不了"能不能修"，能改的是**行通道在删字节**
 
