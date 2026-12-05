@@ -115,7 +115,8 @@ export const FULL_EXTRA_FALSE_WORDS: readonly string[] =
  * `None`, `nil`, `undefined`, `yes`, `是`, `TRUE` are words; recognising them takes a table, and the
  * reader makes no dictionary guesses (D4/D6). Those tables stay where they belong: a declared
  * `type: boolean` still reads them (D4). `parseOneOf` below is the other place a null word is
- * consulted, to choose among *declared* candidates, not to type an undeclared value.
+ * consulted, to choose among *declared* candidates rather than to type an undeclared value — and it
+ * reports that shortcut as `candidate_choice` / `why: 'null_word'` so the guess is auditable (D23).
  */
 export const UNTYPED_BASE_LITERALS = new Map<string, null | boolean>([
   ['null', null],
@@ -313,6 +314,7 @@ function parseNode(lines: TextLine[], schema: any, options: ResolvedNObjOptions)
   } else if (type === 'array') {
     return parseArray(lines, schema, options);
   } else if (type === 'null') {
+    reportNullFromText(lines, options);
     return null;
   } else if (type === 'string' || type === 'number' || type === 'integer' || type === 'boolean') {
     if (isDirectiveLine(joinLines(lines), options)) return undefined;
@@ -853,6 +855,12 @@ function parsePrimitive(lines: TextLine[], schema: any, options: ResolvedNObjOpt
   text = text.replace(leadNoise, '').replace(trailNoise, '').trim();
 
   if (schema.type === 'null') {
+    // A declared null type returns nothing whatever the field carried, so the text the model wrote
+    // disappears from the result. That is a cost, and a cost that deletes content is stated the way a
+    // truncated number is (ruling D23). An empty value is not this event: it belongs to `emptyValue`.
+    // Reached for a list item declared `items: { type: 'null' }`; a property takes the same report in
+    // `parseNode`.
+    reportNullFromText(lines, options);
     return null;
   }
 
@@ -903,6 +911,21 @@ function joinLines(lines: TextLine[]): string {
   return lines.map(l => l.content).join('\n').trim();
 }
 
+/** The 1-based line a block starts on, for the records the reader leaves behind. */
+function lineOf(lines: TextLine[]): number {
+  return (lines[0]?.index ?? 0) + 1;
+}
+
+/**
+ * A declared `type: 'null'` took the field's text and returned nothing. The text vanished from the
+ * result, so it is reported (ruling D23); an empty value carries no text and belongs to `emptyValue`.
+ */
+function reportNullFromText(lines: TextLine[], options: ResolvedNObjOptions): void {
+  const written = joinLines(lines);
+  if (written !== '')
+    options.onDiagnostic?.({ code: 'null_from_text', line: lineOf(lines), text: written, value: null });
+}
+
 /**
  * Checks if a block of text starts with a skip directive.
  */
@@ -924,12 +947,35 @@ function isDirectiveLine(text: string, options: ResolvedNObjOptions): boolean {
  * - Object properties.
  * - Array list markers.
  * - Primitive type compatibility (integer, number, boolean).
+ *
+ * Every choice is reported with the ground it was made on (ruling D23, ISSUES I-47): a candidate
+ * whose structure matched the bytes is a different event from one the reader settled on because
+ * nothing matched, and the value alone cannot tell a caller which happened — the same contract
+ * written `[object, null]` instead of `[null, object]` turns `V: banana` into an invented `{}`.
+ * The null-word shortcut stays because it is load-bearing for tolerance: without it that `None` falls
+ * through to the same invented shape. What was asked for is the record, not the removal.
  */
 function parseOneOf(lines: TextLine[], candidates: any[], options: ResolvedNObjOptions): any {
+  const line = lineOf(lines);
+  const report = (
+    schema: any,
+    why: 'key_lines' | 'markers' | 'scalar' | 'null_word' | 'string_fallback' | 'no_candidate',
+  ) =>
+    options.onDiagnostic?.({
+      code: 'candidate_choice',
+      line,
+      alternatives: candidates.length,
+      chosen: String(schema?.type ?? 'any'),
+      why,
+    });
+
   const text = removeMarkdown(joinLines(lines), markdownOptionsOf(options)).toLowerCase();
   if (text === 'null' || text === 'none' || text === 'nil') {
     const nullSchema = candidates.find(s => s.type === 'null' && !isSkippedProperty(s, options));
-    if (nullSchema) return null;
+    if (nullSchema) {
+      report(nullSchema, 'null_word');
+      return null;
+    }
   }
 
   for (const schema of candidates) {
@@ -938,18 +984,33 @@ function parseOneOf(lines: TextLine[], candidates: any[], options: ResolvedNObjO
     if (schema.type === 'object' && schema.properties) {
       const infos = propertyKeyInfos(schema, options, { skipSkipped: true });
       const hasKey = lines.some(l => infos.some(i => isKeyMatch(l.content, i.patterns, options.keyNameForms)));
-      if (hasKey) return parseNode(lines, schema, options);
+      if (hasKey) {
+        report(schema, 'key_lines');
+        return parseNode(lines, schema, options);
+      }
     }
     if (schema.type === 'array') {
       const hasMarker = lines.some(l => l.isListItem);
-      if (hasMarker) return parseNode(lines, schema, options);
+      if (hasMarker) {
+        report(schema, 'markers');
+        return parseNode(lines, schema, options);
+      }
     }
     if (schema.type === 'integer' || schema.type === 'number' || schema.type === 'boolean') {
       const val = parsePrimitive(lines, schema, options);
-      if (typeof val === 'boolean' && schema.type === 'boolean') return val;
+      if (typeof val === 'boolean' && schema.type === 'boolean') {
+        report(schema, 'scalar');
+        return val;
+      }
       if (typeof val === 'number') {
-        if (schema.type === 'number') return val;
-        if (schema.type === 'integer' && Number.isInteger(val)) return val;
+        if (schema.type === 'number') {
+          report(schema, 'scalar');
+          return val;
+        }
+        if (schema.type === 'integer' && Number.isInteger(val)) {
+          report(schema, 'scalar');
+          return val;
+        }
       }
     }
   }
@@ -959,10 +1020,16 @@ function parseOneOf(lines: TextLine[], candidates: any[], options: ResolvedNObjO
 
   // Fallback to string or the first candidate
   const stringSchema = candidates.find(s => s.type === 'string' && !isSkippedProperty(s, options));
-  if (stringSchema) return parseNode(lines, stringSchema, options);
+  if (stringSchema) {
+    report(stringSchema, 'string_fallback');
+    return parseNode(lines, stringSchema, options);
+  }
 
   const firstValid = candidates.find(s => !isSkippedProperty(s, options));
-  if (firstValid) return parseNode(lines, firstValid, options);
+  if (firstValid) {
+    report(firstValid, 'no_candidate');
+    return parseNode(lines, firstValid, options);
+  }
 
   return undefined;
 }

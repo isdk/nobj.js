@@ -122,6 +122,46 @@ export type NObjDiagnostic =
   | NObjNoiseSkippedDiagnostic
   | NObjIndentMismatchDiagnostic
   | NObjNumberTruncatedDiagnostic
+  | NObjCandidateChoiceDiagnostic
+  | NObjNullFromTextDiagnostic
+
+/**
+ * A choice the reader made between the alternatives one Schema offered (`oneOf`, `anyOf`, or a type
+ * written as an array). It is reported whether or not the choice was a guess, as `indent_mismatch`
+ * is: `key_lines` / `markers` / `scalar` mean a candidate's structure matched the bytes, while
+ * `null_word`, `string_fallback` and `no_candidate` mean nothing matched and the reader settled
+ * (ruling D23). `no_candidate` is the loud one — the value's shape came from the first candidate
+ * listed, so the same contract written in another order would have produced another value.
+ *
+ * Reporting is not correcting: the reader does not refuse the field or change the value because a
+ * ground is a guess. Deciding what to do with it belongs to the contract layer (ruling D13).
+ */
+export interface NObjCandidateChoiceDiagnostic {
+  code: 'candidate_choice'
+  /** 1-based line where the block the alternatives were offered for starts. */
+  line: number
+  /** How many alternatives the Schema put on offer. */
+  alternatives: number
+  /** The type of the candidate the reader settled on. */
+  chosen: string
+  /** The ground the choice was made on. */
+  why: 'key_lines' | 'markers' | 'scalar' | 'null_word' | 'string_fallback' | 'no_candidate'
+}
+
+/**
+ * Text a declared `type: 'null'` replaced with `null`. The type asks for nothing, and the model wrote
+ * something: the bytes disappear from the result, which is the same cost ruling D21 makes a number
+ * conversion declare. An empty value is not this — an empty value is the `emptyValue` rule.
+ */
+export interface NObjNullFromTextDiagnostic {
+  code: 'null_from_text'
+  /** 1-based line where the value starts. */
+  line: number
+  /** The value as written, which nothing in the result now carries. */
+  text: string
+  /** What the reader returned. */
+  value: null
+}
 
 /** Directives that mark a property as contract-internal (never parsed, never rendered). */
 export const DEFAULT_SKIP_DIRECTIVES = ['$source']

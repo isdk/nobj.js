@@ -181,7 +181,9 @@ pruneEmptyValues(value, { maxDepth: 3 })
 | `stringifyNObj(value, schema?, options?)` | value → text | thin wrapper over `textify` (`@isdk/ai-tool`); defaults `objectPrefix:''` / `arrayPrefix:'-'` / `indent:2` / `inlineStyle:'never'` / `stringQuoting:'auto'`, all overridable |
 | `pruneEmptyValues(value, options?)` | value → value | helper: drop `''` / `[]` / `{}` (optionally `null` / `0` / `false`), with recursion-depth control |
 
-Key `options`: `profile` (`'core-0.1' | 'full'`, default `full`), `emptyValue` (`drop | null | raw | byType`, default `drop`, ignored on core), `skipDirectives` (default `['$source']`), `onDiagnostic` (fires when an undeclared key is dropped — on either channel, under the same name — or when the pseudo-JSON rung drops wrapper text; never on core), plus the six tolerance switches above.
+Key `options`: `profile` (`'core-0.1' | 'full'`, default `full`), `emptyValue` (`drop | null | raw | byType`, default `drop`, ignored on core), `skipDirectives` (default `['$source']`), plus the six tolerance switches above.
+
+`onDiagnostic` is where every tolerance the reader spent is recorded (never on core, where the contract layer owns reporting): `dropped_key` (a key the Schema forbids, reported under one name on either channel), `json_text_dropped` (the wrapper the pseudo-JSON rung threw away), `noise_skipped` (a document rule it stepped over), `indent_mismatch` (a declared label at another level, whether or not it was corrected), `number_truncated` (the text a numeric conversion did not use, D21), `candidate_choice` (which `oneOf`/`anyOf` alternative won and on what ground — `key_lines` / `markers` / `scalar` matched, `null_word` / `string_fallback` / `no_candidate` did not, D23) and `null_from_text` (the text a declared `type: 'null'` replaced with nothing, D23). A tolerance nobody can see is not an implementation; that is the rule these codes exist to keep.
 
 The grammar and matching helpers are public, because a second implementation has to reproduce them and
 tooling wants them: `fieldLabelOfLine` / `lineLooksLikeField` ("is this line a field?", `field-label.ts`),

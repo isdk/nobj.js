@@ -195,3 +195,38 @@ I-44（通道决定未声明键怎么报）同一族。I-40 钉 `literals:false`
 **方向（未定，先记账）**：库没对应开关（`@isdk/json-repair` 只有 `empty-required` 这条 suspicion），所以要么
 NObj 在伪 JSON 结果上补同一条 `emptyValue` 规则（两条通道共用一个后处理），要么给库提开关。前者归 NObj；
 改完 ladder 的 L7 括号档要跟着重新 derive（那一档把字节整个交给库）。
+
+## I-47（2026-12-05 实测；已按裁决 D23 修：纠正必须留记录）reader 挑过候选、吞过文本，一声不响
+
+**怎么复现**：`profile:'full'`，`onDiagnostic` 挂着，schema `{ V: { oneOf: […] } }`。
+
+| schema 的候选顺序 | 输入 | 结果 | 诊断（修前） |
+| --- | --- | --- | --- |
+| `[null, object{a}]` | `V: None` | `{ V: null }` | `[]` |
+| `[object{a}, null]` | `V: None` | `{ V: null }` | `[]` |
+| `[object{a}, null]` | `V: banana` | `{ V: {} }` ← **凭空造的形状** | `[]` |
+| `[null, object{a}]` | `V: banana` | `{ V: null }` | `[]` |
+| `{ V: { type:'null' } }` | `V: banana` | `{ V: null }`（文本没了） | `[]` |
+
+**为什么算缺陷**：同一个契约，候选写前写后决定值，而调用方看不出 reader 挑过；`type:'null'` 把模型写的文本
+整块丢掉也无处可查。D21 给"转换吃掉的文本"上了 `number_truncated`，D13 的纪律是"看不见就不算实现"——
+这两处是同一纪律漏掉的两条路。
+
+**修（D23）**：两条新诊断。
+
+- `candidate_choice { line, alternatives, chosen, why }`，`why` 说依据：`key_lines` / `markers` / `scalar`
+  是结构对上；`null_word` / `string_fallback` / `no_candidate` 是没得选。改没改都报（照 `indent_mismatch` 的先例）。
+  `line` 是那块文本起头的行，不是上面那行键位。
+- `null_from_text { line, text, value: null }`：声明 null 吞掉的文本。空值不算（那是 `emptyValue`）。
+
+**null 词捷径留着**：它是纠错的承重墙——`[object, null]` 下砍掉它，`V: None` 就退成上面那个 `{}`。要的是
+flag，不是拆墙。报告也不改变值：要不要因 `no_candidate` 拒整行属契约层。
+
+**落点**：`parseOneOf`（含 `type: []` 那条走同一函数的路）、`parseNode` 的 `type === 'null'`、`parsePrimitive`
+（`items: { type:'null' }` 那条路），共用 `reportNullFromText`；类型面 `NObjCandidateChoiceDiagnostic` /
+`NObjNullFromTextDiagnostic` 加进 `NObjDiagnostic` union；README 的 `onDiagnostic` 一段把七个 code 列全。
+
+**语料**：`criteria/cases/97-choice-reporting.json` 6 条（`null_word` / `key_lines` / `no_candidate` /
+`string_fallback` 四条 `why` + `null_from_text` + 空值不报），全部 `expectedDiagnostics` 逐项钉死。TDD 顺序：
+语料先红 5 条 → 实现 → 全绿；库里 `test/nobj-parse.choice-diagnostics.test.ts` 11 条（红 9 条起）。
+评分数字不动：ladder/ablation 的 schema 每键单类型，不含 `oneOf`。
