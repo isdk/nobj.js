@@ -56,13 +56,13 @@ describe('an empty member answers the same way on both channels', () => {
     })
   })
 
-  it('a write cut off mid-document never reaches the rung, so the switch cannot settle it (ISSUES I-49)', async () => {
-    // Measured, pinned rather than hidden. The library settles this case when asked
-    // (`{ A: x, B:` -> `{ A: 'x' }` with a `truncated-candidate` flag), but NObj's gate asks only for
-    // text that is bracket-delimited at both ends, so a cut-off write goes to the line channel and
-    // comes back `{}` with nothing reported.
+  it('a write cut off mid-document reaches the rung, and the switch does not settle the cut (D28)', async () => {
+    // This used to pin the bug: the gate asked only for text bracket-delimited at both ends, so a
+    // cut-off write went to the line channel and came back `{}` with nothing reported. It answers the
+    // members that arrived; `emptyValue: 'null'` still does not write `null` for a member the cut
+    // created, and the cut itself is reported (`nobj-truncated-output.test.ts`).
     const cut = '{ A: x, B:'
-    expect(await NObjParseNext(cut, schema, { profile: 'full', emptyValue: 'null', pseudoJson: 'repair' })).toEqual({})
+    expect(await NObjParseNext(cut, schema, { profile: 'full', emptyValue: 'null', pseudoJson: 'repair' })).toEqual({ A: 'x' })
   })
 
   it('core-0.1 ignores the switch: an empty value reads as absent, and the rung is not offered', async () => {
@@ -141,7 +141,7 @@ describe('a written null is spelled where the same options can read it back', ()
     expect(await NObjParseNext(text, loose, { profile: 'full', emptyValue: 'null' })).toEqual({ A: 'x', Anything: null })
   })
 
-  it('drop and raw keep today\'s spelling, and that one does not come back (pinned interim, ISSUES I-50)', async () => {
+  it('drop and raw keep today\'s spelling, and that one does not come back (pinned interim)', async () => {
     for (const emptyValue of ['drop', 'raw'] as const) {
       const text = stringifyNObj({ A: 'x', B: null }, schema, { profile: 'full', emptyValue })
       expect(text).toBe('A: x\nB: null')
@@ -155,6 +155,11 @@ describe('a written null is spelled where the same options can read it back', ()
  * an empty member without being asked, is not told what to make of one, and does not say which members
  * it settled: both switches here are in that release's source but not in the release on the registry.
  * NObj states both switches by name, so a build without them must not pass quietly.
+ *
+ * What the dependency owes is a version number, not a code change: `workspace:^` becomes
+ * `^<workspace version>` at publish time, so the release that carries these switches has to carry a
+ * higher number than the one already on the registry. This test is where that fails loudly if it ever
+ * does not.
  */
 describe('the repair library has to answer for the members it settles', () => {
   it('honours the switch, and names the members it settled', async () => {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { jsonRepairResult } from '@isdk/json-repair'
+import { jsonRepairResult, locateJsonCandidates, type EmptyMember } from '@isdk/json-repair'
 import { extractCodeBlock, parseYaml } from '@isdk/ai-tool'
 import {
   type ResolvedNObjOptions,
@@ -9,7 +9,7 @@ import {
   jsonRepairOptionsOf,
   resolveOptions,
 } from './options'
-import { adjustResolvedNObjValue, settleEmptyMembersByType } from './nobj-value'
+import { adjustResolvedNObjValue, dropCutMembers, settleEmptyMembersByType } from './nobj-value'
 import { declaredTypes } from './schema-walk'
 import { fieldLabelOfLine, getGenericKeyRegex, isNumericLabel, MAX_FIELD_LABEL_LENGTH } from './field-label'
 import { classifyLine, hasListMarker, markerTagOf, type LineKind } from './line-kind'
@@ -187,7 +187,12 @@ export async function NObjParseNext(text: string, schema: any, options: NObjOpti
         // console.log('nobj yaml try parse error:', err)
       }
     }
-  } else if (resolved.pseudoJson === 'repair' && isJsonObjectText(text.trim(), resolved)) {
+  }
+  // A fence the output never closed, and a fence the extractor could not read, are cuts too: the bytes
+  // still go to the repair rung, whose own gate decides whether a document is in them (ruling D28).
+  // Only a fence path that produced a value ends the run. With `fences: 'off'` the gate refuses a
+  // fenced text, so a switch the caller turned off is not undone from the other direction (D13).
+  if (resolved.pseudoJson === 'repair' && isJsonObjectText(text.trim(), resolved)) {
     const repaired = await repairJson(text.trim(), schema, resolved)
     if (repaired) return adjustResolvedNObjValue(repaired.value, schema, resolved)
   }
@@ -1056,6 +1061,10 @@ function isJsonObjectStr(str: string) {
  * bracket" test, is what keeps a line-channel text that merely mentions brackets (`note: {x}`)
  * in the line channel, where it belongs.
  *
+ * A body that **opens** a bracket and never closes it is a document too — the shape a write cut off
+ * at max tokens leaves behind (ruling D28). Refusing it is refusing the one input `dangling` is for:
+ * NObj states `dangling: true` and then never shows the library the bytes it names.
+ *
  * Fence markers are chatter only while the `fences` switch says so: with `fences: 'off'` they are
  * text, and the repair rung must not undo a switch the caller turned off (ruling D13).
  */
@@ -1063,7 +1072,28 @@ function isJsonObjectText(text: string, options: ResolvedNObjOptions): boolean {
   if (isJsonObjectStr(text)) return true;
   if (!options.locate) return false;
   if (options.fences === 'off' && text.includes('```')) return false;
-  return isJsonObjectStr(stripChatterEdges(text));
+  return isJsonObjectStr(stripChatterEdges(text)) || isCutDocument(text);
+}
+
+/**
+ * A document the output never finished: the bracket the body opens is still open at the end of the
+ * text (ruling D28).
+ *
+ * The scan is the repair library's own (`locateJsonCandidates`, quote-aware and bracket-balanced),
+ * because this question was implemented twice before and the two answers differed — that is exactly
+ * how a cut write fell through. What is NObj's own is the **anchor**: the region has to be the whole
+ * tail of the text and open at a line boundary, because a bracket opened **inside** a line belongs to
+ * that line's value — `Tags: [a, b` and `Country: France\nNote: see [1` stay line text. A line-shape
+ * test ("the line starts with a bracket") instead destroyed `[1] First item` and `[Note]: see below`,
+ * measured: their brackets balance.
+ */
+function isCutDocument(text: string): boolean {
+  const cut = text.trimEnd().length
+  return locateJsonCandidates(text).some(region =>
+    region.flags.includes('truncated-candidate')
+    && region.end >= cut
+    && (region.start === 0 || text.slice(0, region.start).endsWith('\n')), // opened at a line boundary
+  )
 }
 
 /**
@@ -1096,16 +1126,41 @@ async function repairJson(
   try {
     const result = await jsonRepairResult(text, schema, jsonRepairOptionsOf(options, displayNameAliases(schema, options.keyNameForms)))
     const onDiagnostic = options.onDiagnostic
-    if (onDiagnostic) reportRepairedText(text, result, onDiagnostic)
+    // A member the text ran out behind is not a member the model named and left empty. `emptyValue`
+    // answers the second question and must not answer the first: writing `null` / `""` / `[]` for a
+    // member the cut created is finishing the model's sentence for it (ruling D28). The library
+    // already settled it one way or the other, so the answer is undone here, before `byType` runs.
+    const cut = cutCreatedMembers(result)
+    if (cut.length) dropCutMembers(result.value, cut)
+    if (onDiagnostic) reportRepairedText(text, result, cut, onDiagnostic)
     // `byType` is settled here and not by the library: it asks member by member what the declared type
     // implies, and the library names the members it was given nothing for instead of deciding their
     // shape (ruling D27). The other three modes travel to the library as its own switch.
-    settleEmptyMembersByType(result.value, schema, result.emptyMembers, options)
+    settleEmptyMembersByType(result.value, schema, membersToSettle(result, cut), options)
     return { value: result.value }
   } catch (err) {
     // A text that cannot be made into JSON is not a failure: the line parser reads it (ruling D6).
     return undefined
   }
+}
+
+/**
+ * The members a cut created: the library marks `emptyMembers[].created === false` for a key the text
+ * ran out behind (ruling D27 named that distinction for `byType`).
+ *
+ * Only read when the library also says the text was cut (`truncated-candidate`): a document that
+ * closed after naming a member left it empty by the model's own hand, and D26/D27 settle that.
+ */
+function cutCreatedMembers(result: any): EmptyMember[] {
+  if (!(result.flags ?? []).includes('truncated-candidate')) return []
+  return (result.emptyMembers ?? []).filter((member: EmptyMember) => member.created === false)
+}
+
+/** The empty members `emptyValue` and `byType` may still settle: the cut's are not among them. */
+function membersToSettle(result: any, cut: readonly EmptyMember[]): EmptyMember[] {
+  if (!cut.length) return result.emptyMembers ?? []
+  const removed = new Set(cut)
+  return (result.emptyMembers ?? []).filter((member: EmptyMember) => !removed.has(member))
 }
 
 /**
@@ -1118,13 +1173,30 @@ async function repairJson(
  *
  * The library flags that it dropped an undeclared key and hands back the member's text, so the key and
  * the line it sits on are read back out of that text.
+ *
+ * A write that stopped mid-bracket is told under its own name, `output_truncated` (ruling D28): what
+ * went missing there is the rest of the model's answer, not the wrapper around it.
  */
-function reportRepairedText(text: string, result: any, onDiagnostic: NonNullable<ResolvedNObjOptions['onDiagnostic']>): void {
+function reportRepairedText(
+  text: string,
+  result: any,
+  cut: readonly EmptyMember[],
+  onDiagnostic: NonNullable<ResolvedNObjOptions['onDiagnostic']>
+): void {
   const flags: string[] = result.flags ?? []
+  const truncated = flags.includes('truncated-candidate')
+  const discarded: string[] = result.discarded ?? []
+  // A fragment the cut took is not wrapper prose: it is content the output never finished, and the
+  // caller's answer to it (ask again) is not the answer to a stray "Thanks!" (ruling D28). The library
+  // names the event — `dangling-dropped` is a key or separator the output never finished — and lists
+  // what it gave up in document order, so the fragment the cut took is the last one.
+  const tail = truncated && flags.includes('dangling-dropped') && discarded.length ? discarded.length - 1 : -1
   const droppedKeys = flags.includes('undeclared-keys-dropped')
   const survived = new Set<string>()
   collectValueKeys(result.value, survived)
-  for (const dropped of result.discarded ?? []) {
+  for (let i = 0; i < discarded.length; i++) {
+    if (i === tail) continue
+    const dropped = discarded[i]
     const key = droppedKeys ? droppedMemberKey(dropped) : null
     if (key === null || survived.has(key)) {
       onDiagnostic({ code: 'json_text_dropped', text: dropped })
@@ -1139,6 +1211,14 @@ function reportRepairedText(text: string, result: any, onDiagnostic: NonNullable
     text.split('\n').forEach((line, i) => {
       const escapes = invalidEscapesInLine(line)
       if (escapes.length) onDiagnostic({ code: 'invalid_escape', line: i + 1, escapes })
+    })
+  }
+  if (truncated || cut.length) {
+    onDiagnostic({
+      code: 'output_truncated',
+      line: text.slice(0, text.trimEnd().length).split('\n').length,
+      keys: cut.map(member => String(member.key)),
+      dropped: tail < 0 ? [] : [discarded[tail]],
     })
   }
 }

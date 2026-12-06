@@ -134,6 +134,31 @@ export interface NObjInvalidEscapeDiagnostic {
   escapes: string[]
 }
 
+/**
+ * A document the output never finished: a bracket the body opened was still open when the text
+ * stopped (ruling D28). Reading back what arrived is a tolerance, and its cost is the rest of the
+ * write, so it is stated (the demand D13 makes of every tolerance).
+ *
+ * It is its own code and not `json_text_dropped` because the caller does something different with
+ * each: wrapper prose is typesetting, an unfinished write is content that never came, and the answer
+ * to that is to ask again.
+ *
+ * `keys` names the members the cut created — a key the text wrote and then ran out behind. They are
+ * **absent** from the result under every `emptyValue`: writing `null` / `""` / `[]` there would
+ * finish the model's sentence for it. D26's licence is "the model named this member and gave it
+ * nothing"; a cut never gave that fact. `dropped` is the fragment the cut took with it, which the
+ * repair hands back.
+ */
+export interface NObjTruncatedOutputDiagnostic {
+  code: 'output_truncated'
+  /** 1-based line the text stops on — where the cut fell. */
+  line: number
+  /** The members the cut created, named as the Schema declares them; absent from the result. */
+  keys: string[]
+  /** The text the cut took, as the repair named it. */
+  dropped: string[]
+}
+
 /** What the reader noticed about the text it was given. Emitted on `full` only. */
 export type NObjDiagnostic =
   | NObjDroppedKeyDiagnostic
@@ -144,6 +169,7 @@ export type NObjDiagnostic =
   | NObjCandidateChoiceDiagnostic
   | NObjNullFromTextDiagnostic
   | NObjInvalidEscapeDiagnostic
+  | NObjTruncatedOutputDiagnostic
 
 /**
  * A choice the reader made between the alternatives one Schema offered (`oneOf`, `anyOf`, or a type

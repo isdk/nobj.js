@@ -112,6 +112,16 @@ ignored reaches the rung. A line-channel text that merely mentions brackets (`no
 in the line channel, and `fences: 'off'` still keeps fence markers as text — locating does not undo a
 switch the caller turned off.
 
+A write the output never finished reaches this rung too (ruling D28). Text that opens a bracket at the
+start of its body and never closes it is a document a token limit cut, and deciding that by **quote-aware
+bracket balance** (the same scan the dependency uses) is what keeps bracketed line text out: `[1] First
+item\n[2] Second item`, `[Note]: see below` and `Tags: [a, b` stay in the line channel, because their
+brackets balance or open inside a value. `{ A: x, B:` reads `{ A: 'x' }`: the member the cut left behind
+is **not** filled in under any `emptyValue` mode — the model never named an empty member — and the cut is
+reported (`onDiagnostic`, code `output_truncated`, with the line it stopped at, the members the cut
+created, and the tail text the repair dropped). A fence the output never closed is the same event: only a
+fence path that produced a value ends the run.
+
 `markers: 'skip'` (ruling D16) names what a line **is** once, before parsing: a field, a list item,
 document furniture, or continuation text. Furniture is a whole line of `---` / `***` / `___` / `- - -`, a
 YAML document end (`...`), or a rule with a format name after it (`--- yaml`). A furniture line is
@@ -183,7 +193,7 @@ pruneEmptyValues(value, { maxDepth: 3 })
 
 Key `options`: `profile` (`'core-0.1' | 'full'`, default `full`), `emptyValue` (`drop | null | raw | byType`, default `drop`, ignored on core), `skipDirectives` (default `['$source']`), plus the six tolerance switches above `emptyValue` settles a member the model named and left empty the same way on both channels -- `V:` and `{ V: }` give one answer, and the reader does not overrule `null` because the declared type forbids it: the contract layer reports that (ruling D26). `byType` fills each member with the empty shape its declared type implies -- `string` `""`, `array` `[]`, `object` `{}`, boolean/number fall back to drop -- on either channel, because the repair library names the members it settled instead of guessing at them (ruling D27).
 
-`onDiagnostic` is where every tolerance the reader spent is recorded (never on core, where the contract layer owns reporting): `dropped_key` (a key the Schema forbids, reported under one name on either channel), `json_text_dropped` (the wrapper the pseudo-JSON rung threw away), `noise_skipped` (a document rule it stepped over), `indent_mismatch` (a declared label at another level, whether or not it was corrected), `number_truncated` (the text a numeric conversion did not use, D21), `candidate_choice` (which `oneOf`/`anyOf` alternative won and on what ground — `key_lines` / `markers` / `scalar` matched, `null_word` / `string_fallback` / `no_candidate` did not, D23), `null_from_text` (the text a declared `type: 'null'` replaced with nothing, D23) and `invalid_escape` (a backslash inside a quoted value that strict JSON defines no escape for — kept byte for byte under D15, and recorded on both channels under one name, D25). A tolerance nobody can see is not an implementation; that is the rule these codes exist to keep.
+`onDiagnostic` is where every tolerance the reader spent is recorded (never on core, where the contract layer owns reporting): `dropped_key` (a key the Schema forbids, reported under one name on either channel), `json_text_dropped` (the wrapper the pseudo-JSON rung threw away), `noise_skipped` (a document rule it stepped over), `indent_mismatch` (a declared label at another level, whether or not it was corrected), `number_truncated` (the text a numeric conversion did not use, D21), `candidate_choice` (which `oneOf`/`anyOf` alternative won and on what ground — `key_lines` / `markers` / `scalar` matched, `null_word` / `string_fallback` / `no_candidate` did not, D23), `null_from_text` (the text a declared `type: 'null'` replaced with nothing, D23), `invalid_escape` (a backslash inside a quoted value that strict JSON defines no escape for — kept byte for byte under D15, and recorded on both channels under one name, D25) and `output_truncated` (a write that stopped mid-document: the line it stopped at, the members the cut created, and the tail text the repair dropped — a member the cut created is not filled in under any `emptyValue` mode, D28). A tolerance nobody can see is not an implementation; that is the rule these codes exist to keep.
 
 The grammar and matching helpers are public, because a second implementation has to reproduce them and
 tooling wants them: `fieldLabelOfLine` / `lineLooksLikeField` ("is this line a field?", `field-label.ts`),

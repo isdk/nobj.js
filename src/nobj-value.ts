@@ -184,6 +184,46 @@ export function settleEmptyMembersByType(
 }
 
 /**
+ * Remove the members a cut created — the ones the repair marks `created: false`, "the input simply ran
+ * out behind the key" (ruling D28).
+ *
+ * `emptyValue` answers what a member the model named and left empty should hold. It says nothing about
+ * a member the output never reached: `null` / `""` / `[]` there read like an answer the model never
+ * gave. Removed back to front, as {@link settleEmptyMembersByType} does — taking one list element out
+ * must not move the positions the repair recorded after it.
+ */
+export function dropCutMembers(value: any, members: readonly EmptyMember[]): void {
+  if (!members.length)
+    return
+  for (const member of [...members].reverse()) {
+    const at = levelOf(value, member.path)
+    if (!at)
+      continue
+    if (Array.isArray(at)) {
+      const index = Number(member.key)
+      if (Number.isInteger(index) && index >= 0 && index < at.length)
+        at.splice(index, 1)
+      continue
+    }
+    delete at[String(member.key)]
+  }
+}
+
+/**
+ * The object or list a recorded path names in the value, without creating a level the text never
+ * reached — {@link levelAt} fills a container in order to write into it; this one only looks.
+ */
+function levelOf(value: any, path: readonly (string | number)[]): any {
+  let node = value
+  for (const segment of path) {
+    if (!node || typeof node !== 'object')
+      return undefined
+    node = Array.isArray(node) ? node[Number(segment)] : node[String(segment)]
+  }
+  return node && typeof node === 'object' ? node : undefined
+}
+
+/**
  * The object or list a recorded path names, with the schema that governs it. A level the contract says
  * is a container but the text never got to gets that container — writing an empty member inside it is
  * what this mode would have written anyway; anything else is a guess, so the member is left alone.
