@@ -11,4 +11,3 @@
 判据只引 `examples/`、`criteria/OPEN-QUESTIONS.md` 的裁决与用例 id。
 
 编号不复用：新条目取历史里出现过的最大编号 +1（`git log -S 'I-<n>' -- ISSUES.md` 查得回旧号用没用过）。
-
