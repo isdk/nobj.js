@@ -151,15 +151,14 @@ describe('a written null is spelled where the same options can read it back', ()
 })
 
 /**
- * The dependency contract these rulings stand on. `@isdk/json-repair@0.3.0` **as published** repairs
- * an empty member without being asked, is not told what to make of one, and does not say which members
- * it settled: both switches here are in that release's source but not in the release on the registry.
- * NObj states both switches by name, so a build without them must not pass quietly.
+ * The dependency contract these rulings stand on. `@isdk/json-repair@0.3.0` **as published** repaired an
+ * empty member without being asked, was not told what to make of one, and never said which members it
+ * settled; `0.3.1` is the release that carries both switches, and that release is the floor the workspace
+ * range resolves to. NObj states both switches by name, so a build without them must not pass quietly.
  *
- * What the dependency owes is a version number, not a code change: `workspace:^` becomes
- * `^<workspace version>` at publish time, so the release that carries these switches has to carry a
- * higher number than the one already on the registry. This test is where that fails loudly if it ever
- * does not.
+ * A version number is the only thing that can carry this: `workspace:^` becomes `^<workspace version>` at
+ * publish time, so a fix that ships without a new number reaches nobody. This test is where that fails
+ * loudly if it ever does.
  */
 describe('the repair library has to answer for the members it settles', () => {
   it('honours the switch, and names the members it settled', async () => {

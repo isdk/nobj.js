@@ -533,8 +533,9 @@ export type JsonRepairEmptyValueMode = 'keep' | 'drop' | 'null'
  * for the shapes the library can express, so a member left empty answers the same way whichever
  * channel read it. `byType` goes to `'keep'` — the answer that loses nothing — and the per-type shapes
  * are applied afterwards from the members the library names (`settleEmptyMembersByType`, ruling D27).
- * A library build that names no members (the `0.3.0` on the registry) loses that half in silence, which
- * is what ISSUES I-50 is about.
+ * A library build that names no members (`0.3.0` as published) loses that half in silence, so the floor is
+ * `0.3.1`, the release that carries both switches; the tripwire in
+ * `test/nobj-empty-value-channels.test.ts` asks the dependency for them by name.
  */
 export const REPAIR_EMPTY_VALUE: Record<EmptyValueMode, JsonRepairEmptyValueMode> = {
   drop: 'drop',
