@@ -4,7 +4,8 @@
  * behaviour a published bench number depends on, so a parser change that moves the number has to
  * fail a test first instead of silently re-writing the result.
  *
- * `I-nn` references point at `ISSUES.md`, where the measurement is recorded.
+ * `I-nn` is a number from the retired engineering ledger; `git log --grep='I-<id>' -p` finds the
+ * account and the measurement that closed it.
  * A test that pins current behaviour which is *not* obviously intended is marked as such.
  */
 import { describe, expect, it } from 'vitest'

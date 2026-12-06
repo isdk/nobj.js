@@ -30,7 +30,7 @@ License: **Apache-2.0** (`LICENSE`); every source file carries `SPDX-License-Ide
 > from `@isdk/nobj`) and its 892-line copy has been deleted, leaving a one-line re-export at the old path.
 > The second implementation (`criteria/py/nobj_core.py` in `@isdk/nobj-paper`) **follows the rulings, not the
 > JavaScript code**: it stays independent, and a change to it must cite a ruling (`D<n>` in
-> `OPEN-QUESTIONS.md`, or an entry of this repository's `ISSUES.md`), never "the JS does it this way".
+> `OPEN-QUESTIONS.md`), never "the JS does it this way".
 >
 > **The criteria, the measurements and the manuscript are a separate repository: `@isdk/nobj-paper`.** It
 > judges this package the way a user gets it — as an installed dependency through these entry points. Its
@@ -250,7 +250,7 @@ pnpm --filter @isdk/nobj-paper stats           # corpus distribution: profiles, 
 | Model measurements (read side, write side, tolerance ladder) | `bench/` in `@isdk/nobj-paper` |
 | Manuscript, generated tables, claim gates | `paper/` in `@isdk/nobj-paper` |
 | Adjudication ledger of the criteria | `criteria/OPEN-QUESTIONS.md` in `@isdk/nobj-paper` |
-| Open defects in this repository (closed ones are not recorded here — `git log` is the record) | `ISSUES.md` |
+| Engineering accounts (open items are not kept in a file; every account was closed with its measurement in the commit that closed it) | `git log --grep='I-<id>' -p` |
 | Implementation notes (recursive descent, anchor slicing) | `guides/nobj-parse.cn.md` |
 
 Two protocol clauses come straight out of the measurements (they are the reason the writer behaves the way

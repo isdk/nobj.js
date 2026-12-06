@@ -8,8 +8,8 @@
 - **不得修改语料去迁就实现**。规范级示例与语料都在 `@isdk/nobj-paper` 的 `criteria/`（`examples/nobj/`、`cases/`，
   其中 `cases/20-doc-examples.json` 是 `examples/nobj/` 的生成物）。
 - 规范语义变化 = 先改 `@isdk/nobj-paper` 的 `criteria/examples/nobj/` 与裁决（`criteria/OPEN-QUESTIONS.md`），再改实现。
-- 未决缺陷记在 `ISSUES.md`：修好就从账本删掉，证据进提交注释（提交注释要写清测到了什么，
-  `git log --grep="I-<id>" -p -- ISSUES.md` 是唯一的找回方式）。账本里不留已结条目，也不留索引。
+- 工程侧不单设未决清单：`ISSUES.md` 已退役（2026-12-06 账清后删除），每条账连同实测都在**关掉它的那次提交**里，
+  `git log --grep="I-<id>" -p` 找回。代码注释与测试里的 `I-<n>` 只是编号，不保证还在任何文件里；编号不复用。
 
 ## 排版与静态检查
 

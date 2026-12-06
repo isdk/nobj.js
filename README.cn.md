@@ -24,7 +24,7 @@ Tags:
 > `@isdk/ai-tool-agent` 已改为依赖本包（`structured-text-format.ts` 从 `@isdk/nobj` 取 `NObjParseNext`），
 > agent 里那 892 行副本已删除，原路径只留一行 re-export 兼容层。第二实现（`@isdk/nobj-paper` 的
 > `criteria/py/nobj_core.py`）**只跟随裁决，不跟随 JS 代码**：它保持独立，改动必须引用某条裁决
-> （`OPEN-QUESTIONS.md` 里的 `D<n>`，或本仓库 `ISSUES.md` 的条目），不能写「因为 JS 这么写」。
+> （`OPEN-QUESTIONS.md` 里的 `D<n>`），不能写「因为 JS 这么写」。
 >
 > **判据、测量与论文在另一个仓库：`@isdk/nobj-paper`。** 它按用户拿到的方式来量本包——把它当依赖，
 > 从这些入口进去。它生成的 `results/REPORT.md` 是唯一写一致性数字的地方；本包不复述任何数字，
@@ -200,7 +200,7 @@ pnpm --filter @isdk/nobj-paper stats           # 语料分布：档位、类型�
 | 模型测量（读侧、写侧、宽容度阶梯） | `@isdk/nobj-paper` 的 `bench/` |
 | 手稿、生成表、主张闸门 | `@isdk/nobj-paper` 的 `paper/` |
 | 判据侧的裁决账本 | `@isdk/nobj-paper` 的 `criteria/OPEN-QUESTIONS.md` |
-| 本仓库的未决缺陷（已结的不记在这里——记录在 `git log` 里） | `ISSUES.md` |
+| 工程侧的账（不留未决清单文件；每条账都在关掉它的那次提交里带上实测） | `git log --grep='I-<id>' -p` |
 | 实现说明（递归下降 + 锚点切片算法） | `guides/nobj-parse.cn.md` |
 
 有两条协议条款直接从那些测量里得出（也是写侧行为成这样的原因）：**每字段一行**；实在需要续行时用
