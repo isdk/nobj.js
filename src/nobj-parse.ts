@@ -9,7 +9,7 @@ import {
   jsonRepairOptionsOf,
   resolveOptions,
 } from './options'
-import { adjustResolvedNObjValue } from './nobj-value'
+import { adjustResolvedNObjValue, settleEmptyMembersByType } from './nobj-value'
 import { declaredTypes } from './schema-walk'
 import { fieldLabelOfLine, getGenericKeyRegex, isNumericLabel, MAX_FIELD_LABEL_LENGTH } from './field-label'
 import { classifyLine, hasListMarker, markerTagOf, type LineKind } from './line-kind'
@@ -1097,6 +1097,10 @@ async function repairJson(
     const result = await jsonRepairResult(text, schema, jsonRepairOptionsOf(options, displayNameAliases(schema, options.keyNameForms)))
     const onDiagnostic = options.onDiagnostic
     if (onDiagnostic) reportRepairedText(text, result, onDiagnostic)
+    // `byType` is settled here and not by the library: it asks member by member what the declared type
+    // implies, and the library names the members it was given nothing for instead of deciding their
+    // shape (ruling D27). The other three modes travel to the library as its own switch.
+    settleEmptyMembersByType(result.value, schema, result.emptyMembers, options)
     return { value: result.value }
   } catch (err) {
     // A text that cannot be made into JSON is not a failure: the line parser reads it (ruling D6).

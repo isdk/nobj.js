@@ -492,8 +492,9 @@ export interface JsonRepairOptions {
    * question NObj calls `emptyValue`. Its domain is three, not ours: `'keep'` leaves the empty text
    * the parse produced, `'drop'` leaves the member out, `'null'` writes JSON's null. It never
    * touches an empty string the model actually wrote: that is content on either channel (ruling D26).
-   * `byType` has no counterpart here, because it asks what shape the *declared type* implies and this
-   * switch is one setting for the whole document — see {@link REPAIR_EMPTY_VALUE} and ISSUES I-48.
+   * `byType` has no counterpart here: it asks what shape the *declared type* implies, and this switch
+   * is one setting for the whole document. The library names the members it settled
+   * ({@link REPAIR_EMPTY_VALUE}); the shapes are NObj's to fill (ruling D27).
    */
   emptyValue: JsonRepairEmptyValueMode
 }
@@ -504,9 +505,10 @@ export type JsonRepairEmptyValueMode = 'keep' | 'drop' | 'null'
 /**
  * NObj's four modes onto the library's three (ruling D26): the pseudo-JSON rung honours `emptyValue`
  * for the shapes the library can express, so a member left empty answers the same way whichever
- * channel read it. `byType` goes to `'keep'` — the answer that loses nothing — because per-type empty
- * shapes need the library to say *which* members it left empty, and it only flags that it left some
- * (ISSUES I-48).
+ * channel read it. `byType` goes to `'keep'` — the answer that loses nothing — and the per-type shapes
+ * are applied afterwards from the members the library names (`settleEmptyMembersByType`, ruling D27).
+ * A library build that names no members (the `0.3.0` on the registry) loses that half in silence, which
+ * is what ISSUES I-50 is about.
  */
 export const REPAIR_EMPTY_VALUE: Record<EmptyValueMode, JsonRepairEmptyValueMode> = {
   drop: 'drop',

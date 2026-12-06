@@ -12,28 +12,6 @@
 
 编号不复用：新条目取历史里出现过的最大编号 +1（`git log -S 'I-<n>' -- ISSUES.md` 查得回旧号用没用过）。
 
-## I-48（2026-12-05：`emptyValue: 'byType'` 在伪 JSON 档给不出按类型的形状；已提上游 isdk/json-repair.js#6）
-
-**怎么复现**：`profile:'full'`，`emptyValue:'byType'`，schema `{ S: string, L: array<string> }`。
-
-| 输入 | 行通道（`pseudoJson:'off'`） | 伪 JSON 档（`pseudoJson:'repair'`） |
-| --- | --- | --- |
-| `S:\nL:` | `{ S: "", L: [] }` | — |
-| `{ S:, L: }` | — | `{ S: "", L: "" }` |
-
-**为什么现在还不等**：`byType` 要的是**声明类型**暗示的空的形状（`string`→`""`、`array`→`[]`、`object`→`{}`、
-`boolean`/`number` 按 drop），而依赖那把开关（`emptyValue: 'keep'|'drop'|'null'`）是**整篇文档一个设置**，
-per-member 的答案只有拿着 Schema 的一方给得出。
-
-**缺的只是名字**：库内部已经记下每个被留空的成员——`EmptyMember { path, key, created }`
-（`json-repair/src/parser.ts:45`），并随候选一路带到 `settleEmptyMembers()`；但公开的 `RepairResult`
-（`src/types.ts:456`）不返回它，实测 `r.emptyMembers === undefined`。上游 issue 要的就是这一行。
-
-**今天的 interim（已钉，不藏）**：`REPAIR_EMPTY_VALUE` 把 `byType` 映射成 `'keep'`（三者里不丢信息的那个），
-行通道保留按类型形状。这一半**不进语料、不进论文**，只有 `test/nobj-empty-value-channels.test.ts` 把它
-钉成"已知 interim"。上游给了列表之后：NObj 在 repair 返回之后按 `path` 自己定形状（不损失信息，因为库
-说了是哪个成员被留空），再补语料、重导证据。
-
 ## I-49（2026-12-05 实测：写到一半断掉的 JSON 根本到不了伪 JSON 档，`dangling` 那半边够不着）
 
 **怎么复现**：`profile:'full'`，`pseudoJson:'repair'`，输入 `{ A: x, B:`（被 max tokens 截断的典型形状）。
@@ -54,3 +32,25 @@ per-member 的答案只有拿着 Schema 的一方给得出。
    实际是"这份输出被切断了"。
 
 语料里今天没有任何"括号没闭上"的用例（实测：0 条），所以这件事既没被裁决也没被钉住。
+
+## I-50（2026-12-06 实测：已发布的 `@isdk/json-repair@0.3.0` 没有这两把开关，NObj 会静默降级）
+
+D26 与 D27 都站在依赖的两把开关上：`RepairOptions.emptyValue`（怎么定形状）与
+`RepairResult.emptyMembers`（它定了哪几个）。这两个都在 `0.3.0` 的**源码**里，但**不在 npm 上那个 `0.3.0`**
+里——发布 commit 之后还有未推送的修复。
+
+**实测**（临时装 registry 上的 `0.3.0`）：
+
+| 传入 | 结果 |
+| --- | --- |
+| `{}` | `{A:'x',B:''}`，`emptyMembers` 不存在，flags 空 |
+| `{emptyValue:'drop'}` | 同上——**开关被无视，不报错、也没有 flag** |
+| `{emptyValue:'null'}` | 同上 |
+
+于是装到 registry 版 `0.3.0` 的 NObj：`emptyValue` 在伪 JSON 档失效（回到"一律 `""`"），
+`byType` 那一半也退回不等——**没有任何声音**。`package.json` 里是 `workspace:^`，发布时会换成 `^0.3.0`，
+正好把这一版圈进来。
+
+**要做的**：依赖把 0.3.0 的修复发成一个新版本（0.3.1 或 0.4.0，由它定），NObj 这边把下限抬上去；
+在那之前 `test/nobj-empty-value-channels.test.ts` 最后一条是踩线用的——它直接问依赖要
+`empty-value-dropped` 与 `emptyMembers`，装上 registry 版就红。

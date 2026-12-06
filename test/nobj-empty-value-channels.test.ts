@@ -70,19 +70,46 @@ describe('an empty member answers the same way on both channels', () => {
   })
 })
 
-describe('the half the library cannot express yet', () => {
-  it('byType still splits: the line channel shapes it by type, the rung leaves the parse\'s answer', async () => {
-    const typed = {
-      type: 'object',
-      properties: { S: { type: 'string' }, L: { type: 'array', items: { type: 'string' } } },
-    }
-    expect(await NObjParseNext('S:\nL:', typed, { profile: 'full', emptyValue: 'byType', pseudoJson: 'off' })).toEqual({ S: '', L: [] })
-    // Interim, pinned rather than hidden: the library settles empty members with one setting for the
-    // whole document, so the per-type answer needs it to name the members it left empty (ISSUES I-48).
-    expect(await NObjParseNext('{ S:, L: }', typed, { profile: 'full', emptyValue: 'byType', pseudoJson: 'repair' })).toEqual({
+describe('byType settles member by member, which the library\'s one-setting switch cannot state', () => {
+  const typed = {
+    type: 'object',
+    properties: {
+      S: { type: 'string' },
+      L: { type: 'array', items: { type: 'string' } },
+      O: { type: 'object', properties: { K: { type: 'string' } } },
+      N: { type: 'number' },
+      F: { type: 'boolean' },
+    },
+  }
+
+  it('the empty shape each declared type implies, on the repair channel too', async () => {
+    // Ruling D27: the library names the members it was given nothing for (`emptyMembers`: path, key,
+    // created), and the reader settles them with the table `byType` already uses on the line channel.
+    expect(await NObjParseNext('S:\nL:\nO:', typed, { profile: 'full', emptyValue: 'byType', pseudoJson: 'off' })).toEqual({ S: '', L: [], O: {} })
+    expect(await NObjParseNext('{ S:, L:, O: }', typed, { profile: 'full', emptyValue: 'byType', pseudoJson: 'repair' })).toEqual({
       S: '',
-      L: '',
+      L: [],
+      O: {},
     })
+  })
+
+  it('a type with no empty shape falls back to drop on both channels', async () => {
+    expect(await NObjParseNext('N:\nF:\nS: ok', typed, { profile: 'full', emptyValue: 'byType', pseudoJson: 'off' })).toEqual({ S: 'ok' })
+    expect(await NObjParseNext('{ N:, F:, S: ok }', typed, { profile: 'full', emptyValue: 'byType', pseudoJson: 'repair' })).toEqual({ S: 'ok' })
+  })
+
+  it('one level down, and inside a list', async () => {
+    expect(await NObjParseNext('{ O: { K: }, L: [ x, , ] }', typed, { profile: 'full', emptyValue: 'byType', pseudoJson: 'repair' })).toEqual({
+      O: { K: '' },
+      L: ['x', ''],
+    })
+  })
+
+  it('the switch is not re-settled under the modes the library already states', async () => {
+    // `drop` and `null` travel to the library as its own settings; nothing here may re-shape the answer.
+    expect(await NObjParseNext('{ S:, L: }', typed, { profile: 'full', emptyValue: 'null', pseudoJson: 'repair' })).toEqual({ S: null, L: null })
+    expect(await NObjParseNext('{ S:, L: }', typed, { profile: 'full', emptyValue: 'raw', pseudoJson: 'repair' })).toEqual({ S: '', L: '' })
+    expect(await NObjParseNext('{ S:, L: }', typed, { profile: 'full', emptyValue: 'drop', pseudoJson: 'repair' })).toEqual({})
   })
 })
 
@@ -120,5 +147,23 @@ describe('a written null is spelled where the same options can read it back', ()
       expect(text).toBe('A: x\nB: null')
       expect(await NObjParseNext(text, schema, { profile: 'full', emptyValue })).toEqual({ A: 'x', B: 'null' })
     }
+  })
+})
+
+/**
+ * The dependency contract these rulings stand on. `@isdk/json-repair@0.3.0` **as published** repairs
+ * an empty member without being asked, is not told what to make of one, and does not say which members
+ * it settled: both switches here are in that release's source but not in the release on the registry.
+ * NObj states both switches by name, so a build without them must not pass quietly.
+ */
+describe('the repair library has to answer for the members it settles', () => {
+  it('honours the switch, and names the members it settled', async () => {
+    const { jsonRepairResult } = await import('@isdk/json-repair')
+    const dropped = await jsonRepairResult('{ A: x, B: }', schema, { emptyValue: 'drop' })
+    expect(dropped.value).toEqual({ A: 'x' })
+    expect(dropped.flags).toContain('empty-value-dropped')
+    expect(dropped.emptyMembers).toEqual([{ path: [], key: 'B', created: true }])
+    const kept = await jsonRepairResult('{ A: x, B: }', schema, { emptyValue: 'keep' })
+    expect(kept.emptyMembers.map(m => m.key)).toEqual(['B'])
   })
 })

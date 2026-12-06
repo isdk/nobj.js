@@ -15,6 +15,7 @@
  * other than `drop`); reading never does — text that did not mention a key must not
  * invent one.
  */
+import type { EmptyMember } from '@isdk/json-repair'
 import type { JSONSchemaLike } from './types'
 import { type NObjOptions, type ResolvedNObjOptions, isSkippedProperty, resolveOptions } from './options'
 import { childSchemaOf, declaredTypes, itemSchemaOf, propertiesOf } from './schema-walk'
@@ -97,7 +98,7 @@ function adjustValue(value: any, schema: any, opts: ResolvedNObjOptions): any {
 }
 
 /** The empty-value decision for a missing/empty value under a schema. */
-function emptyValueFor(schema: any, opts: ResolvedNObjOptions): any {
+export function emptyValueFor(schema: any, opts: ResolvedNObjOptions): any {
   switch (opts.emptyValue) {
     case 'null':
       // The caller asked for an empty value to be written as null, and the reader does not overrule
@@ -132,6 +133,86 @@ function emptyValueFor(schema: any, opts: ResolvedNObjOptions): any {
     default:
       return SKIP
   }
+}
+
+/**
+ * Settle the members the repair library was told about and given nothing for, one by one (ruling D27).
+ *
+ * `emptyValue: 'byType'` is the mode the library's switch cannot state: it is one setting for a whole
+ * document, while "what does an empty value of *this* type look like" is a question about the Schema.
+ * The library therefore names the members it settled — path, key, and whether a value was written or
+ * the text ran out behind the key — and the answer is applied here, with the same table the line
+ * channel uses ({@link emptyValueFor}), so a member left empty means the same thing whichever channel
+ * read it. A type with no empty shape falls back to drop here too, which is what the line channel does.
+ *
+ * Walked back to front, as the library's own settling does: dropping a list element must not move the
+ * position a later-recorded element was named at.
+ */
+export function settleEmptyMembersByType(
+  value: any,
+  schema: JSONSchemaLike | undefined,
+  members: readonly EmptyMember[] | undefined,
+  options: ResolvedNObjOptions,
+): void {
+  if (options.emptyValue !== 'byType' || !members?.length)
+    return
+  for (const member of [...members].reverse()) {
+    const at = levelAt(schema, value, member.path)
+    if (!at)
+      continue
+    const isList = Array.isArray(at.node)
+    const child = isList ? itemSchemaOf(at.schema) : childSchemaOf(at.schema, String(member.key))
+    const shape = emptyValueFor(child, options)
+    if (isList) {
+      const index = Number(member.key)
+      if (!Number.isInteger(index) || index < 0)
+        continue
+      if (shape === SKIP)
+        at.node.splice(index, 1)
+      else if (index < at.node.length)
+        at.node[index] = shape
+      else
+        at.node.push(shape)
+      continue
+    }
+    const key = String(member.key)
+    if (shape === SKIP)
+      delete at.node[key]
+    else
+      at.node[key] = shape
+  }
+}
+
+/**
+ * The object or list a recorded path names, with the schema that governs it. A level the contract says
+ * is a container but the text never got to gets that container — writing an empty member inside it is
+ * what this mode would have written anyway; anything else is a guess, so the member is left alone.
+ */
+function levelAt(schema: any, value: any, path: readonly (string | number)[]): { node: any; schema: any } | undefined {
+  let node = value
+  let level = schema
+  for (const segment of path) {
+    if (!node || typeof node !== 'object')
+      return undefined
+    if (Array.isArray(node)) {
+      level = itemSchemaOf(level)
+      const index = Number(segment)
+      if (!Number.isInteger(index) || index < 0 || index >= node.length)
+        return undefined
+      node = node[index]
+      continue
+    }
+    level = childSchemaOf(level, String(segment))
+    const key = String(segment)
+    if (node[key] === undefined) {
+      const types = declaredTypes(level)
+      if (!types.includes('array') && !types.includes('object'))
+        return undefined
+      node[key] = types.includes('array') ? [] : {}
+    }
+    node = node[key]
+  }
+  return node && typeof node === 'object' ? { node, schema: level } : undefined
 }
 
 /**
