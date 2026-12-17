@@ -1,6 +1,6 @@
 {
   "name": "@isdk/nobj",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "NObj — read, adjust and write JSON values written as text, guided by a JSON Schema (the schema is a parameter, not the content).",
   "license": "Apache-2.0",
   "author": "Riceball LEE <snowyu.lee@gmail.com>",
